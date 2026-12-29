@@ -53,11 +53,12 @@ Le cahier des charges parle d'un monolithe. C'est vrai pour le cœur, pas pour l
 | `rythme` (racine) | tout : langage, VM, commandes, serveur de langage | — |
 | `macros/` | `t!`, qui met chaque message dans les huit langues | utilisé par le cœur |
 | `playground/` | le langage dans une page web (WebAssembly) | utilise le cœur |
+| `embed/` | le langage dans une application : C, Java et Kotlin, Swift ([embed.fr.md](../embed.fr.md)) | utilise le cœur |
 | `site/` et `site/client/` | le site | utilisent le cœur |
 | `registry/` | le registre de paquets | utilise le cœur, à une version publiée |
 | `editors/zed/` | l'extension d'un éditeur | aucun |
 
-`playground/`, `site/`, `registry/`, `editors/zed/` et `crates/rythme-native/` ont chacun leur `Cargo.lock` et leurs réglages. Facile, dans un autre dépôt, utilise le cœur par Git.
+`playground/`, `embed/`, `site/`, `registry/`, `editors/zed/` et `crates/rythme-native/` ont chacun leur `Cargo.lock` et leurs réglages. Facile, dans un autre dépôt, utilise le cœur par Git.
 
 ## Là où le cahier des charges et le code diffèrent
 

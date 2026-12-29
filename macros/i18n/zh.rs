@@ -13489,5 +13489,9 @@ end
         ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "写在函数的开头，说明它的结果是怎样的：`ensures result >= 0`。`result` 是函数给出的结果，参数是调用时给出的值。函数每次给出结果时检查。在别处，`ensures` 是普通的名字。"),
         ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "写在多行循环的开头，说明什么始终为真：`invariant total >= 0`。在每一轮开始时检查，循环自己结束时也检查。在别处，`invariant` 是普通的名字。"),
         ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "写在类型唯一的构造器之后，说明它的所有值都满足什么：`type Age = Age(value: Int) where value >= 0`。每次创建值时检查。在别处，`where` 是普通的名字。"),
+        // embed/src/lib.rs
+        ("Rythme ran into an internal problem: this program cannot be called any more", "Rythme 遇到了内部问题：这个程序不能再被调用"),
+        ("the program has no function `{function}`", "程序中没有函数 `{function}`"),
+        ("the arguments must be a JSON array{why}", "参数必须是一个 JSON 数组{why}"),
     ],
 }

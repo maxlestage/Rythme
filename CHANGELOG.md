@@ -12,6 +12,14 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-30
+
+Rythme inside an application: Android, iPhone, Mac, C. Rythme 5.8 adds to 5.7 and removes nothing: a program that runs with 5.7 gives the same result.
+
+### Added
+
+- **Rythme inside an application** ([how](docs/embed.md)): the application opens a program, calls its functions and gets their answers as JSON. `rythme-android.aar` for Kotlin and Java, `rythme-swift.zip` for Swift, and a C interface for the others. A program can neither stop the application nor block it (`calls`), and touches no file unless the application says so.
+
 ## [5.7.0] - 2026-12-30
 
 `rythme build --native` works on Windows too, and with every program. Rythme 5.7 adds to 5.6 and removes nothing: a program that runs with 5.6 gives the same result.

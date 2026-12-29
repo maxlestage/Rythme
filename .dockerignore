@@ -6,3 +6,5 @@ playground/web/examples.json
 site/target
 site/dist
 site/public/rythme.wasm
+embed/target
+embed/dist

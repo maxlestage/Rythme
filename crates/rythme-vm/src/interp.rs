@@ -465,6 +465,9 @@ impl Interp {
         if crate::tasks::stopped() {
             return Some(Err(crate::tasks::stopped_here(span)));
         }
+        if !crate::tasks::spend(self.slice) {
+            return Some(Err(out_of_steps(span)));
+        }
         // Often enough for slow calls, seldom enough for quick ones.
         let now = std::time::Instant::now();
         let slow = now.duration_since(self.looked.replace(now).unwrap_or(now)).as_millis() >= 5;

@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::io::Write;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::source::Span;
 
@@ -14,8 +15,12 @@ pub const ERR_END: char = '\u{2}';
 /// is an error message.
 pub type Sink = Box<dyn Fn(&str, bool)>;
 
+/// A text that several threads write: those of a program and of its tasks.
+pub type Shared = Arc<Mutex<String>>;
+
 thread_local! {
     static CAPTURE: RefCell<Option<String>> = const { RefCell::new(None) };
+    static SHARED: RefCell<Option<Shared>> = const { RefCell::new(None) };
     static SINK: RefCell<Option<Sink>> = const { RefCell::new(None) };
     static NO_INPUT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -73,10 +78,38 @@ fn sunk_line(text: &str) -> bool {
     })
 }
 
+static STAYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// From now on, a program that calls `exit` stops with an error, not the whole
+/// process: an application runs it (`embed/`).
+pub fn stay() {
+    STAYS.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Does `exit` stop only the program? (See `stay`. In a web page, always.)
+pub fn stays() -> bool {
+    cfg!(target_arch = "wasm32") || STAYS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// From now on, the program reads no input: `input` finds its end (the
 /// standard input carries the protocol of the debugger).
 pub fn close_input() {
     NO_INPUT.with(|n| n.set(true));
+}
+
+/// From now on, what this thread writes goes to `to` (an application reads it).
+pub fn share(to: Option<Shared>) {
+    SHARED.with(|s| *s.borrow_mut() = to);
+}
+
+/// What `share` was given on this thread.
+pub fn shared() -> Option<Shared> {
+    SHARED.with(|s| s.borrow().clone())
+}
+
+/// What was written since the last time.
+pub fn take_shared() -> String {
+    shared().map(|s| std::mem::take(&mut *s.lock().unwrap_or_else(PoisonError::into_inner))).unwrap_or_default()
 }
 
 /// Is the input closed by `close_input`?
@@ -106,7 +139,7 @@ pub fn take_captured() -> String {
 /// Does the output go somewhere else than the standard output (a buffer, or
 /// the sink of a debugger)? The codes of the terminal are then left out.
 pub fn redirected() -> bool {
-    CAPTURE.with(|c| c.borrow().is_some()) || SINK.with(|s| s.borrow().is_some())
+    CAPTURE.with(|c| c.borrow().is_some()) || SHARED.with(|s| s.borrow().is_some()) || SINK.with(|s| s.borrow().is_some())
 }
 
 fn captured(f: impl FnOnce(&mut String)) -> bool {
@@ -115,7 +148,13 @@ fn captured(f: impl FnOnce(&mut String)) -> bool {
             f(buf);
             true
         }
-        None => false,
+        None => SHARED.with(|s| match s.borrow().as_ref() {
+            Some(shared) => {
+                f(&mut shared.lock().unwrap_or_else(PoisonError::into_inner));
+                true
+            }
+            None => false,
+        }),
     })
 }
 

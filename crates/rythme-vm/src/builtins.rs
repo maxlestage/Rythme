@@ -2514,7 +2514,7 @@ fn exit(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     if !(0..=255).contains(&code) {
         return Err(invalid(t!("an exit code goes from 0 to 255, not {code}", "un code de sortie va de 0 à 255, pas {code}"), span));
     }
-    if cfg!(target_arch = "wasm32") {
+    if crate::io::stays() {
         return Err(Diagnostic::error("E021", t!("the program stopped with exit({code})", "le programme s'est arrêté avec exit({code})"))
             .at(span)
             .boxed());

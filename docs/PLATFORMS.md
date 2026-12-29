@@ -24,8 +24,9 @@ Trois mots, à ne pas confondre :
 | Windows ARM64 | non | non | non | l'installeur donne le programme x86_64, que Windows émule (`install.ps1`) |
 | WebAssembly, navigateur | oui | partiel | oui (le site) | construit par `ci.yml` ; des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`), mais pas la suite des tests |
 | WebAssembly, WASI | non | non | non | voir plus bas |
-| iOS ARM64 | non | non | non | |
-| Android ARM64, ARMv7 | non | non | non | |
+| Android ARM64, x86_64 | oui | **oui**, x86_64 | oui | une bibliothèque pour une application, depuis la 5.8 ([embed.fr.md](embed.fr.md)) ; `ci.yml` l'essaie sur un Android émulé |
+| iOS et macOS, en Swift | oui | **oui**, simulateur | oui | la même bibliothèque ; `ci.yml` l'essaie sur le Mac et sur un iPhone simulé |
+| Android ARMv7 | non | non | non | un processeur 32 bits ancien |
 
 Les cinq programmes publiés sont donc testés à chaque changement. Les programmes exacts que `release.yml` fabrique
 ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent du même code, déjà testé.
@@ -85,30 +86,22 @@ Version à viser : `wasm32-wasip1` d'abord, la plus répandue. Sans processus, d
 ni HTTP, ni `rythme install`. À décider par le propriétaire : passer plus tard à WASI 0.2, qui a le
 réseau.
 
-### Android
+### Android et iOS
 
-1. Fabriquer une bibliothèque (`.so`) avec le NDK, les outils C d'Android. **Possible depuis Linux.**
-2. Une petite interface C, sur le modèle de celle du playground (`rythme_run`, `rythme_alloc` dans
-   `playground/src/lib.rs`), puis un module Kotlin qui l'appelle (JNI).
-3. Remplacer `curl` pour HTTP : ce programme n'existe pas sur téléphone.
-4. Un émulateur dans la CI. **Un vrai téléphone reste nécessaire** pour la vitesse, la mémoire, la mise
-   en veille.
-5. Publier un APK ou un AAB demande une clé de signature, à garder par le propriétaire.
+Fait en 5.8, avec la machine virtuelle : `embed/` est une bibliothèque à mettre dans une application, avec une interface C
+(`embed/include/rythme.h`), un module pour Java et Kotlin (`embed/android/`) et un paquet Swift (`embed/swift/`). Comment s'en
+servir : [embed.fr.md](embed.fr.md). `embed/build.sh android` marche depuis Linux ; `embed/build.sh ios` demande un Mac.
 
-ARMv7 : recommandation de ne pas le retenir en 5.0. C'est un processeur 32 bits ancien, et une cible de
-plus à tester.
+Il manque :
 
-### iOS
+1. **Un vrai téléphone** de chaque sorte, pour la vitesse, la mémoire, la mise en veille : la CI n'a qu'un Android émulé et un
+   iPhone simulé.
+2. Le réseau : `http_get` passe par `curl`, qui n'existe pas sur téléphone. En attendant, l'application demande au réseau, et
+   donne le texte à Rythme.
+3. Les fenêtres : `play` et `app` ne dessinent pas encore dans une application.
+4. Des applications toutes faites, publiées dans les magasins : cela demande les comptes et les clés du propriétaire.
 
-1. Une bibliothèque statique et la même interface C, puis un module Swift.
-2. Le même remplacement de `curl`, et une réponse claire pour `run` : iOS interdit de lancer un autre
-   programme.
-3. Le cycle de vie : le système met en pause ou arrête l'application.
-
-La machine virtuelle convient à iOS : elle interprète, elle ne fabrique pas de code pendant l'exécution
-(pas de JIT). Une première version mobile est donc possible **sans** le compilateur natif. C'est plus
-simple que ce que suppose le cahier des charges, qui demande l'AOT dès le départ ; recommandation :
-machine virtuelle d'abord, AOT ensuite.
+La machine virtuelle convient à iOS : elle interprète, elle ne fabrique pas de code pendant l'exécution (pas de JIT).
 
 ## Ce qu'on ne peut pas faire sans Apple, ou sans appareil
 

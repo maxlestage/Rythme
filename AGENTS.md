@@ -64,6 +64,7 @@ After a change to the interpreter: `bench/run.sh` before and after.
 | `tests/` | integration tests; `tests/common/mod.rs` runs the binary |
 | `editors/` | VS Code, Tree-sitter, Zed, Helix |
 | `playground/`, `site/` | the WebAssembly playground and the website |
+| `embed/` | Rythme inside an application (`docs/embed.md`): the C interface, `android/`, `swift/`; test with `embed/test.sh` |
 
 ## Conventions
 

@@ -10,7 +10,7 @@ par lui. **Il n'y a qu'un plan, celui-ci** : les 12 phases du second,
 où les 8 du premier ont trouvé leur place. Cette page dit où l'on en est **vraiment**.
 
 **La 5.0 n'est pas la fin de ce plan : elle en est la première partie.** Elle apporte les promesses vérifiées, `rythme verify`
-et un code découpé en crates. Le code machine est arrivé en 5.6 ; le mobile, le Studio et le reste viendront dans des versions
+et un code découpé en crates. Le code machine est arrivé en 5.6 ; le mobile est arrivé en 5.8 (Rythme dans une application), le Studio et le reste viendront dans des versions
 5.x, quand ils marcheront vraiment. [Ce que tient la 5.0](#ce-que-tient-la-50), point par point.
 
 - **existe** : dans le programme publié, avec des tests ;
@@ -51,7 +51,7 @@ Les mots courts qui reviennent :
 | [6. Mémoire](#phase-6--mémoire) | 3 | l'essentiel existe déjà par construction |
 | [7. Vérification](#phase-7--vérification) | — | **l'essentiel existe en 5.0** : promesses, `rythme verify` ; ni solveur, ni Lean |
 | [8. Bibliothèque, tâches, paquets](#phase-8--bibliothèque-tâches-et-paquets) | 3, 4 | partiel |
-| [9. Plateformes](#phase-9--plateformes) | 5 | partiel : bureau et navigateur ; rien sur mobile |
+| [9. Plateformes](#phase-9--plateformes) | 5 | partiel : bureau, navigateur, et depuis la 5.8 dans une application Android ou iPhone |
 | [10. Qualité et vitesse](#phase-10--qualité-et-vitesse) | 7 | partiel |
 | [11. Stabilisation](#phase-11--stabilisation) | 7 | partiel : [ce que tient la 5.0](#ce-que-tient-la-50) |
 | [À part : Studio et IA](#à-part--studio-et-ia) | 6 | partiel : les services existent, pas l'application |
@@ -222,6 +222,12 @@ sans aucun autre outil. Un calcul y est 3 à 9 fois plus rapide ([NATIVE.md](doc
 Elle ajoute, et n'enlève rien : `rythme build --native` marche **sous Windows**, et fait du code machine de **tout programme** : les
 tâches, les canaux, les serveurs, les jeux et les applications.
 
+## Ce qu'apporte la 5.8
+
+Elle ajoute, et n'enlève rien : Rythme **dans une application**, Android, iPhone, Mac, ou en C. L'application ouvre un programme,
+appelle ses fonctions, et reçoit leurs réponses en JSON. Un programme ne peut ni la bloquer, ni l'arrêter, ni lire ses fichiers si
+elle ne le veut pas.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -363,7 +369,7 @@ Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.
 | Navigateur | partiel | la VM en WebAssembly, pour le playground | la suite de référence dans le module lui-même |
 | WASI | à faire | la bibliothèque est acceptée, la commande non | |
 | Windows ARM64 | à faire | l'installeur donne le programme x86-64 | |
-| iOS, Android, Swift, Kotlin | à faire | le code Rust est accepté, rien n'est construit ; la VM d'abord, sans JIT | une application sur un vrai appareil de chaque ; pour Apple, un compte payant |
+| iOS, Android, Swift, Kotlin | existe | depuis la 5.8 : une bibliothèque à mettre dans une application ([embed.fr.md](docs/embed.fr.md)) ; la VM, sans JIT | la CI, sur un Android émulé et un iPhone simulé ; reste un vrai appareil de chaque, pour la vitesse et la mise en veille |
 | RISC-V | à faire | expérimental dans le texte ; après tout le reste | |
 
 ## Phase 10 — Qualité et vitesse
@@ -445,7 +451,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 ## Les prochains pas
 
 1. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-2. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
+2. Un code machine plus rapide sur les grandes listes, et sur les nombres entiers dont les bornes sont connues.
 
 ---
 

@@ -13557,5 +13557,9 @@ end
         ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "関数の先頭に、結果がどうなるかを書きます: `ensures result >= 0`。`result` は関数が返すもので、引数は呼び出しが渡したままの値です。関数が結果を返すたびに確かめます。ほかの場所では `ensures` はふつうの名前です。"),
         ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "複数行のループの先頭に、真であり続けることを書きます: `invariant total >= 0`。各回の始めと、ループが自分で終わるときに確かめます。ほかの場所では `invariant` はふつうの名前です。"),
         ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "型のただ一つのコンストラクタの後に、そのすべての値について真であることを書きます: `type Age = Age(value: Int) where value >= 0`。値を作るたびに確かめます。ほかの場所では `where` はふつうの名前です。"),
+        // embed/src/lib.rs
+        ("Rythme ran into an internal problem: this program cannot be called any more", "Rythme の内部で問題が起きました：このプログラムはもう呼び出せません"),
+        ("the program has no function `{function}`", "プログラムに関数 `{function}` はありません"),
+        ("the arguments must be a JSON array{why}", "引数は JSON の配列でなければなりません{why}"),
     ],
 }

@@ -135,6 +135,62 @@ jobs:
           cd crates/rythme-native
           cargo test --locked --release --no-fail-fast
 
+  # Rythme inside an application (docs/embed.md): from Rust, C, Java and Swift, then on Android and iOS.
+  embed:
+    name: Inside an application (Linux, C, Java, Swift)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Format and lint
+        working-directory: embed
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --release --all-targets -- -D warnings
+      - name: From Rust, C, Java and Swift
+        run: embed/test.sh
+
+  android:
+    name: Inside an application (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the library
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" embed/build.sh android
+      - name: The emulator may use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: On an Android phone (emulated)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: embed/android/check.sh embed/dist/rythme-android.aar
+
+  ios:
+    name: Inside an application (iPhone and Mac)
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the package
+        run: embed/build.sh ios
+      - name: On the Mac, then on an iPhone (simulated)
+        run: |
+          unzip -q embed/dist/rythme-swift.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/Rythme"
+          swift test
+          phone=$(xcrun simctl list devices available | grep -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | head -n 1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -quiet -scheme Rythme -destination "id=$phone"
+
   vscode:
     name: VS Code extension
     runs-on: ubuntu-latest

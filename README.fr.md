@@ -199,6 +199,9 @@ fichier téléchargé : `.\install.ps1 -Dir C:\Outils -Version v1.1.0 -NoModifyP
 Extrayez `rythme` (`rythme.exe` sous Windows) et placez-le dans un dossier de
 votre `PATH`.
 
+**Dans une application** Android, iPhone ou Mac : [`rythme-android.aar`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-android.aar) et
+[`rythme-swift.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-swift.zip) lancent des programmes Rythme depuis Kotlin, Java ou Swift. [Comment](docs/embed.fr.md).
+
 **Facile**, le framework web de Rythme, s'installe avec Rythme lui-même, lui
 aussi en programme prêt à l'emploi :
 
@@ -523,7 +526,8 @@ travailler avec d'autres programmes, plus de fonctions pour les fichiers.
 Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
 `ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
 n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
-5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7...) :
+5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7,
+5.8...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

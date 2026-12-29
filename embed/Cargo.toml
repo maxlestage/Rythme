@@ -1,0 +1,24 @@
+[package]
+name = "rythme-embed"
+version = "5.8.0"
+edition = "2021"
+description = "Rythme inside an application: a C library, for Android, iOS and the others."
+license-file = "../LICENSE"
+publish = false
+
+[lib]
+# librythme_embed.so (Android), librythme_embed.a (iOS), and for the tests a Rust library.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+# No window: the application has its own.
+rythme = { path = "..", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+# (A bug of Rythme must not stop the application: `Program` catches it.)
+panic = "unwind"
+
+[workspace]

@@ -1,0 +1,5 @@
+module CRythme {
+    header "../../../include/rythme.h"
+    link "rythme_embed"
+    export *
+}

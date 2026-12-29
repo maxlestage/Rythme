@@ -13751,5 +13751,9 @@ Mais: `rythme help promises`."#,
         ("At the top of a function, what its result is: `ensures result >= 0`. `result` is what the function gives, and the parameters are as the call gave them. It is checked each time the function gives a result. Elsewhere, `ensures` is a name like any other.", "No início de uma função, como é o seu resultado: `ensures result >= 0`. `result` é o que a função dá, e os parâmetros são os que a chamada deu. É verificado cada vez que a função dá um resultado. Noutro lugar, `ensures` é um nome como os outros."),
         ("At the top of a loop on several lines, what stays true: `invariant total >= 0`. It is checked at the start of each turn, and when the loop ends by itself. Elsewhere, `invariant` is a name like any other.", "No início de um ciclo de várias linhas, o que continua verdadeiro: `invariant total >= 0`. É verificado no início de cada volta, e quando o ciclo termina por si. Noutro lugar, `invariant` é um nome como os outros."),
         ("After the only constructor of a type, what is true of all its values: `type Age = Age(value: Int) where value >= 0`. It is checked each time a value is made. Elsewhere, `where` is a name like any other.", "Depois do único construtor de um tipo, o que é verdadeiro de todos os seus valores: `type Age = Age(value: Int) where value >= 0`. É verificado cada vez que um valor é criado. Noutro lugar, `where` é um nome como os outros."),
+        // embed/src/lib.rs
+        ("Rythme ran into an internal problem: this program cannot be called any more", "O Rythme encontrou um problema interno: este programa não pode mais ser chamado"),
+        ("the program has no function `{function}`", "o programa não tem nenhuma função `{function}`"),
+        ("the arguments must be a JSON array{why}", "os argumentos devem ser um array JSON{why}"),
     ],
 }

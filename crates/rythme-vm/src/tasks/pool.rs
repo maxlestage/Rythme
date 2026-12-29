@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -38,6 +38,11 @@ struct Pool {
     lang: crate::lang::Lang,
     /// The tasks touch no more than the program itself.
     sandboxed: bool,
+    /// Where they write, when it is not the terminal, and whether they read.
+    output: Option<crate::io::Shared>,
+    no_input: bool,
+    /// See `set_step_limit`.
+    budget: Option<Arc<AtomicI64>>,
     /// How many tasks may compute at the same time.
     cores: usize,
 }
@@ -112,7 +117,10 @@ pub fn submit(job: Job, sandboxed: bool) -> bool {
             let cores = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 8);
             let (queue, news, left) = Default::default();
             let lang = crate::lang::get();
-            *p = Some(Owner(Arc::new(Pool { queue, news, left, program, lang, sandboxed, cores }), group::here()));
+            let (output, no_input) = (crate::io::shared(), crate::io::input_closed());
+            let budget = BUDGET.with(|b| b.borrow().clone());
+            let pool = Pool { queue, news, left, program, lang, sandboxed, output, no_input, budget, cores };
+            *p = Some(Owner(Arc::new(pool), group::here()));
         }
         p.as_ref().map(|o| o.0.clone())
     });
@@ -247,6 +255,11 @@ impl Pool {
     /// then runs the tasks it is given.
     fn work(self: Arc<Pool>) {
         crate::lang::set(self.lang);
+        crate::io::share(self.output.clone());
+        if self.no_input {
+            crate::io::close_input();
+        }
+        BUDGET.with(|b| *b.borrow_mut() = self.budget.clone());
         let prepare = |it: &mut Interp| {
             it.sandboxed |= self.sandboxed;
             if let Some(setup) = WORKER_SETUP.get() {
@@ -294,6 +307,9 @@ impl Known {
         it.may_be_stopped();
         self.names(values)?;
         let it = self.program.interp();
+        if !spend(1) {
+            return Err(failure(&crate::interp::out_of_steps(Span::default())));
+        }
         let first = NEXT_TASK.get();
         let args = args.iter().map(|a| value(it, a)).collect();
         let result = run_body(it, Sym::new(name), args, Span::default());

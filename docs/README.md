@@ -25,6 +25,8 @@
   function), `rythme explain E003` (any error code), `rythme help fmt` (the
   official layout), `rythme help editors`, `help(x)` in a program, `:doc` in
   the interactive mode.
+- [**Rythme inside an application**](embed.md): Android (Kotlin, Java), iPhone
+  and Mac (Swift), C.
 - [**Editors**](../editors/README.md): the language server, `rythme lsp`, in
   VS Code, Neovim, Helix, Zed, Emacs...
 - **For AI assistants**: [`llms-full.txt`](llms-full.txt), the whole
@@ -67,6 +69,8 @@
   `rythme help fmt` (la mise en forme officielle), `rythme help editors`,
   `help(x)` dans un programme, `:doc` dans le mode interactif. Ajoutez
   `--lang fr` (ou définissez `RYTHME_LANG=fr`) pour tout avoir en français.
+- [**Rythme dans une application**](embed.fr.md) : Android (Kotlin, Java), iPhone
+  et Mac (Swift), C.
 - [**Éditeurs**](../editors/README.fr.md) : le serveur de langage,
   `rythme lsp`, dans VS Code, Neovim, Helix, Zed, Emacs...
 - **Pour les assistants d'IA** : [`llms-full.txt`](llms-full.txt), tout le

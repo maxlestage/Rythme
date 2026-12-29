@@ -29,6 +29,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -389,9 +390,13 @@ fn run_body(it: &mut Interp, name: Sym, args: Vec<Value>, span: Span) -> Fallibl
     }
 }
 
+pub fn is_a_task(v: &Value) -> bool {
+    matches!(v, Value::Variant(var) if is_task(var))
+}
+
 /// A value of the program that hides what it stands for: a `Task`, a `Channel`.
 pub fn is_hidden(v: &Value) -> bool {
-    matches!(v, Value::Variant(var) if is_task(var)) || is_channel(v)
+    is_a_task(v) || is_channel(v)
 }
 
 // ----- the programs of machine code ---------------------------------------------
@@ -846,6 +851,26 @@ static WORKER_SETUP: std::sync::OnceLock<fn(&mut Interp)> = std::sync::OnceLock:
 /// `WORKER_SETUP`); the first call wins.
 pub fn on_worker_start(setup: fn(&mut Interp)) {
     let _ = WORKER_SETUP.set(setup);
+}
+
+thread_local! {
+    /// The calls that the tasks of this program may still make, all together.
+    static BUDGET: RefCell<Option<Arc<AtomicI64>>> = const { RefCell::new(None) };
+}
+
+/// From now on, the tasks started by this thread make no more than `calls`
+/// calls, all together (nearly: they count by hundreds). See
+/// `Interp::set_step_limit` for the program itself.
+pub fn set_step_limit(calls: u64) {
+    BUDGET.with(|b| b.borrow_mut().get_or_insert_with(Arc::default).store(calls.min(i64::MAX as u64) as i64, Ordering::Relaxed));
+}
+
+/// Counts calls of the task of this thread; `false`: they are too many.
+pub fn spend(calls: u64) -> bool {
+    BUDGET.with(|b| match b.borrow().as_ref() {
+        Some(left) => left.fetch_sub(calls as i64, Ordering::Relaxed) >= calls as i64,
+        None => true,
+    })
 }
 
 /// Notes the program run by this thread, for the workers of its tasks.

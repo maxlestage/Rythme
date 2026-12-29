@@ -13,7 +13,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 | Channel | Done by | Needs |
 |---|---|---|
-| Cloudflare R2, bucket `rythme`: archives (and `rythme-native-*`, which `rythme build --native` downloads), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
+| Cloudflare R2, bucket `rythme`: archives (and `rythme-native-*`, which `rythme build --native` downloads; `rythme-android.aar` and `rythme-swift.zip`, for [applications](../docs/embed.md)), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (else skipped) |
 
 ## Cloudflare R2
@@ -69,7 +69,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 | Canal | Fait par | Demande |
 |---|---|---|
-| Cloudflare R2, bucket `rythme` : archives (et `rythme-native-*`, que télécharge `rythme build --native`), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
+| Cloudflare R2, bucket `rythme` : archives (et `rythme-native-*`, que télécharge `rythme build --native` ; `rythme-android.aar` et `rythme-swift.zip`, pour les [applications](../docs/embed.fr.md)), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (sinon sauté) |
 
 ## Cloudflare R2
