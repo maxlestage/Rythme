@@ -1,0 +1,5 @@
+# The condition of a `while` stops the program when it cannot be computed.
+xs = [3 2 1]
+n = 0
+while n < 9 and xs[n] > 0 do n += 1
+print("never here")

@@ -15,6 +15,7 @@ use crate::ast::{self, BinOp, Expr, ExprKind, FnDef, PatKind, PromiseKind};
 use crate::source::Span;
 use crate::symbol::Sym;
 
+use super::decimals::T;
 use super::fields::Shape;
 use super::{changed, impossible, used, Fact, Names, Out, Path, Paths, Poly, Reasoner, What, B, V};
 
@@ -35,6 +36,11 @@ enum Hope {
     Given(usize, usize, bool),
     /// The difference that the condition looks at is at least this.
     Left(usize, i128),
+    /// The decimal number is not below this one, or not above it.
+    Over(usize, T),
+    Under(usize, T),
+    /// The first one is not above the second one.
+    Below(usize, usize),
 }
 
 /// Which fact it is, whatever the values are.
@@ -53,7 +59,7 @@ pub(super) struct Again {
 
 /// A number of a loop: a name that it changes, or a field of it. For what is
 /// not a number, its length.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Number {
     slot: usize,
     field: Option<Rc<str>>,
@@ -65,6 +71,7 @@ struct Moment {
     /// The last one: how many turns were done.
     numbers: Vec<Option<Poly>>,
     left: Vec<Option<Poly>>,
+    decimals: Vec<Option<T>>,
 }
 
 /// What does not change in a loop.
@@ -72,6 +79,8 @@ struct Loop<'a> {
     /// The place of each name that changes: the last one with this name.
     slots: Vec<usize>,
     numbers: Vec<Number>,
+    /// Those that are decimal numbers after some turns.
+    decimals: Vec<Number>,
     /// What the condition compares.
     sizes: Vec<(&'a Expr, &'a Expr)>,
     /// The numbers before the first turn.
@@ -107,6 +116,7 @@ impl Reasoner<'_> {
             (ExprKind::Lambda(def), Some(_)) => (Some(&def.clauses[0].params), &def.clauses[0].body),
             _ => (None, body),
         };
+        self.looked = true;
         let mark = path.names.len();
         let invariants: Vec<&ast::Promise> = ast::promises(body).filter(|p| p.kind == PromiseKind::Invariant).collect();
         let mut starts = vec![path];
@@ -127,7 +137,8 @@ impl Reasoner<'_> {
             let mut this = Loop {
                 numbers: self.numbers_of(&slots, &start),
                 sizes: cond.map(differences).unwrap_or_default(),
-                first: Moment { numbers: Vec::new(), left: Vec::new() },
+                decimals: Vec::new(),
+                first: Moment { numbers: Vec::new(), left: Vec::new(), decimals: Vec::new() },
                 slots,
             };
             this.first = self.moment(&this, &mut start, Poly::constant(0));
@@ -136,6 +147,7 @@ impl Reasoner<'_> {
             let mut told = self.first_told(&this, &start);
             let before = self.now.clone();
             'again: loop {
+                self.decimal_hopes(&mut this, &shapes, body, &start, &mut hopes);
                 self.now = before.clone();
                 self.again.met.clone_from(&around);
                 let mut head = Path { certain: false, ..start.clone() };
@@ -316,15 +328,65 @@ impl Reasoner<'_> {
         out
     }
 
+    fn value_of(&mut self, n: &Number, path: &Path) -> Option<V> {
+        let v = path.names[n.slot].1.clone();
+        match (&n.field, &v) {
+            (None, _) => Some(v),
+            (Some(f), V::Thing(id)) if self.is_record(*id) => Some(self.field(*id, f, false)),
+            _ => None,
+        }
+    }
+
+    /// A number that is a decimal one after some turns: what it may keep, if
+    /// it was not one yet.
+    fn decimal_hopes(&mut self, this: &mut Loop, shapes: &[Shape], body: &Expr, start: &Path, hopes: &mut Vec<(Key, Hope)>) {
+        let mut all = Vec::new();
+        for (&slot, shape) in this.slots.iter().zip(shapes) {
+            match shape {
+                Shape::Number(_) => all.push(Number { slot, field: None }),
+                Shape::Record(fields, _) => {
+                    let fields = fields.iter().filter(|(_, s)| matches!(s, Shape::Number(_)));
+                    all.extend(fields.map(|(f, _)| Number { slot, field: Some(f.clone()) }));
+                }
+                _ => {}
+            }
+        }
+        for n in all {
+            if !self.hopes || this.decimals.len() >= NUMBERS || this.decimals.contains(&n) {
+                continue;
+            }
+            let i = this.decimals.len();
+            this.decimals.push(n.clone());
+            let mut path = start.clone();
+            let first = self.value_of(&n, &path).and_then(|v| self.exactly(&v, &mut path));
+            this.first.decimals.push(first);
+            let Some(first) = first else { continue };
+            let mut near = vec![first, T::Is(0.0), T::Is(1.0)];
+            let mut free = Vec::new();
+            crate::compile::used_names(body, &mut free);
+            for s in free {
+                let Some(at) = start.names.iter().rposition(|(n, _)| *n == s) else { continue };
+                if matches!(start.names[at].1, V::Float(_) | V::Number(_)) && !this.slots.contains(&at) && near.len() < 6 {
+                    near.extend(self.exactly(&start.names[at].1, &mut path));
+                }
+            }
+            let near = near.into_iter().enumerate();
+            let mut tried: Vec<(Key, Hope)> =
+                near.flat_map(|(k, t)| [((9, i, k), Hope::Over(i, t)), ((10, i, k), Hope::Under(i, t))]).collect();
+            tried.extend((0..i).flat_map(|j| [((11, i, j), Hope::Below(i, j)), ((11, j, i), Hope::Below(j, i))]));
+            for (key, h) in tried {
+                let b = self.hope(this, &h, &this.first);
+                if self.proved(&path, &b) {
+                    hopes.push((key, h));
+                }
+            }
+        }
+    }
+
     fn moment(&mut self, this: &Loop, path: &mut Path, turn: Poly) -> Moment {
         let mut numbers: Vec<Option<Poly>> = Vec::new();
         for n in &this.numbers {
-            let v = path.names[n.slot].1.clone();
-            let v = match (&n.field, &v) {
-                (None, _) => Some(v),
-                (Some(f), V::Thing(id)) if self.is_record(*id) => Some(self.field(*id, f, false)),
-                _ => None,
-            };
+            let v = self.value_of(n, path);
             numbers.push(v.and_then(|v| self.size(&v, path)));
         }
         numbers.push(Some(turn));
@@ -340,7 +402,12 @@ impl Reasoner<'_> {
                 path.names = names;
             }
         }
-        Moment { numbers, left }
+        let mut decimals = Vec::new();
+        for n in &this.decimals {
+            let v = self.value_of(n, path);
+            decimals.push(v.and_then(|v| self.exactly(&v, path)));
+        }
+        Moment { numbers, left, decimals }
     }
 
     /// Those that are true before the first turn.
@@ -410,6 +477,17 @@ impl Reasoner<'_> {
         let gone = |i: usize| now.numbers[i].as_ref()?.plus(-1, this.first.numbers[i].as_ref()?);
         let zero = Poly::constant(0);
         let f = match h {
+            Hope::Over(i, t) | Hope::Under(i, t) => {
+                let Some(Some(x)) = now.decimals.get(*i) else { return B::Sure(self.fresh(), true) };
+                let (low, high) = if matches!(h, Hope::Over(..)) { (*t, *x) } else { (*x, *t) };
+                return self.order(low, high, false);
+            }
+            Hope::Below(i, j) => {
+                let (Some(Some(x)), Some(Some(y))) = (now.decimals.get(*i), now.decimals.get(*j)) else {
+                    return B::Sure(self.fresh(), true);
+                };
+                return self.order(*x, *y, false);
+            }
             Hope::AtLeast(i, n) => now.numbers[*i].as_ref().and_then(|m| Fact::at_least(m, n, 0)),
             Hope::AtMost(i, n) => now.numbers[*i].as_ref().and_then(|m| Fact::at_least(n, m, 0)),
             Hope::Slower(i, j) => gone(*i).and_then(|a| Fact::at_least(&gone(*j)?, &a, 0)),
@@ -453,6 +531,10 @@ impl Reasoner<'_> {
                             facts.push(f);
                             needed.push(i);
                         }
+                    }
+                    B::Order(o) => {
+                        head.orders.push(o);
+                        needed.push(i);
                     }
                     // (Not said here: it must still be true at the end.)
                     _ => needed.push(i),
@@ -531,7 +613,7 @@ impl Reasoner<'_> {
         let len = |s: Sym| &*s.name() == "len" && self.is_builtin(s, e.span, path);
         let name = |x: &Expr| matches!(x.kind, ExprKind::Var(_));
         match &e.kind {
-            ExprKind::Int(_) | ExprKind::Bool(_) | ExprKind::Var(_) => true,
+            ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Bool(_) | ExprKind::Var(_) => true,
             ExprKind::Unary(_, a) => self.never_stops(a, path),
             ExprKind::Binary(IntDiv | Mod, a, b, _) => self.never_stops(a, path) && matches!(b.kind, ExprKind::Int(n) if n > 0),
             ExprKind::Binary(Add | Sub | Mul | Lt | Le | Gt | Ge | Eq | Ne | And | Or, a, b, _) => {

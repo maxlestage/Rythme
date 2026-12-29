@@ -18,7 +18,9 @@
 //! `programs/since-5.0/` has what 5.0 added, `since-5.1/` what 5.1 added, and
 //! `since-5.2/` what 5.2 added and what 5.3 made faster, written the same way
 //! with the published 5.1.0 and 5.2.0. `since-5.3/` has the calls that 5.4 made
-//! faster: its reference is the published 5.3.0.
+//! faster: its reference is the published 5.3.0. `since-5.4/` has what
+//! `rythme verify` believes of loops and of decimal numbers since 5.5: its
+//! reference is the published 5.4.0.
 //!
 //! A new way to run a program (another virtual machine, native code) is one
 //! more line in [`ENGINES`].

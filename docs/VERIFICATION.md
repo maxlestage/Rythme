@@ -41,7 +41,7 @@ jamais refuser un programme correct.
 |---|---|---|
 | le compilateur Rust | pas de faute de mémoire, **si** les blocs `unsafe` sont justes | existe ; la VM a des blocs `unsafe` ([la liste](architecture/VM.md#le-code-unsafe)) |
 | `Chunk::check` | chaque instruction de la VM lit une case qui existe, chaque saut arrive quelque part | existe, à chaque fonction compilée |
-| 998 tests, 736 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
+| 998 tests, 740 programmes de référence | mêmes résultats que la 4.0.2 et que chaque version publiée depuis | existe : [TESTING.md](TESTING.md), [COMPATIBILITY.md](COMPATIBILITY.md) |
 | programmes au hasard | aucun plantage trouvé | existe, avec une graine fixe |
 | Miri, sur la VM | pas de faute de mémoire dans les cas lancés | existe, à chaque changement, dans la CI |
 | relecture de la HIR et de la MIR, les deux formes du futur compilateur ([COMPILER.md](architecture/COMPILER.md)) | leur forme est correcte après chaque passe | écrit et testé, dans `crates/rythme-ir` ; **`rythme` ne s'en sert pas** |
@@ -159,7 +159,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.4.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.5.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -188,7 +188,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.4.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.5.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {
@@ -215,7 +215,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 | Champ | Toujours là ? |
 |---|---|
 | `kind`, `text`, `at`, `status` | oui |
-| `by`, `assumes` | avec `PROVED` ; une liste vide se lit « aucune hypothèse » |
+| `by`, `assumes` | avec `PROVED` ; `by` est `integers`, ou `numbers` quand un nombre à virgule est en jeu ; une liste vide se lit « aucune hypothèse » |
 | `why` | avec `CHECKED` |
 | `cases` | avec `CHECKED`, quand la fonction a pu être lancée sur des valeurs |
 | `values` | avec `BROKEN` |
@@ -224,7 +224,8 @@ Code de sortie : 0, ou 1 si une promesse est `BROKEN`. Ne pas tout prouver n'est
 
 ## Comment `rythme verify` prouve
 
-Le code est dans `src/verify/` : `reason.rs` suit le programme sans le lancer, `numbers.rs` fait le calcul, `tried.rs`
+Le code est dans `src/verify/` : `reason.rs` suit le programme sans le lancer, `numbers.rs` fait le calcul sur les entiers,
+`reason/decimals.rs` celui sur les nombres à virgule, `reason/turns.rs` cherche ce que garde une boucle, `tried.rs`
 essaie des valeurs.
 
 1. **Suivre chaque chemin.** Un paramètre `n: Int` est un entier inconnu. À chaque `if`, les deux chemins sont suivis,
@@ -247,7 +248,13 @@ essaie des valeurs.
    fonction du programme qui la reçoit (`twice(half 3)`, trois l'une dans l'autre au plus). Si elle y part ailleurs, dans une
    liste, un résultat ou un nom qui change, ses `requires` restent `CHECKED`.
 3. **Une boucle** : les noms qu'elle change deviennent inconnus, sauf ce que dit l'`invariant`. Celui-ci est jugé à
-   l'entrée, puis à la fin d'un tour quelconque. Pour un `fold`, trois faits simples sont essayés sans qu'on les écrive : jamais
+   l'entrée, puis à la fin d'un tour quelconque. Depuis la 5.5, des faits simples sont cherchés en plus, sans qu'on les écrive : un nombre qui
+   reste au-dessus (ou au-dessous) de sa première valeur, de 0, de 1 ou d'un nombre que la boucle ne change pas ; deux nombres dont
+   l'un ne grandit pas plus vite que l'autre, ou dont l'un reçoit ce que l'autre perd ; la longueur d'une liste, comparée au
+   nombre de tours d'un `for` ; ce que `ensures all(result f)` dit de chaque élément. On garde d'abord tous ceux qui sont vrais à l'entrée,
+   puis un tour quelconque est suivi en les croyant tous : ceux qui ne sont plus prouvés à la fin sont enlevés, et on
+   recommence, jusqu'à ce qu'il ne reste que des faits qui se gardent ensemble. Une condition qui peut arrêter le programme
+   (`xs[i] > 0`) n'est jamais prise pour un fait : la calculer dirait déjà que `i` est dans la liste. Pour un `fold`, trois faits simples sont essayés sans qu'on les écrive : jamais
    sous 0, jamais sous la première valeur, jamais au-dessus. Ce qui garde sa sorte à chaque tour (un entier, une liste
    d'entiers, un enregistrement avec les mêmes champs, un dictionnaire) l'a encore après.
 4. **La fin** : pour un `while`, ou une fonction qui s'appelle elle-même, un entier (un paramètre, une longueur, la
@@ -261,9 +268,14 @@ essaie des valeurs.
    entiers `q` et `r` avec `a == b * q + r` et un reste borné par `b`. Le reste est du calcul de sommes (la méthode de
    Fourier et Motzkin, en arrondissant aux entiers), plus deux faits : un carré n'est pas négatif, un produit de deux
    nombres positifs est positif.
-6. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
-7. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Bool`,
-   `Text`, `List(Int)`, `List(Text)`, `Option(Int)`, `Dict(Int Int)`, `Dict(Text Int)`, ou un enregistrement de ceux-là, sont lancées sur 300 cas au plus, toujours les mêmes.
+6. **Un nombre à virgule** n'est connu que par son ordre : au-dessus ou au-dessous de quels autres. Une contradiction est un
+   tour qui revient à son point de départ, `a <= b`, `b < a`. Les règles suivent l'arrondi de la machine, qui garde l'ordre : si
+   `b >= 0.0`, alors `a + b >= a`, jamais `>`. Un grand entier qui devient un nombre à virgule est un autre nombre, et de lui
+   on ne sait que le signe. `nan` n'a pas d'ordre : le programme s'arrête quand il le compare, donc jamais une promesse n'est
+   *fausse* à cause de lui, et deux nombres ne sont jamais dits égaux, puisque `nan` ne l'est pas à lui-même.
+7. **La recherche s'arrête** après un travail fixé, le même sur toutes les machines : la promesse reste `CHECKED`.
+8. **Chercher un cas faux** : les fonctions qui ne font que calculer, dont les paramètres sont écrits `Int`, `Float`, `Bool`,
+   `Text`, `List(Int)`, `List(Float)`, `List(Text)`, `Option(Int)`, `Dict(Int Int)`, `Dict(Text Int)`, ou un enregistrement de ceux-là, sont lancées sur 300 cas au plus, toujours les mêmes.
 
 **Ce qui est cru, et écrit dans le rapport** : un type écrit (`n: Int` n'est pas vérifié à l'exécution quand la valeur
 vient d'ailleurs), et une promesse déjà passée (le programme s'arrête si elle est fausse).
@@ -280,7 +292,9 @@ en avaient trouvé deux : la règle prenait `min_by` pour une fonction qui donne
 deux autres le font pour les types à plusieurs cas avec des fonctions données en valeur, et pour les fonctions qui
 parcourent un arbre : plus de 13 000 `PROVED` essayés, aucun faux. Avant cela, une relecture en avait trouvé trois sortes que le
 hasard ne voyait pas : un champ qui est aussi une fonction, un nom de fonction qui change dans une boucle, une fonction donnée depuis le haut du
-fichier. Elles ont maintenant leurs tests. Et 68 fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces
+fichier. Elles ont maintenant leurs tests. Depuis la 5.5, deux autres le font pour les
+boucles sans `invariant` et pour les nombres à virgule, avec l'infini, `nan`, les plus petits et les plus grands nombres : NOMBRE, aucun faux. Avant cela, une
+relecture en avait trouvé une sorte : les conditions qui peuvent arrêter le programme, ci-dessus. Et FAUSSES fausses règles, glissées exprès une par une, ont toutes fait échouer un de ces
 tests, au hasard ou écrit à la main. Ce sont des tests, pas une preuve.
 
 ## Ce que le cahier des charges vise, et ce qu'on peut en promettre

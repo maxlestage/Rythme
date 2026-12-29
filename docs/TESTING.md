@@ -71,7 +71,7 @@ un bytecode refusé.
 
 ### 10.2 Compatibilité
 
-**Existe.** `rythme-compat` : 736 programmes, 7 projets et le web, comparés à la 4.0.2 publiée et, pour ce qu'elle a ajouté, à la 4.1.0. Les
+**Existe.** `rythme-compat` : 740 programmes, 7 projets et le web, comparés à la 4.0.2 publiée et, pour ce qu'elle a ajouté, à la 4.1.0. Les
 « programmes réels » sont ce qu'il y a de plus mince : 5, écrits pour la suite, et les 38 exemples. Des
 programmes écrits par d'autres, avec leur accord, vaudraient mieux.
 

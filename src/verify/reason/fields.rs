@@ -40,6 +40,8 @@ pub(super) enum Shape {
     None,
     Any,
     Int,
+    /// A decimal number; `true`: or a whole one.
+    Number(bool),
     Bool,
     List(Box<Shape>),
     Dict(Box<Shape>),
@@ -61,6 +63,8 @@ impl Shape {
         match (self, other) {
             (Shape::None, s) | (s, Shape::None) => s.clone(),
             (Shape::Int, Shape::Int) => Shape::Int,
+            (Shape::Int, Shape::Number(_)) | (Shape::Number(_), Shape::Int) => Shape::Number(true),
+            (Shape::Number(a), Shape::Number(b)) => Shape::Number(*a || *b),
             (Shape::Bool, Shape::Bool) => Shape::Bool,
             (Shape::Text(a), Shape::Text(b)) => Shape::Text(a.filter(|_| a == b)),
             (Shape::Choice(k, a, x), Shape::Choice(l, b, y)) if k == l => {
@@ -84,6 +88,7 @@ impl Shape {
     pub(super) fn same(&self, other: &Shape) -> bool {
         match (self, other) {
             (Shape::None, Shape::None) | (Shape::Any, Shape::Any) | (Shape::Int, Shape::Int) | (Shape::Bool, Shape::Bool) => true,
+            (Shape::Number(a), Shape::Number(b)) => a == b,
             (Shape::Text(a), Shape::Text(b)) => a == b,
             (Shape::Of(a), Shape::Of(b)) => Rc::ptr_eq(a, b),
             (Shape::Choice(k, a, x), Shape::Choice(l, b, y)) => k == l && a == b && x[0].same(&y[0]) && x[1].same(&y[1]),
@@ -264,6 +269,9 @@ impl Reasoner<'_> {
 
     pub(super) fn equal(&mut self, a: &V, b: &V) -> B {
         if let Some(b) = self.equal_cases(a, b) {
+            return b;
+        }
+        if let Some(b) = self.equal_numbers(a, b) {
             return b;
         }
         match (a, b) {
@@ -650,6 +658,7 @@ impl Reasoner<'_> {
         }
         match v {
             V::Int(_) => Shape::Int,
+            V::Float(_) | V::Number(_) => self.number_shape(v),
             V::Bool(_) => Shape::Bool,
             V::Made(known, i, parts) => {
                 let parts = parts.iter().map(|v| self.shape(v, path, depth + 1)).collect();
@@ -678,7 +687,7 @@ impl Reasoner<'_> {
             return Shape::Any;
         }
         let (lists, values) = match (self.lists.get(&id), self.origins.get(&id)) {
-            (Some(all), _) if all.len() <= 30 => (Vec::new(), all.clone()),
+            (Some(all), _) => (Vec::new(), all.clone()),
             (_, Some(Origin::Both(lists, all))) => (lists.clone(), all.clone()),
             (_, Some(Origin::Of(of) | Origin::Kept(of, ..))) => (vec![*of], Vec::new()),
             (_, Some(Origin::Shaped(s))) => return s.clone(),
@@ -729,6 +738,7 @@ impl Reasoner<'_> {
             // (There is no such value: all that is said of it is true.)
             Shape::None | Shape::Int => self.int(),
             Shape::Any => self.thing(),
+            Shape::Number(whole) => self.number(*whole),
             Shape::Of(known) => self.of_known(known),
             Shape::Bool => V::Bool(B::Sure(self.fresh(), true)),
             Shape::List(of) => {

@@ -54,6 +54,8 @@ struct Line {
     why: String,
     values: Option<String>,
     assumes: Vec<Rc<str>>,
+    /// The proof may use the rules of the decimal numbers.
+    decimals: bool,
     /// How many cases were tried, by running the function.
     cases: usize,
 }
@@ -154,6 +156,7 @@ fn line((at, what, cond): reason::Place, seen: Seen, cases: usize) -> Line {
     };
     let values = seen.broken.filter(|v| !v.is_empty());
     let why = match (word, &seen.why) {
+        (Word::Proved, _) if seen.decimals => t!("by the rules of numbers", "par les règles des nombres"),
         (Word::Proved, _) => t!("by the integer rules", "par les règles des entiers"),
         (Word::Broken, _) => match &values {
             Some(v) => t!("false with {v}", "faux avec {v}"),
@@ -170,7 +173,7 @@ fn line((at, what, cond): reason::Place, seen: Seen, cases: usize) -> Line {
         (_, Some(Why::NoCall)) => t!("nothing uses it in this file", "rien ne s'en sert dans ce fichier"),
         (_, Some(Why::Unknown) | None) => t!("it depends on a value not known here", "cela dépend d'une valeur inconnue ici"),
     };
-    Line { what, at, text, word, why, values, assumes: seen.assumes.into_iter().collect(), cases }
+    Line { what, at, text, word, why, values, assumes: seen.assumes.into_iter().collect(), decimals: seen.decimals, cases }
 }
 
 /// What each file of the program sees: its own names, then those of the files it uses.
@@ -254,7 +257,7 @@ fn may_not_end(items: &[Item], world: &World, reasoner: &Reasoner) -> Option<Str
         // (A task ends when its function does, and `await` with it.)
         let ends = |f: &str| reason::only_computes(f) && f != "unfold" || matches!(f, "await" | "await_all" | "await_for" | "cancel");
         let known = scope.has_function(s) || scope.is_builtin(s) && ends(&s.name());
-        bound.contains(&s) || !known && !matches!(&*s.name(), "print" | "debug")
+        bound.contains(&s) || !known && !matches!(&*s.name(), "print" | "debug" | "random" | "shuffle" | "random_seed" | "random_normal")
     };
     each_expr(items, &mut |e| {
         let found = match &e.kind {
@@ -345,9 +348,14 @@ fn text(r: &Report) -> String {
             out.push_str(&t!("    true in the {} cases tried\n", "    vrai dans les {} cas essayés\n", l.cases));
         }
     }
+    let rules = if r.lines.iter().any(|l| l.decimals) {
+        t!("the rules of numbers", "les règles des nombres")
+    } else {
+        t!("the integer rules", "les règles des entiers")
+    };
     out.push_str(&t!(
-        "\nRelies on, not proved: the integer rules, the compiler, the virtual machine (TESTED); the types written in the code\nLeaves out: the other errors that stop a program, its time and its memory\n",
-        "\nS'appuie sur ceci, sans l'avoir prouvé : les règles des entiers, le compilateur, la machine virtuelle (TESTED) ; les types écrits dans le code\nLaisse de côté : les autres erreurs qui arrêtent un programme, son temps et sa mémoire\n"
+        "\nRelies on, not proved: {rules}, the compiler, the virtual machine (TESTED); the types written in the code\nLeaves out: the other errors that stop a program, its time and its memory\n",
+        "\nS'appuie sur ceci, sans l'avoir prouvé : {rules}, le compilateur, la machine virtuelle (TESTED) ; les types écrits dans le code\nLaisse de côté : les autres erreurs qui arrêtent un programme, son temps et sa mémoire\n"
     ));
     out.push_str(&format!("\nOverall: {}\n", overall(r)));
     out
@@ -366,7 +374,7 @@ fn json(reports: &[Report]) -> Json {
             ]);
             match l.word {
                 Word::Proved => {
-                    o.set("by", "integers".into());
+                    o.set("by", if l.decimals { "numbers" } else { "integers" }.into());
                     o.set("assumes", Json::Arr(l.assumes.iter().map(|a| (&**a).into()).collect()));
                 }
                 Word::Checked => {
@@ -388,7 +396,14 @@ fn json(reports: &[Report]) -> Json {
             ("overall", overall(r).into()),
         ])
     });
-    let relies = [("integers", "TESTED"), ("compiler", "TESTED"), ("vm", "TESTED"), ("written_types", "NOT PROVED")];
+    let decimals = reports.iter().any(|r| r.lines.iter().any(|l| l.decimals));
+    let relies = [
+        ("integers", "TESTED"),
+        ("numbers", if decimals { "TESTED" } else { "" }),
+        ("compiler", "TESTED"),
+        ("vm", "TESTED"),
+        ("written_types", "NOT PROVED"),
+    ];
     let all: Vec<&str> = reports.iter().map(overall).collect();
     let worst = ["BROKEN", "NOT FULLY VERIFIED"].into_iter().find(|w| all.contains(w)).unwrap_or("FULLY VERIFIED");
     let head = crate::machine::head("verify");
@@ -397,7 +412,16 @@ fn json(reports: &[Report]) -> Json {
         vec![
             ("files", Json::Arr(files.collect())),
             ("promises", Json::Arr(lines)),
-            ("relies_on", Json::Arr(relies.iter().map(|(n, s)| obj([("name", (*n).into()), ("status", (*s).into())])).collect())),
+            (
+                "relies_on",
+                Json::Arr(
+                    relies
+                        .iter()
+                        .filter(|(_, s)| !s.is_empty())
+                        .map(|(n, s)| obj([("name", (*n).into()), ("status", (*s).into())]))
+                        .collect(),
+                ),
+            ),
             ("overall", worst.into()),
         ],
     )

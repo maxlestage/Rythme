@@ -205,11 +205,25 @@ impl Reasoner<'_> {
         Some(self.and(all))
     }
 
+    /// Is it the number written in this pattern?
+    pub(super) fn is_written(&mut self, pat: &Pattern, v: &V) -> Option<B> {
+        let written = match &pat.kind {
+            PatKind::Int(n) => V::Int(Poly::constant(i128::from(*n))),
+            PatKind::Float(x) => V::Float(*x),
+            _ => return None,
+        };
+        Some(self.equal(v, &written))
+    }
+
     /// What is true when `v` has not the shape of this pattern; `None`: not known.
     pub(super) fn not_taken(&mut self, pat: &Pattern, v: &V, path: &mut Path) -> Option<B> {
         Some(match (&pat.kind, v) {
             (PatKind::Wildcard | PatKind::Bind(_), _) | (PatKind::Unit, V::Unit) => B::Is(false),
             (PatKind::Int(n), V::Int(q)) => self.fact(Fact::equal(q, &Poly::constant(i128::from(*n)), false)),
+            (PatKind::Int(_) | PatKind::Float(_), v) if Self::is_number(v) => {
+                let is = self.is_written(pat, v)?;
+                self.not(&is)
+            }
             // (Another value than `true` and `false` is neither.)
             (PatKind::Bool(x), V::Bool(b)) => {
                 if *x {

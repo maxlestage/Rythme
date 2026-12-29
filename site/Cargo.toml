@@ -1,6 +1,6 @@
 [package]
 name = "rythme-site"
-version = "5.4.0"
+version = "5.5.0"
 edition = "2024"
 publish = false
 license-file = "../LICENSE"

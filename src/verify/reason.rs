@@ -19,6 +19,7 @@ use crate::symbol::Sym;
 use super::numbers::{impossible, Fact, Poly};
 
 mod cases;
+mod decimals;
 mod ends;
 mod fields;
 mod given;
@@ -73,6 +74,8 @@ pub struct Seen {
     pub why: Option<Why>,
     /// What the proof may rely on.
     pub assumes: BTreeSet<Rc<str>>,
+    /// The proof may use the rules of the decimal numbers.
+    pub decimals: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -97,6 +100,8 @@ enum V {
     Int(Poly),
     /// A number written with a point.
     Float(f64),
+    /// A decimal number, not known (or a whole one, for those of `whole`).
+    Number(u32),
     Bool(B),
     Unit,
     /// Something, always the same one for the same number.
@@ -137,6 +142,7 @@ enum Origin {
 enum B {
     Is(bool),
     Fact(Fact),
+    Order(decimals::Order),
     /// Something true or false, always the same for the same number.
     Sure(u32, bool),
     Any(Vec<B>),
@@ -147,6 +153,7 @@ enum B {
 struct Path {
     names: Vec<(Sym, V)>,
     facts: Vec<Fact>,
+    orders: Vec<decimals::Order>,
     any: Vec<Vec<B>>,
     sure: BTreeMap<u32, bool>,
     /// The promises passed, and the types believed.
@@ -442,8 +449,14 @@ pub struct Reasoner<'w> {
     untyped: HashMap<u32, Sym>,
     /// How many functions are being followed, one in another.
     inside: u32,
+    /// The numbers that may be whole ones.
+    whole: HashSet<u32>,
+    /// The decimal numbers that whole ones become; `true`: not rounded.
+    from_whole: HashMap<u32, (Poly, bool)>,
     /// What each turn of a loop keeps is looked for (`turns.rs`).
     hopes: bool,
+    /// There was a loop.
+    looked: bool,
     again: turns::Again,
     /// The functions in the `all(...)` of the `ensures` being followed.
     wanted: Vec<Rc<FnDef>>,
@@ -488,7 +501,10 @@ impl<'w> Reasoner<'w> {
             endless: HashSet::new(),
             untyped: HashMap::new(),
             inside: 0,
+            whole: HashSet::new(),
+            from_whole: HashMap::new(),
             hopes: true,
+            looked: false,
             again: turns::Again::default(),
             wanted: Vec::new(),
         }
@@ -580,9 +596,10 @@ impl<'w> Reasoner<'w> {
             self.loops.clear();
             self.inside = 0;
             self.hopes = hopes;
+            self.looked = false;
             self.again = turns::Again::default();
             run(self);
-            if self.steps > 0 && self.work > 0 {
+            if self.steps > 0 && self.work > 0 || !self.looked {
                 break;
             }
         }
@@ -675,6 +692,7 @@ impl<'w> Reasoner<'w> {
                     V::Made(known.clone(), 0, parts)
                 }
                 "Int" => self.int(),
+                "Float" => self.number(false),
                 "Bool" => V::Bool(B::Sure(self.fresh(), true)),
                 "Option" | "Result" => match self.typed_choice(t, what, path, depth) {
                     Some(v) => v,
@@ -787,6 +805,7 @@ impl<'w> Reasoner<'w> {
                 Some(f) => B::Fact(f),
                 None => B::Sure(self.fresh(), true),
             },
+            B::Order(o) => B::Order(o.not()),
             B::Sure(id, x) => B::Sure(*id, !x),
             // Its opposite: several things at once.
             B::Any(bs) => {
@@ -810,6 +829,7 @@ impl<'w> Reasoner<'w> {
         match b {
             B::Is(x) => path.dead |= !x,
             B::Fact(f) => path.facts.push(f.clone()),
+            B::Order(o) => path.orders.push(*o),
             B::Sure(id, x) => {
                 let old = path.sure.insert(*id, *x);
                 path.dead |= old.is_some_and(|old| old != *x);
@@ -833,7 +853,7 @@ impl<'w> Reasoner<'w> {
 
     /// Can this path never happen?
     fn never(&mut self, path: &Path, splits: u32) -> bool {
-        if path.dead || impossible(&path.facts, &mut self.work) {
+        if path.dead || decimals::no_order(&path.orders) || impossible(&path.facts, &mut self.work) {
             return true;
         }
         if splits == 0 || self.work == 0 {
@@ -877,11 +897,12 @@ impl<'w> Reasoner<'w> {
         let meanings = std::mem::take(&mut self.meanings);
         let always = matches!(b, B::Is(true)) || !matches!(b, B::Is(_)) && self.proved(&nothing, b);
         self.meanings = meanings;
+        let decimals = !path.orders.is_empty() || matches!(b, B::Order(_));
         if always {
-            return self.see(place, Seen { proved: true, ..Seen::default() });
+            return self.see(place, Seen { proved: true, decimals: matches!(b, B::Order(_)), ..Seen::default() });
         }
         if self.proved(path, b) {
-            return self.see(place, Seen { proved: true, assumes: path.relies.clone(), ..Seen::default() });
+            return self.see(place, Seen { proved: true, assumes: path.relies.clone(), decimals, ..Seen::default() });
         }
         let broken = (matches!(b, B::Is(false)) && path.certain).then(|| {
             let shown = names.iter().filter_map(|(s, v)| shown(v).map(|v| format!("{s} = {v}")));
@@ -891,7 +912,11 @@ impl<'w> Reasoner<'w> {
             V::Thing(id) => self.untyped.get(id).map(|s| Why::NoType(*s)).or(Some(Why::Unknown)),
             _ => None,
         };
-        let why = names.iter().find_map(|(_, v)| unknown(v)).unwrap_or(if matches!(b, B::Fact(_)) { Why::NoProof } else { Why::Unknown });
+        let why = names.iter().find_map(|(_, v)| unknown(v)).unwrap_or(if matches!(b, B::Fact(_) | B::Order(_)) {
+            Why::NoProof
+        } else {
+            Why::Unknown
+        });
         self.see(place, Seen { broken, why: Some(why), ..Seen::default() });
     }
 
@@ -1115,6 +1140,11 @@ impl<'w> Reasoner<'w> {
             }
             (PatKind::Int(n), V::Int(p)) => {
                 let b = self.fact(Fact::equal(p, &Poly::constant(i128::from(*n)), true));
+                self.assume(&mut path, &b);
+                self.alive(path)
+            }
+            (PatKind::Int(_) | PatKind::Float(_), v) if Self::is_number(v) => {
+                let b = self.is_written(pat, v).unwrap_or(B::Is(true));
                 self.assume(&mut path, &b);
                 self.alive(path)
             }
@@ -1377,7 +1407,7 @@ impl<'w> Reasoner<'w> {
             // Too many cases: only what is common to all is kept.
             let shape = self.common(&out);
             let (first, _) = out.swap_remove(0);
-            let mut path = Path { facts: Vec::new(), any: Vec::new(), sure: BTreeMap::new(), ..first };
+            let mut path = Path { facts: Vec::new(), orders: Vec::new(), any: Vec::new(), sure: BTreeMap::new(), ..first };
             let v = self.of_shape(&shape, &mut path);
             out = vec![(path, v)];
         }
@@ -1559,6 +1589,9 @@ impl<'w> Reasoner<'w> {
                 })
                 .collect();
             let Some(numbers) = numbers else {
+                if let Some(v) = self.one_number(&self.lists[&id].clone(), path) {
+                    return v;
+                }
                 let shape = self.elements_shape(id, path, 0);
                 return self.of_shape(&shape, path);
             };
@@ -1855,13 +1888,14 @@ impl<'w> Reasoner<'w> {
                 })
             }
             ExprKind::Index(xs, i) => self.then_all(&[xs, i], path, &mut |r, vs, p| r.index(e.span, &vs[0], &vs[1], p)),
-            ExprKind::Unary(op, x) => self.then(x, path, |r, v, p| {
+            ExprKind::Unary(op, x) => self.then(x, path, |r, v, mut p| {
                 let v = match (op, &v) {
                     (UnOp::Neg, V::Int(n)) => match Poly::default().plus(-1, n) {
                         Some(n) => V::Int(n),
                         None => r.int(),
                     },
                     (UnOp::Neg, V::Float(x)) => V::Float(-x),
+                    (UnOp::Neg, V::Number(_)) => r.minus(&v, &mut p).unwrap_or(V::Unit),
                     (UnOp::Not, v) => {
                         let b = r.truth(v);
                         V::Bool(r.not(&b))
@@ -2084,6 +2118,9 @@ impl<'w> Reasoner<'w> {
         if let Some(v) = self.parts_builtin(name, &vs, &mut path) {
             return vec![(path, Out::Value(v))];
         }
+        if let Some(v) = self.number_builtin(name, &vs, &mut path) {
+            return vec![(path, Out::Value(v))];
+        }
         let v = match (name, &vs[..]) {
             ("len", [V::Thing(id)]) => V::Int(self.known_length(*id, &mut path)),
             ("len", _) => self.int(),
@@ -2170,7 +2207,7 @@ impl<'w> Reasoner<'w> {
                 // Whole numbers, none of them below 0?
                 let all = self.elements(id, path, 0);
                 if !all.iter().all(|(_, v)| matches!(v, V::Int(_))) {
-                    return None;
+                    return self.sum_of(&all, path);
                 }
                 let sum = Poly::atom(self.fresh());
                 let positive = all.iter().all(|(p, v)| {
@@ -2246,6 +2283,10 @@ impl<'w> Reasoner<'w> {
         let b = match v {
             V::Int(p) => self.fact(Fact::equal(p, &Poly::constant(0), false)),
             V::Float(x) => B::Is(*x != 0.0),
+            V::Number(_) => {
+                let is = self.equal(v, &V::Float(0.0));
+                self.not(&is)
+            }
             _ => B::Sure(self.fresh(), true),
         };
         let names = match v {
@@ -2273,6 +2314,9 @@ impl<'w> Reasoner<'w> {
             if let Some(v) = self.joined_texts(a, b, &mut path) {
                 return vec![(path, Out::Value(v))];
             }
+        }
+        if let Some(v) = self.calculation(op, a, b, &mut path) {
+            return vec![(path, Out::Value(v))];
         }
         let v = match (op, a, b) {
             (BinOp::Add | BinOp::Sub, V::Int(x), V::Int(y)) => match x.plus(if op == BinOp::Add { 1 } else { -1 }, y) {
@@ -2309,7 +2353,10 @@ impl<'w> Reasoner<'w> {
                 let equal = self.equal(a, b);
                 V::Bool(self.not(&equal))
             }
-            (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge, ..) => V::Bool(self.sure(op.symbol(), &[a, b])),
+            (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge, ..) => {
+                let known = self.compared(op, a, b, &mut path);
+                V::Bool(known.unwrap_or_else(|| self.sure(op.symbol(), &[a, b])))
+            }
             _ => self.about(op.symbol(), &[a, b], Self::thing),
         };
         vec![(path, Out::Value(v))]
@@ -2344,12 +2391,20 @@ impl<'w> Reasoner<'w> {
         self.after(&mut path, &low);
         self.after(&mut path, &high);
         let v = self.element(*id, &mut path);
-        if let V::Int(n) = &v {
-            // The same place of the same list: the same number.
-            if let V::Int(same) = self.same_for(format!("item {id} {i:?}"), Self::int) {
-                let b = self.fact(Fact::equal(n, &same, true));
-                self.assume(&mut path, &b);
+        // The same place of the same list: the same number.
+        let place = format!("item {id} {i:?}");
+        match &v {
+            V::Int(n) => {
+                if let V::Int(same) = self.same_for(place, Self::int) {
+                    let b = self.fact(Fact::equal(n, &same, true));
+                    self.assume(&mut path, &b);
+                }
             }
+            V::Number(_) => {
+                let same = self.same_for(place, |r| r.number(true));
+                self.same_number(&v, &same, &mut path);
+            }
+            _ => {}
         }
         vec![(path, Out::Value(v))]
     }
@@ -2451,6 +2506,7 @@ fn joined(old: &Seen, new: Seen) -> Seen {
         broken: old.broken.clone().or(new.broken),
         why: old.why.clone().or(new.why),
         assumes: old.assumes.union(&new.assumes).cloned().collect(),
+        decimals: old.decimals || new.decimals,
     }
 }
 

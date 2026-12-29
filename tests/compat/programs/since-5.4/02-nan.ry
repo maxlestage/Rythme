@@ -1,0 +1,8 @@
+# `nan` cannot be compared: a promise stops there, with this error.
+fn area(w: Float h: Float) -> Float
+  requires w >= 0.0 and h >= 0.0
+  ensures result >= 0.0
+  w * h
+end
+print(area(2.0 3.0) area(0.0 1e308))
+print(area(0.0 float("inf")))

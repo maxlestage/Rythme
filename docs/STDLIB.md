@@ -128,3 +128,7 @@ Aucune fonction de plus : la 5.3 rend la VM plus rapide, et ajoute la commande `
 ## Ce qu'apporte la 5.4
 
 Aucune fonction de plus : la 5.4 rend les appels de fonctions plus rapides, et `rythme verify` prouve plus de choses.
+
+## Ce qu'apporte la 5.5
+
+Aucune fonction de plus : `rythme verify` prouve plus de choses, dans les boucles et sur les nombres à virgule.

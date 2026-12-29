@@ -500,7 +500,7 @@
                 "properties": { "path": { "type": "string" }, "line": { "type": "integer", "minimum": 1 }, "column": { "type": "integer", "minimum": 1 } }
               },
               "status": { "enum": ["PROVED", "CHECKED", "BROKEN"], "description": "PROVED: true each time, for every value. CHECKED: not known; looked at while the program runs. BROKEN: a case where it is false was found." },
-              "by": { "enum": ["integers"], "description": "With PROVED: what proves it." },
+              "by": { "enum": ["integers", "numbers"], "description": "With PROVED: what proves it, the rules of whole numbers, or those of decimal numbers too." },
               "assumes": { "type": "array", "items": { "type": "string" }, "description": "With PROVED: what the proof relies on (written types, promises checked before); empty: nothing." },
               "why": { "type": "string", "description": "With CHECKED: why it is not proved, in the language of the messages." },
               "cases": { "type": "integer", "minimum": 1, "description": "With CHECKED: how many cases were tried by running the function, all of them true." },

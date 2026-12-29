@@ -79,7 +79,7 @@ impl Reasoner<'_> {
         }
     }
 
-    fn meaning(&mut self, m: Meaning) -> B {
+    pub(super) fn meaning(&mut self, m: Meaning) -> B {
         let id = self.fresh();
         self.meanings.insert(id, m);
         B::Sure(id, true)
@@ -502,7 +502,7 @@ impl Reasoner<'_> {
                 Some(n) => (Poly::constant(n.to_string().len() as i128), true),
                 None => (Poly::constant(1), false),
             },
-            V::Bool(_) | V::Float(_) => (Poly::constant(1), false),
+            V::Bool(_) | V::Float(_) | V::Number(_) => (Poly::constant(1), false),
             _ => (Poly::constant(0), false),
         }
     }
@@ -549,7 +549,7 @@ impl Reasoner<'_> {
     /// `a + b`, when one of them is a text for sure.
     pub(super) fn joined_texts(&mut self, a: &V, b: &V, path: &mut Path) -> Option<V> {
         let text = |r: &Self, v: &V| matches!(v, V::Thing(id) if r.is_text(*id));
-        let ready = |r: &Self, v: &V| text(r, v) || matches!(v, V::Int(_) | V::Float(_));
+        let ready = |r: &Self, v: &V| text(r, v) || Self::is_number(v);
         if !(text(self, a) && ready(self, b) || text(self, b) && ready(self, a)) {
             return None;
         }
@@ -718,6 +718,8 @@ fn learnt(before: &Path, after: &Path) -> Vec<B> {
     // (Shorter: only what is common to several cases was kept.)
     let facts = after.facts.get(before.facts.len()..).unwrap_or(&after.facts);
     out.extend(facts.iter().cloned().map(B::Fact));
+    let orders = after.orders.get(before.orders.len()..).unwrap_or(&after.orders);
+    out.extend(orders.iter().copied().map(B::Order));
     let any = after.any.get(before.any.len()..).unwrap_or(&after.any);
     out.extend(any.iter().cloned().map(B::Any));
     out.extend(after.sure.iter().filter(|(id, _)| !before.sure.contains_key(id)).map(|(id, x)| B::Sure(*id, *x)));

@@ -53,7 +53,7 @@ pub fn try_functions(path: &Path, items: &[Item], found: &mut BTreeMap<Place, (S
         let Some(f) = driver.interp.globals.get(&name).cloned() else { continue };
         let at = def.span;
         let mut kept = 0;
-        for args in cases(&driver.interp, &kinds, &numbers(def)) {
+        for args in cases(&driver.interp, &kinds, &(numbers(def), decimals(def))) {
             driver.interp.set_step_limit(CALLS);
             let shown: Vec<String> = args.iter().map(Value::repr).collect();
             let done = crate::io::captured_by(|| driver.interp.call(f.clone(), args, at)).0;
@@ -162,8 +162,10 @@ fn computes(def: &Rc<FnDef>, functions: &[&Rc<FnDef>]) -> bool {
 
 enum Kind {
     Int,
+    Float,
     Bool,
     Ints,
+    Floats,
     Text,
     ListOfTexts,
     /// `Option(Int)`, or of another simple kind.
@@ -189,12 +191,15 @@ fn kind_of(t: &ast::TypeExpr, depth: usize) -> Option<Kind> {
     let is = |t: &ast::TypeExpr, name: &str| matches!(&t.kind, TypeKind::Named(n, args) if args.is_empty() && &*n.name() == name);
     match &t.kind {
         _ if is(t, "Int") => Some(Kind::Int),
+        _ if is(t, "Float") => Some(Kind::Float),
         _ if is(t, "Bool") => Some(Kind::Bool),
         _ if is(t, "Text") => Some(Kind::Text),
         TypeKind::List(inside) if is(inside, "Int") => Some(Kind::Ints),
+        TypeKind::List(inside) if is(inside, "Float") => Some(Kind::Floats),
         TypeKind::List(inside) if is(inside, "Text") => Some(Kind::ListOfTexts),
         TypeKind::Named(n, args) => match (&*n.name(), &args[..]) {
             ("List", [of]) if is(of, "Int") => Some(Kind::Ints),
+            ("List", [of]) if is(of, "Float") => Some(Kind::Floats),
             ("List", [of]) if is(of, "Text") => Some(Kind::ListOfTexts),
             ("Option", [of]) if depth < 2 => Some(Kind::Option(Box::new(kind_of(of, depth + 1)?))),
             ("Dict", [key, of]) if is(of, "Int") && is(key, "Text") => Some(Kind::Texts),
@@ -224,15 +229,29 @@ fn numbers(def: &FnDef) -> Vec<i64> {
     out
 }
 
+/// The decimal numbers to try.
+fn decimals(def: &FnDef) -> Vec<f64> {
+    let mut out = vec![0.0, 1.0, -1.0, 0.5, 2.0, -0.5, 1.5, -2.5, 3.0, 0.1, 10.0, 99.99, -100.0, 1000.0];
+    walk(def, &mut |e| {
+        if let ExprKind::Float(x) = e.kind {
+            out.extend([x, -x, x / 2.0, x + 1.0].into_iter().filter(|x| x.is_finite()));
+        }
+    });
+    let mut seen = HashSet::new();
+    out.retain(|x| seen.insert(x.to_bits()));
+    out.truncate(30);
+    out
+}
+
 /// The arguments to try, the simplest ones first.
-fn cases(it: &Interp, kinds: &[Kind], numbers: &[i64]) -> Vec<Vec<Value>> {
+fn cases(it: &Interp, kinds: &[Kind], numbers: &(Vec<i64>, Vec<f64>)) -> Vec<Vec<Value>> {
     let mut out = together(kinds.iter().map(|k| values(it, k, numbers)).collect());
     out.truncate(CASES);
     out
 }
 
 /// Some values of this kind, the simplest ones first.
-fn values(it: &Interp, kind: &Kind, numbers: &[i64]) -> Vec<Value> {
+fn values(it: &Interp, kind: &Kind, numbers: &(Vec<i64>, Vec<f64>)) -> Vec<Value> {
     let ints = |ns: &[i64]| Value::list(ns.iter().map(|n| Value::Int(*n)).collect());
     let dict = |pairs: &[(Value, i64)]| Value::dict(pairs.iter().map(|(k, n)| (k.clone(), Value::Int(*n))).collect());
     let some = |key: &dyn Fn(i64) -> Value| {
@@ -240,7 +259,12 @@ fn values(it: &Interp, kind: &Kind, numbers: &[i64]) -> Vec<Value> {
         all.iter().map(|ps| dict(&ps.iter().map(|(k, n)| (key(*k), *n)).collect::<Vec<_>>())).collect()
     };
     match kind {
-        Kind::Int => numbers.iter().map(|n| Value::Int(*n)).collect(),
+        Kind::Float => numbers.1.iter().map(|x| Value::Float(*x)).collect(),
+        Kind::Floats => {
+            let all: [&[f64]; 6] = [&[], &[0.0], &[1.5], &[-1.0], &[0.5, 2.0, 3.25], &[3.0, -2.5, 0.0]];
+            all.map(|xs| Value::list(xs.iter().map(|x| Value::Float(*x)).collect())).to_vec()
+        }
+        Kind::Int => numbers.0.iter().map(|n| Value::Int(*n)).collect(),
         Kind::Bool => vec![Value::Bool(false), Value::Bool(true)],
         Kind::Ints => [&[][..], &[0], &[1], &[-1], &[1, 2, 3], &[3, -2], &[-5, -5], &[7, 0, 7, 2]].map(ints).to_vec(),
         Kind::Text => ["", "a", "ab", " a ", "12", "-3", "a,b", "é", "hello world"].map(|t| Value::Text(t.into())).to_vec(),

@@ -12,6 +12,26 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-29
+
+`rythme verify` finds by itself what a loop keeps, and follows decimal numbers. Rythme 5.5 adds to 5.4 and removes nothing: a program that runs with 5.4 gives the same result.
+
+### Added
+
+- **`rythme verify` finds what each turn of a loop keeps**, without a written `invariant`: a number that is never below 0 or below its first value, one that does not go past `len(xs)`, two numbers that change together, how long a list gets, and what `ensures all(result fn(x) = x > 0)` says of it. A written `invariant` still says the rest.
+- **`rythme verify` follows decimal numbers** by their order: after `if x > 0.0`, `1 / x` does not divide by 0; `price * (1.0 - rate)` is between 0 and `price`; `floor(random() * 6) + 1` is from 1 to 6. The rules are those of the machine, with its rounding, its infinity and its `nan`.
+- `rythme verify` tries functions on decimal numbers too, to look for a case where a promise is false.
+- `xs[i]` gives the same number each time for the same `i` and the same `xs`.
+
+### Changed
+
+- In the report of `rythme verify`, a proof on decimal numbers says `by the rules of numbers`; in JSON, `"by": "numbers"`, and `relies_on` has `numbers` when one is there.
+- `rythme verify`: `random` and `shuffle` no longer keep the end of a program from being `PROVED`.
+
+### Fixed
+
+- `rythme verify` crashed on a program with a written list of more than 30 values that are not all whole numbers.
+
 ## [5.4.0] - 2026-12-28
 
 Function calls are faster, and `rythme verify` follows the types with several cases and the functions given to others. Rythme 5.4 adds to 5.3 and removes nothing: a program that runs with 5.3 gives the same result.

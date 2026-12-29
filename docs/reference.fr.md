@@ -3,7 +3,7 @@
 *[English version →](reference.md)*
 
 Ce manuel décrit le langage Rythme et ses outils, tels que les réalise
-l'interpréteur `rythme`, version 5.4.0. Il se veut complet et précis :
+l'interpréteur `rythme`, version 5.5.0. Il se veut complet et précis :
 quelqu'un qui voudrait écrire une seconde implémentation de Rythme doit y
 trouver toutes les règles. Il se veut aussi lisible par des étudiants :
 chaque règle est accompagnée d'un petit programme et de ce qu'il affiche
@@ -5336,7 +5336,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `help [NOM] [--all]` | `aide`, `--help`, `-h` | une aide courte pour débuter (les commandes et sujets pour commencer), avec `--all` chaque commande et chaque sujet, ou l'aide d'un sujet, d'une fonction intégrée ou d'un code d'erreur |
 | `explain [CODE]` | `expliquer` | l'explication d'un code d'erreur ou d'avertissement ; sans code, la liste des codes |
 | `learn [LEÇON]` | `apprendre`, `tutorial`, `tutoriel` | le cours, 14 petites leçons : chacune montre quelques lignes, puis en demande quelques-unes, les exécute et les corrige aussitôt (`rythme learn 5` commence à la leçon 5) ; sans terminal, il affiche les leçons avec leurs réponses |
-| `version` | `--version`, `-V` | affiche `rythme 5.4.0` |
+| `version` | `--version`, `-V` | affiche `rythme 5.5.0` |
 | `version --verbose` | | aussi le système, les langues, les nombres de fonctions intégrées et de codes, et la version de la sortie JSON |
 | `completions SHELL` | | un script de complétion pour `bash`, `zsh`, `fish` ou `powershell` (voir plus bas) |
 | `man` | | la page de manuel de la commande, en roff : `rythme man > rythme.1` |
@@ -5487,7 +5487,7 @@ messages d'erreur et d'avertissement et `debug` vont sur la sortie d'erreur.
 
 ```text
 $ rythme version
-rythme 5.4.0
+rythme 5.5.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("bonjour")'
@@ -5556,7 +5556,7 @@ quitter.
 Une session (les saisies apparaissent après les invites) :
 
 ```text
-Rythme 5.4.0 — :help pour l'aide, :quit pour quitter
+Rythme 5.5.0 — :help pour l'aide, :quit pour quitter
 ry> 1 + 2
 3
 ry> nom = "Ada"
@@ -6376,7 +6376,7 @@ $ rythme check --format json somme.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.4.0", "language": "fr",
+{"version": 1, "command": "check", "rythme": "5.5.0", "language": "fr",
  "ok": false, "exit_code": 1,
  "files": [{"file": "somme.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6897,7 +6897,7 @@ print(moitie(x))
 `rythme verify moitie.ry` :
 
 ```text
-rythme verify moitie.ry        rythme 5.4.0 · sha256:b78a32058903
+rythme verify moitie.ry        rythme 5.5.0 · sha256:b78a32058903
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -6931,6 +6931,11 @@ Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indice
   `and`, `or`, `not`, `if`, `match`, les boucles, les appels, les longueurs des
   listes et des textes, `abs`, `min`, `max`. Le reste n'est pas faux : il est
   `CHECKED`.
+- Et les nombres à virgule, par leur ordre : après `if x > 0.0`, `1 / x` ne divise pas par 0 ;
+  le produit de deux nombres qui ne sont pas sous 0 n'est pas sous 0. Les règles sont celles de la machine, qui
+  arrondit : `a + b > a` n'est pas prouvé pour un `b` au-dessus de 0, car `1e20 + 1.0` vaut `1e20`, mais
+  `a + b >= a` l'est. Quand un calcul donne `nan`, la comparaison d'une promesse arrête le programme
+  avec sa propre erreur (E005).
 - Elle suit aussi les éléments des listes, à travers `all`, `map`, `filter`,
   `push`, `+`, `take`, `drop`, `sort`, `reverse`, `unique`, `slice`, `sum` et
   `xs[i] = v`. Écrivez ce qui est vrai de chaque élément avec `all`.
@@ -6951,8 +6956,11 @@ Elle regarde aussi les divisions (le diviseur n'est-il jamais 0 ?) et les indice
 - Écrivez les types des paramètres : `n: Int`. Sans eux, `n` peut être n'importe
   quoi, et presque rien ne se prouve.
 - `requires` est jugé à chaque appel, `ensures` une fois dans la fonction, à partir
-  de ses seuls `requires`. Dans une boucle, on ne sait des noms qui changent que
-  ce que dit un `invariant`.
+  de ses seuls `requires`.
+- Dans une boucle, elle trouve seule ce que chaque tour garde, quand c'est simple : un nombre
+  qui ne passe jamais sous 0 ou sous sa première valeur, un autre qui ne dépasse pas `len(xs)`,
+  deux qui changent ensemble, la longueur que prend une liste, et ce que `ensures all(result ...)` dit d'elle.
+  Le rapport dit `CHECKED` quand cela ne suffit pas : écrivez le reste avec `invariant`.
 - Une preuve peut s'appuyer sur quelque chose : un type écrit, ou une promesse que
   le programme vérifie avant d'arriver là. Le rapport nomme chacune.
 - Rien du programme n'est lancé, sauf ses fonctions qui ne font que calculer, sur
@@ -6971,7 +6979,6 @@ fn positifs(xs: List(Int)) -> List(Int)
   ensures all(result fn(x) = x > 0)
   gardes = []
   for x in xs do
-    invariant all(gardes fn(x) = x > 0)
     if x > 0 then gardes = push(gardes x)
   end
   gardes
@@ -6979,7 +6986,26 @@ end
 print(moyenne([4 6]) positifs([3 -1 2]))
 ```
 
-Ici tout est `PROVED`, y compris que le programme finit. Pour un enregistrement
+Ici tout est `PROVED`, y compris que le programme finit. Avec des nombres à virgule :
+
+```rythme
+fn total(prix: List(Float) remise: Float) -> Float
+  requires all(prix fn(p) = p >= 0.0)
+  requires remise >= 0.0 and remise <= 1.0
+  ensures result >= 0.0
+  somme = 0.0
+  for p in prix do somme += p
+  somme * (1.0 - remise)
+end
+fn de(faces: Int) -> Int
+  requires faces > 0
+  ensures result >= 1 and result <= faces
+  floor(random() * faces) + 1
+end
+print(total([2.5 4.0] 0.5) de(6) <= 6)
+```
+
+Pour un enregistrement
 ou un dictionnaire, les noms des champs et les types suffisent :
 
 ```rythme

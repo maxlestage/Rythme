@@ -1,0 +1,136 @@
+# program rythme 5.4.0
+== since-5.4/01-decimals.ry
+-- run
+exit 0
+out| inf -inf inf 0.0
+out| nan false true true true
+out| true 0.0 true 1.0
+out| 1.5 0.5 -0.5 3.0 -4.0 2.5 2.0
+out| 1.0 1.5 1 0.5 1 0.5
+out| -2 -1 -2 3 -1 7 2.35
+out| 0.5 1.4142135623730951 3.0 4.0 0.5 1.0 1.0
+out| 9007199254740992.0 true false
+out| 0 0.75 1.5 2 0.5
+out| inf 10.0 inf
+out| true true
+out| not zero
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # The decimal numbers of the machine: `rythme verify` believes this.
+text| big = 1e308 * 10.0
+text| print(big -big big + 1.0 1.0 / big)
+text| hole = big - big
+text| print(hole hole == hole hole != hole is_nan(hole) is_nan(0.0 * big))
+text| print(1e20 + 1.0 == 1e20 5e-324 / 2 -0.0 == 0.0 -1e-20 % 1.0)
+text| print(7.5 % 2 -7.5 % 2 7.5 % -2 7.5 // 2 -7.5 // 2 5 / 2 4 / 2)
+text| print(max(1.0 1) max(1 1.5) min(1 2.5) min(3 0.5) constrain(1.5 0 1) constrain(0.5 0 1))
+text| print(floor(-1.5) ceil(-1.5) round(-1.5) round(2.5) int(-1.5) floor(7) round(2.345 2))
+text| print(abs(-0.5) sqrt(2.0) sqrt(9) (-2.0) ** 2 2.0 ** -1 exp(0.0) 0.0 ** 0)
+text| print(9007199254740993 + 0.0 9007199254740993 > 9007199254740992.0 9007199254740993 == 9007199254740992.0)
+text| print(sum([]) sum([0.5 0.25]) sum([1 0.5]) max([0.5 2]) min([0.5 2]))
+text| print(10 ** 400 * 1.0 10 ** 400 / 10 ** 399 float(10 ** 400))
+text| random_seed(5)
+text| print(all(1..200 fn(_) = random() >= 0.0 and random() < 1.0) all(1..200 fn(_) = floor(random() * 6) <= 5))
+text|
+text| match hole
+text|   0.0 -> print("zero")
+text|   _ -> print("not zero")
+text| end
+== since-5.4/02-nan.ry
+-- run
+exit 1
+out| 6.0 0.0
+error E005 02-nan.ry:4:18
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # `nan` cannot be compared: a promise stops there, with this error.
+text| fn area(w: Float h: Float) -> Float
+text|   requires w >= 0.0 and h >= 0.0
+text|   ensures result >= 0.0
+text|   w * h
+text| end
+text|
+text| print(area(2.0 3.0) area(0.0 1e308))
+text| print(area(0.0 float("inf")))
+== since-5.4/03-loops.ry
+-- run
+exit 1
+out| [-3 0 2 5 8] [2 5 8] 4 -1 -1
+out| 3.25 0.0
+out| [1 2 3 10 20 30] 5
+error E029 03-loops.ry:50:7
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+text| # What the turns of a loop keep.
+text| fn positives(xs: List(Int)) -> List(Int)
+text|   ensures len(result) <= len(xs) and all(result fn(x) = x > 0)
+text|   kept = []
+text|   for x in xs do
+text|     if x > 0 then kept = push(kept x)
+text|   end
+text|   kept
+text| end
+text|
+text| fn place(xs: List(Int) x: Int) -> Int
+text|   ensures result >= -1 and result < len(xs)
+text|   low = 0
+text|   high = len(xs) - 1
+text|   while low <= high do
+text|     middle = (low + high) // 2
+text|     if xs[middle] == x then return middle
+text|     if xs[middle] < x then low = middle + 1 else high = middle - 1
+text|   end
+text|   -1
+text| end
+text|
+text| fn sorted(xs: List(Int)) -> List(Int)
+text|   ensures len(result) == len(xs)
+text|   for i in 0..len(xs) - 1 do
+text|     for j in 0..len(xs) - 2 do
+text|       if xs[j] > xs[j + 1] then
+text|         t = xs[j]
+text|         xs[j] = xs[j + 1]
+text|         xs[j + 1] = t
+text|       end
+text|     end
+text|   end
+text|   xs
+text| end
+text|
+text| fn total(prices: List(Float) discount: Float) -> Float
+text|   requires all(prices fn(p) = p >= 0.0)
+text|   requires discount >= 0.0 and discount <= 1.0
+text|   ensures result >= 0.0
+text|   sum = 0.0
+text|   for p in prices do sum += p
+text|   sum * (1.0 - discount)
+text| end
+text|
+text| xs = sorted([5 -3 8 0 2])
+text| print(xs positives(xs) place(xs 8) place(xs 4) place([] 1))
+text| print(total([2.5 4.0] 0.5) total([] 1.0))
+text| xs = [1 2 3]
+text| for x in xs do xs = push(xs x * 10)
+text| n = 0
+text| while n < 5 and xs[n] > 0 do n += 1
+text| print(xs n)
+text| print(total([1.0 -2.0] 0.5))
+== since-5.4/04-places.ry
+-- run
+exit 1
+error E007 04-places.ry:4:20
+-- check
+exit 0
+version 1 ok true
+-- fmt
+exit 0
+same

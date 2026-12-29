@@ -207,6 +207,11 @@ Elle ajoute, et n'enlève rien :
 - **`rythme verify`** suit les types à plusieurs cas, les fonctions données à d'autres et ce que garde un `fold`, et prouve
   qu'une fonction qui parcourt un arbre finit.
 
+## Ce qu'apporte la 5.5
+
+Elle ajoute, et n'enlève rien : **`rythme verify`** trouve ce que garde une boucle sans qu'on écrive son `invariant`, et suit
+les nombres à virgule, avec l'arrondi, l'infini et le `nan` de la machine.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -430,8 +435,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 1. Agrandir le natif de Linux x86-64 (phase 4) : les fiches (*records*), puis `dict` et `set`, puis les promesses. `rythme build
    --backend native` attend que presque tous les programmes de référence passent.
 2. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-3. `rythme verify` : les nombres à virgule, et ce que garde une boucle sans qu'on écrive son `invariant`.
-4. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
+3. Le premier essai sur téléphone, avec la VM ([PLATFORMS.md](docs/PLATFORMS.md)).
 
 ---
 

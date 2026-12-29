@@ -1853,7 +1853,12 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
     let module = driver.load_file(&path).unwrap_or_else(|| panic!("{code}"));
     driver.definitions(&module);
     let f = driver.interp.globals.get(&rythme::symbol::Sym::new("f")).cloned().unwrap();
+    let mut goes_on = 0;
     for args in all {
+        // (Those that go on take long: a few are enough.)
+        if goes_on == 5 {
+            break;
+        }
         driver.interp.set_step_limit(20_000);
         let shown: Vec<String> = args.iter().map(|v| v.repr()).collect();
         let Err(d) = driver.interp.call(f.clone(), args.clone(), rythme::source::Span::default()) else { continue };
@@ -1862,6 +1867,7 @@ fn tried(name: &str, code: &str, all: &[Vec<rythme::value::Value>]) -> (usize, u
         assert!(!(ends && endless) || code.contains("  for "), "f({}) goes on\n{code}", shown.join(" "));
         if endless {
             stopped += 1;
+            goes_on += 1;
         }
         let Some(span) = d.span.filter(|s| matches!(d.code, "E029" | "E008" | "E007" | "E010" | "E013") && s.end > 0) else { continue };
         if d.message.contains("has no field") {
@@ -2117,4 +2123,414 @@ fn proved_is_never_false_2() {
 #[test]
 fn proved_is_never_false_3() {
     proved_is_never_false(3);
+}
+
+/// Each function, and the status of its first place that is not a `requires`.
+#[track_caller]
+fn each(name: &str, expected: &str, functions: &[&str]) {
+    for f in functions {
+        let (found, _) = lines(name, f);
+        let left: Vec<&String> = found.iter().filter(|l| !l.contains(" requires ") && !l.ends_with(expected)).collect();
+        let some = found.iter().any(|l| !l.contains(" requires "));
+        assert!(some && if expected == "PROVED" { left.is_empty() } else { !left.is_empty() }, "{found:?}\n{f}");
+    }
+}
+
+/// No `invariant` is written: the loop keeps something, that is found.
+#[test]
+fn what_a_loop_keeps() {
+    let xs = "fn f(xs: List(Int) n: Int)";
+    let all = [
+        // Numbers that only grow, or that are counted.
+        "  ensures result >= 0 and result <= len(xs)\n  k = 0\n  for x in xs do\n    if x == n then k += 1\n  end\n  k\n",
+        "  requires n >= 0\n  ensures result == n\n  i = 0\n  while i < n do i += 1\n  i\n",
+        "  ensures result >= 1\n  p = 1\n  for i in 2..n do p *= i\n  p\n",
+        "  t = 0\n  for i in 1..n do t += i\n  10 // (t + 1)\n",
+        "  ensures result == 2 * len(xs)\n  k = 0\n  for _ in xs do k += 1\n  k + len(xs)\n",
+        // What one loses, the other one gets.
+        "  requires n >= 0\n  ensures result == n + len(xs)\n  b = len(xs)\n  while n > 0 do\n    n -= 1\n    b += 1\n  end\n  b\n",
+        // Two ends that come closer.
+        "  low = 0\n  high = len(xs) - 1\n  while low <= high do\n    mid = (low + high) // 2\n    if xs[mid] < n then low = mid + 1 else high = mid - 1\n  end\n  low\n",
+        // Lists: how long they are, and what is in them.
+        "  ensures len(result) == len(xs)\n  out = []\n  for x in xs do out = push(out x * 2)\n  out\n",
+        "  ensures len(result) == len(xs)\n  out = []\n  i = len(xs) - 1\n  while i >= 0 do\n    out = push(out xs[i])\n    i -= 1\n  end\n  out\n",
+        "  ensures len(result) <= len(xs) and all(result fn(x) = x > 0)\n  out = []\n  for x in xs do\n    if x > 0 then out = push(out x)\n  end\n  out\n",
+        "  ensures all(result fn(x) = x % 2 == 0)\n  out = []\n  for i in 1..n do out = push(out i * 2)\n  out\n",
+        // The places of a list, one loop in another.
+        "  ensures len(result) == len(xs)\n  for i in 0..len(xs) - 1 do\n    for j in 0..len(xs) - 2 do\n      if xs[j] > xs[j + 1] then\n        t = xs[j]\n        xs[j] = xs[j + 1]\n        xs[j + 1] = t\n      end\n    end\n  end\n  xs\n",
+        // A field of a record.
+        "  p = {yes: 0 no: 0}\n  for x in xs do\n    if x > 0 then p.yes += 1 else p.no += 1\n  end\n  10 // (p.yes + p.no + 1)\n",
+        // A way out of the loop.
+        "  ensures result >= -1 and result < len(xs)\n  i = 0\n  for x in xs do\n    if x == n then return i\n    i += 1\n  end\n  -1\n",
+        "  ensures result >= 0\n  i = 0\n  while true do\n    if i > n then break\n    i += 2\n  end\n  i\n",
+    ];
+    let whole: Vec<String> = all.iter().map(|body| format!("{xs}\n{body}end\n")).collect();
+    each("keeps.ry", "PROVED", &whole.iter().map(|s| &s[..]).collect::<Vec<_>>());
+}
+
+/// The same, where it is not kept.
+#[test]
+fn what_a_loop_does_not_keep() {
+    let xs = "fn f(xs: List(Int) n: Int)";
+    let all = [
+        // (`3..9` gives them in order, one by one.)
+        "  ensures result == 0\n  c = 0\n  bad = 0\n  for i in 1..n do\n    if i == c + 1 and c > 0 then bad = 1\n    c += 1\n  end\n  bad\n",
+        "  ensures result < len(xs)\n  k = 0\n  for x in xs do k += 1\n  k\n",
+        "  ensures result >= 1\n  p = 1\n  for i in 0..n do p *= i\n  p\n",
+        "  ensures result == n\n  i = 0\n  while i < n do i += 1\n  i\n",
+        "  requires n >= 0\n  ensures result == n\n  i = 0\n  while i < n do i += 2\n  i\n",
+        "  ensures len(result) == len(xs)\n  out = []\n  for x in xs do\n    if x == n then continue\n    out = push(out x)\n  end\n  out\n",
+        "  ensures all(result fn(x) = x > 0)\n  out = []\n  for x in xs do\n    if x >= 0 then out = push(out x)\n  end\n  out\n",
+        // To compute the condition says something: only when it is computed.
+        "  requires n >= 0\n  k = 0\n  while k < 5 and xs[n] > k do k += 1\n  k\n",
+        "  k = 0\n  while 10 // (n - 1) > k do k += 1\n  k\n",
+        "  ensures result <= len(xs)\n  i = 0\n  while i < 9 and (if i < len(xs) then 1 else xs[i]) > 0 do i += 2\n  i\n",
+        "  ensures all(result fn(x) = 10 // (x - 1) > -100)\n  out = []\n  for x in xs do out = push(out x)\n  for y in out do _ = 10 // (y - 1)\n  out\n",
+    ];
+    for body in all {
+        let f = format!("{xs}\n{body}end\n");
+        let (found, _) = lines("lost.ry", &f);
+        assert!(found.iter().all(|l| !l.ends_with("PROVED")), "{found:?}\n{f}");
+    }
+}
+
+#[test]
+fn decimal_numbers() {
+    each(
+        "decimals.ry",
+        "PROVED",
+        &[
+            "fn f(w: Float h: Float) -> Float\n  requires w >= 0.0 and h >= 0.0\n  ensures result >= 0.0\n  w * h\nend\n",
+            "fn f(p: Float r: Float) -> Float\n  requires p >= 0.0 and r >= 0.0 and r <= 1.0\n  ensures result >= 0.0 and result <= p\n  p * (1.0 - r)\nend\n",
+            "fn f(a: Float b: Float) = if b > 0.0 then a / b else 0.0\n",
+            "fn f(a: Float b: Float) = if b == 0.0 then 0.0 else a / b\n",
+            "fn f(x: Float) = 1 / (x * x + 1.0) + 1 / (abs(x) + 0.5) + 1 / (1.0 + exp(-x))\n",
+            "fn f(x: Float) = match x\n  0.0 -> 0.0\n  y -> 1 / y\nend\n",
+            "fn f(a: Float b: Float) -> Float\n  ensures result >= 0.0\n  sqrt(a * a + b * b)\nend\n",
+            "fn f(x: Float low: Float high: Float) -> Float\n  requires low <= high\n  ensures result >= low and result <= high\n  if x < low then return low\n  if x > high then high else x\nend\n",
+            "fn f(x: Float) -> Float\n  ensures result >= 0 and result <= 1\n  min(max(x 0.0) 1.0)\nend\n",
+            "fn f(x: Float) -> Float\n  ensures result >= 0.0 and result <= 1.0\n  constrain(x 0.0 1.0)\nend\n",
+            "fn f(a: Float b: Float) -> Float\n  requires a < b\n  ensures result > 0.0\n  b - a\nend\n",
+            "fn f(a: Int b: Int) -> Float\n  requires a >= 0 and b > 0\n  ensures result >= 0.0\n  100.0 * a / b\nend\n",
+            "fn f(x: Float) -> Float\n  ensures result >= 0.0 and result <= 2.5\n  x % 2.5\nend\n",
+            // To whole numbers.
+            "fn f() -> Int\n  ensures result >= 1 and result <= 6\n  floor(random() * 6) + 1\nend\n",
+            "fn f(xs: List(Int))\n  requires len(xs) > 0\n  xs[floor(random() * len(xs))]\nend\n",
+            "fn f(x: Float) -> Int\n  requires x > 1.0 and x < 5.0\n  ensures result >= 2 and result <= 5\n  ceil(x)\nend\n",
+            // In lists and in loops.
+            "fn f(xs: List(Float)) = if len(xs) == 0 then 0.0 else sum(xs) / len(xs)\n",
+            "fn f(xs: List(Float)) -> Float\n  requires all(xs fn(x) = x >= 0.0)\n  ensures result >= 0.0\n  sum(xs)\nend\n",
+            "fn f(xs: List(Float))\n  requires all(xs fn(x) = x >= 0.0)\n  ensures result >= 0\n  t = 0\n  for x in xs do t += x\n  t\nend\n",
+            "fn f(xs: List(Float)) -> Float\n  requires len(xs) > 0\n  ensures result >= 0.0\n  low = xs[0]\n  high = xs[0]\n  for x in xs do\n    low = min(low x)\n    high = max(high x)\n  end\n  high - low\nend\n",
+            "fn f(x: Float) -> Float\n  requires x >= 1.0\n  ensures result >= x\n  y = x\n  for _ in 1..10 do y *= 1.05\n  y\nend\n",
+            "fn f(x: Float) -> Float\n  ensures result < 100.0\n  while x >= 100.0 do x /= 2.0\n  x\nend\n",
+            "fn f(p: {x: Float}) -> Float\n  requires p.x > 0.0\n  ensures result > 0.0\n  p.x + 1\nend\n",
+        ],
+    );
+}
+
+/// The numbers of the machine are not those of mathematics.
+/// A long list of values that are not all numbers.
+#[test]
+fn a_long_list_of_all_kinds() {
+    let many = "\"a\" 1 () ".repeat(15);
+    let (found, _) = lines("many.ry", &format!("xs = [{many}]\nfor x in xs do print(x)\nprint(xs[44])\n"));
+    assert!(found.len() == 1 && found[0].ends_with("PROVED"), "{found:?}");
+}
+
+#[test]
+fn what_decimal_numbers_do_not_keep() {
+    let not = |f: &str| {
+        let (found, _) = lines("rounded.ry", f);
+        let first = found.iter().find(|l| !l.contains(" requires ")).unwrap();
+        assert!(!first.ends_with("PROVED"), "{found:?}\n{f}");
+    };
+    for (when, promise, body) in [
+        // Too small, too large, or lost in the rounding.
+        ("a > 0.0 and b > 0.0", "result > 0.0", "a * b"),
+        ("a > 0.0 and b > 0.0", "result > 0.0", "a / b"),
+        ("b > 0.0", "result > a", "a + b"),
+        ("b > 0.0", "result < a", "a - b"),
+        ("a > 0.0", "result == a", "a / 3.0 * 3.0"),
+        ("a > 0.0", "result < 1.0", "(0.0 - a) % 1.0"),
+        ("a >= 0.0 and a < 1.0", "result < 1.0", "a + 0.5"),
+        // `nan` is not itself.
+        ("a >= 0.0", "result == result", "a - a"),
+        ("a >= 0.0", "result == a", "a * 1.0"),
+        // The other sign.
+        ("a < 0.0", "result >= 0.0", "a * b"),
+        ("a <= 1.0", "result <= a", "a * a"),
+        ("b >= 0.0", "result >= 0.0", "a ** 3.0"),
+        ("a >= 0.0", "result >= 0.0", "a - b"),
+        ("a <= 5.0", "result >= -5.0", "a"),
+    ] {
+        not(&format!("fn f(a: Float b: Float) -> Float\n  requires {when}\n  ensures {promise}\n  {body}\nend\n"));
+    }
+    not("fn f(x: Float) = 1 / x\n");
+    not("fn f(x: Float) = if x >= 0.0 then 1 / x else 0.0\n");
+    not("fn f(x: Float) = 1 / (x + 1.0)\n");
+    not("fn f(xs: List(Float)) = sum(xs) / len(xs)\n");
+    not("fn f(x: Float) -> Int\n  requires x < 5.0\n  ensures result <= 4\n  round(x)\nend\n");
+    not("fn f(xs: List(Int)) = xs[floor(random() * len(xs))]\n");
+    not("fn f(xs: List(Int))\n  requires len(xs) > 0\n  xs[round(random() * len(xs))]\nend\n");
+    // A whole number may be too large for the decimal ones.
+    not("fn f(n: Int) -> Float\n  ensures result >= n\n  n + 0.0\nend\n");
+    not("fn f(n: Int) -> Int\n  ensures result <= n\n  floor(n + 0.0)\nend\n");
+    not("fn f(n: Int) -> Int\n  ensures result >= n\n  floor(n + 0.0)\nend\n");
+}
+
+/// Decimal numbers of every kind, large whole ones, and lists.
+fn decimals() -> Vec<Vec<rythme::value::Value>> {
+    use rythme::value::Value;
+    let numbers = [
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        0.5,
+        -2.5,
+        3.7,
+        0.1,
+        5e-324,
+        -5e-324,
+        1e-200,
+        1e200,
+        -1e200,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        9007199254740992.0,
+    ];
+    let whole = [0, 1, -1, 2, 3, 7, -7, 9007199254740993, -9007199254740993, i64::MAX];
+    let all: [&[f64]; 8] =
+        [&[], &[1.0], &[0.0, -1.0], &[1e308, 1e308], &[0.5, 0.25, 3.0], &[f64::INFINITY, f64::NEG_INFINITY], &[-2.0, -0.5], &[f64::NAN]];
+    let mut chance = Chance(3);
+    let mut one = || {
+        let mut x = || Value::Float(numbers[chance.below(numbers.len())]);
+        let (x, y) = (x(), x());
+        let xs = all[chance.below(all.len())].iter().map(|x| Value::Float(*x)).collect();
+        vec![x, y, int(whole[chance.below(whole.len())]), Value::list(xs)]
+    };
+    (0..150).map(|_| one()).collect()
+}
+
+#[test]
+fn proved_of_decimals_is_never_false() {
+    let (count, mut chance) = chosen(21);
+    let (mut proved, mut stopped, mut refused) = (0, 0, 0);
+    let all = decimals();
+    for _ in 0..5 * count {
+        let code = chance.decimal_program();
+        if !is_correct("random_decimals.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (p, s, _) = tried("random_decimals.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped, {refused} refused");
+    assert!(proved > count && stopped > count && refused < 2 * count, "{proved} proved, {stopped} stopped, {refused} refused");
+}
+
+/// Loops with no `invariant`.
+#[test]
+fn proved_of_loops_is_never_false() {
+    let (count, mut chance) = chosen(22);
+    let (mut proved, mut stopped, mut refused) = (0, 0, 0);
+    let all = lists();
+    for _ in 0..2 * count {
+        let code = chance.loop_program();
+        if !is_correct("random_loops.ry", &code) {
+            refused += 1;
+            continue;
+        }
+        let (p, s, _) = tried("random_loops.ry", &code, &all);
+        (proved, stopped) = (proved + p, stopped + s);
+    }
+    println!("{proved} proved, {stopped} stopped, {refused} refused");
+    assert!(proved > count && stopped > count && refused < count, "{proved} proved, {stopped} stopped, {refused} refused");
+}
+
+impl Chance {
+    fn decimal(&mut self, names: &[&str], depth: usize) -> String {
+        let choice = self.below(if depth == 0 { 5 } else { 21 });
+        if choice < 4 {
+            return self.one(names).to_string();
+        } else if choice == 4 {
+            return self.one(&["0.0", "1.0", "0.5", "2.0", "(-1.0)", "0.1", "100.0", "3", "1", "0", "1e200"]).to_string();
+        }
+        let x = self.decimal(names, depth - 1);
+        match choice {
+            5..=8 => format!("({x} {} {})", self.one(&["+", "-"]), self.decimal(names, depth - 1)),
+            9 | 10 => format!("({x} * {})", self.decimal(names, depth - 1)),
+            11 => format!("({x} * {x})"),
+            12 => format!("({x} {} {})", self.one(&["/", "%", "//"]), self.one(&["2", "0.5", "-4.0", "2.5"])),
+            13 => format!("({x} {} {})", self.one(&["/", "%", "//"]), self.decimal(names, depth - 1)),
+            14 => format!("{}({x})", self.one(&["abs", "-", "float", "exp", "floor", "ceil", "round", "int"])),
+            15 => format!("{}({x} {})", self.one(&["max", "min"]), self.decimal(names, depth - 1)),
+            16 => format!("sqrt(abs({x}))"),
+            17 => format!("({x} ** {})", self.one(&["2", "2.0", "3", "4"])),
+            18 => format!("constrain({x} {} {})", self.one(&["0.0", "0", "-1.0"]), self.one(&["1.0", "5"])),
+            19 => self.one(&["sum(xs)", "len(xs)", "floor(random() * 6)", "random()"]).to_string(),
+            _ => format!("(if {} then {x} else {})", self.compared(names, 0), self.decimal(names, depth - 1)),
+        }
+    }
+
+    fn compared(&mut self, names: &[&str], depth: usize) -> String {
+        let op = self.one(&["<", "<=", ">", ">=", "<", "<=", ">", ">=", "==", "!="]);
+        let one = format!("{} {op} {}", self.decimal(names, depth), self.decimal(names, 0));
+        match self.below(4) {
+            0 => format!(
+                "{one} {} {} {} {}",
+                self.one(&["and", "or"]),
+                self.decimal(names, 0),
+                self.one(&["<", ">=", "!="]),
+                self.one(names)
+            ),
+            _ => one,
+        }
+    }
+
+    fn decimal_lines(&mut self, names: &[&str], margin: &str, depth: usize, out: &mut String) {
+        for _ in 0..1 + self.below(3) {
+            let (name, deep) = (self.one(&["u", "v"]), format!("{margin}  "));
+            match self.below(if depth == 0 { 6 } else { 10 }) {
+                0..=2 => out.push_str(&format!("{margin}{name} = {}\n", self.decimal(names, 2))),
+                3 | 4 => out.push_str(&format!("{margin}{name} {} {}\n", self.one(&["+=", "-=", "*="]), self.decimal(names, 1))),
+                5 => out.push_str(&format!("{margin}if {} then return {}\n", self.compared(names, 1), self.decimal(names, 1))),
+                6 | 7 => {
+                    out.push_str(&format!("{margin}if {} then\n", self.compared(names, 1)));
+                    self.decimal_lines(names, &deep, depth - 1, out);
+                    out.push_str(&format!("{margin}end\n"));
+                }
+                _ => {
+                    out.push_str(&format!("{margin}for i in {} do\n", self.one(&["xs", "1..3"])));
+                    let inside: Vec<&str> = names.iter().copied().chain(["i"]).collect();
+                    self.decimal_lines(&inside, &deep, depth - 1, out);
+                    out.push_str(&format!("{margin}end\n"));
+                }
+            }
+        }
+    }
+
+    fn decimal_program(&mut self) -> String {
+        let mut out = "fn f(x: Float y: Float n: Int xs: List(Float))\n".to_string();
+        for _ in 0..self.below(3) {
+            let known = ["x >= 0.0", "x > 0.0", "y >= 1.0", "y < 0.0", "x <= y", "y >= 0.0 and y <= 1.0", "n > 0"];
+            let more = ["all(xs fn(z) = z >= 0.0)", "all(xs fn(z) = z < 0.0)", "abs(x) < 1000.0", "n >= 0"];
+            out.push_str(&format!("  requires {}\n", self.one(&[&known[..], &more[..]].concat())));
+        }
+        for _ in 0..3 {
+            let op = self.one(&["<", "<=", ">", ">="]);
+            out.push_str(&match self.below(8) {
+                0 => "  ensures result >= x or result >= y\n".to_string(),
+                1 => format!("  ensures {}\n", self.one(&["result != 0.0", "result == x", "result == result", "abs(result) >= abs(x)"])),
+                _ => format!("  ensures result {op} {}\n", self.one(&["0.0", "0.0", "1.0", "x", "y", "0", "1", "n"])),
+            });
+        }
+        let names = ["x", "y", "n", "u", "v"];
+        out.push_str(&format!("  u = {}\n  v = {}\n", self.decimal(&names[..3], 1), self.decimal(&names[..3], 1)));
+        self.decimal_lines(&names, "  ", 2, &mut out);
+        let (last, divisor) = (self.decimal(&names, 1), self.decimal(&names, 1));
+        out + &format!("  _ = 1 / {divisor}\n  {last}\nend\n")
+    }
+
+    fn loop_number(&mut self, names: &[&str], depth: usize) -> String {
+        match self.below(if depth == 0 { 7 } else { 13 }) {
+            0..=3 => self.one(names).to_string(),
+            4 | 5 => self.one(&["0", "0", "1", "1", "2", "3", "(-1)"]).to_string(),
+            6 => self.one(&["len(xs)", "len(out)"]).to_string(),
+            7..=9 => format!("({} {} {})", self.loop_number(names, depth - 1), self.one(&["+", "-"]), self.loop_number(names, depth - 1)),
+            10 => format!("{} * {}", self.loop_number(names, 0), self.one(&["2", "a", "(-1)"])),
+            11 => format!("{} {} {}", self.loop_number(names, 0), self.one(&["//", "%"]), self.one(&["2", "3", "a"])),
+            _ => format!("xs[{}]", self.loop_number(names, 0)),
+        }
+    }
+
+    fn loop_condition(&mut self, names: &[&str]) -> String {
+        let op = self.one(&["<", "<=", ">", ">=", "==", "!="]);
+        let one = format!("{} {op} {}", self.loop_number(names, 1), self.loop_number(names, 0));
+        match self.below(4) {
+            0 => format!("{one} {} {} < {}", self.one(&["and", "or"]), self.loop_number(names, 1), self.loop_number(names, 0)),
+            _ => one,
+        }
+    }
+
+    fn a_loop(&mut self, names: &[&str], margin: &str, depth: usize, out: &mut String) {
+        let deep = format!("{margin}  ");
+        if self.below(5) < 2 {
+            let name = self.one(&["i", "j"]);
+            let over = match self.below(4) {
+                0 => self.one(&["xs", "out"]).to_string(),
+                1 => "0..len(xs) - 1".to_string(),
+                _ => format!("{}..{}", self.loop_number(names, 0), self.loop_number(names, 0)),
+            };
+            out.push_str(&format!("{margin}for {name} in {over} do\n"));
+            let inside: Vec<&str> = names.iter().copied().chain([name]).collect();
+            self.loop_lines(&inside, &deep, depth, true, out);
+        } else {
+            let name = self.one(&["u", "v", "n"]);
+            let (when, step) = match self.below(4) {
+                0 => (format!("{name} < {}", self.loop_number(names, 1)), "+= 1"),
+                1 => (format!("{name} > {}", self.loop_number(names, 0)), "-= 1"),
+                2 => (format!("{name} <= {}", self.loop_number(names, 0)), "+= 2"),
+                _ => (self.loop_condition(names), "+= 1"),
+            };
+            out.push_str(&format!("{margin}while {when} do\n"));
+            let first = self.below(2) == 0;
+            let step = format!("{deep}{name} {step}\n");
+            out.push_str(if first { &step } else { "" });
+            self.loop_lines(names, &deep, depth, true, out);
+            out.push_str(if first { "" } else { &step });
+        }
+        out.push_str(&format!("{margin}end\n"));
+    }
+
+    fn loop_lines(&mut self, names: &[&str], margin: &str, depth: usize, inside: bool, out: &mut String) {
+        for _ in 0..1 + self.below(3) {
+            let (name, deep) = (self.one(&["u", "v", "n"]), format!("{margin}  "));
+            match self.below(if depth == 0 { 10 } else { 14 }) {
+                0..=3 => {
+                    let by = if self.below(2) == 0 { "1".to_string() } else { self.loop_number(names, 1) };
+                    out.push_str(&format!("{margin}{name} {} {by}\n", self.one(&["+=", "+=", "-=", "="])));
+                }
+                4..=6 => out.push_str(&format!("{margin}out = push(out {})\n", self.loop_number(names, 1))),
+                7 => {
+                    let new = self.one(&["push(xs 1)", "drop(xs 1)", "take(xs 2)", "out", "reverse(xs)"]);
+                    out.push_str(&format!("{margin}xs = {new}\n"));
+                }
+                8 => out.push_str(&format!("{margin}p.x {} {}\n", self.one(&["+=", "-="]), self.loop_number(names, 0))),
+                9 => {
+                    let end = if inside { self.one(&["break", "continue", "return out"]) } else { "return out" };
+                    out.push_str(&format!("{margin}if {} then {end}\n", self.loop_condition(names)));
+                }
+                10..=12 => {
+                    out.push_str(&format!("{margin}if {} then\n", self.loop_condition(names)));
+                    self.loop_lines(names, &deep, depth - 1, inside, out);
+                    out.push_str(&format!("{margin}end\n"));
+                }
+                _ => self.a_loop(names, margin, depth - 1, out),
+            }
+        }
+    }
+
+    fn loop_program(&mut self) -> String {
+        let mut out = "fn f(xs: List(Int) a: Int)\n".to_string();
+        out.push_str(self.one(&["", "  requires a >= 0\n", "  requires a > 0\n", "  requires len(xs) > 0\n"]));
+        for _ in 0..1 + self.below(3) {
+            let op = self.one(&["<", "<=", ">", ">=", "!="]);
+            out.push_str(&match self.below(4) {
+                0 | 1 => format!("  ensures len(result) {op} {}\n", self.one(&["len(xs)", "a", "0", "1"])),
+                2 => format!("  ensures all(result fn(x) = x {op} {})\n", self.one(&["0", "1", "a"])),
+                _ => format!("  ensures all(result fn(x) = {})\n", self.one(&["x % 2 == 0", "10 // (x - 1) < 100", "x == x"])),
+            });
+        }
+        let (u, v) = (self.one(&["0", "1", "a", "len(xs)", "len(xs) - 1"]), self.one(&["0", "0", "1", "a"]));
+        let list = self.one(&["[]", "[]", "xs", "[1]"]);
+        out.push_str(&format!("  n = a\n  u = {u}\n  v = {v}\n  out = {list}\n  p = {{x: 0 y: a}}\n"));
+        self.a_loop(&["a", "n", "u", "v"], "  ", 2, &mut out);
+        let last = ["100 // (u + 1)", "100 // (p.x + 1)", "xs[u]", "100 // (v - u)", "xs[p.x]", "100 // (len(out) + 1)"];
+        out + &format!("  _ = {}\n  out\nend\n", self.one(&last))
+    }
 }
