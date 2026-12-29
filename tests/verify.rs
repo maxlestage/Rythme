@@ -2192,6 +2192,13 @@ fn what_a_loop_does_not_keep() {
         let (found, _) = lines("lost.ry", &f);
         assert!(found.iter().all(|l| !l.ends_with("PROVED")), "{found:?}\n{f}");
     }
+    // (Nothing computed the promise before the second `for`.)
+    let f = format!(
+        "{xs}\n  ensures all(result fn(x) = 10 // (x - 1) % 2 < 2)\n  out = []\n  \
+         for x in xs do out = push(out x)\n  for y in out do _ = 10 // (y - 1)\n  out\nend\n"
+    );
+    let (found, _) = lines("lost.ry", &f);
+    assert!(found.contains(&"5 division CHECKED".to_string()), "{found:?}\n{f}");
 }
 
 #[test]
@@ -2257,9 +2264,12 @@ fn what_decimal_numbers_do_not_keep() {
         // `nan` is not itself.
         ("a >= 0.0", "result == result", "a - a"),
         ("a >= 0.0", "result == a", "a * 1.0"),
+        ("a > 0.0", "result == 2.5", "1.5"),
+        ("a > 0.0", "result != 2.5", "2.5"),
         // The other sign.
         ("a < 0.0", "result >= 0.0", "a * b"),
         ("a <= 1.0", "result <= a", "a * a"),
+        ("a > 0.0", "result >= 0.0", "-a"),
         ("b >= 0.0", "result >= 0.0", "a ** 3.0"),
         ("a >= 0.0", "result >= 0.0", "a - b"),
         ("a <= 5.0", "result >= -5.0", "a"),
@@ -2272,10 +2282,18 @@ fn what_decimal_numbers_do_not_keep() {
     not("fn f(xs: List(Float)) = sum(xs) / len(xs)\n");
     not("fn f(x: Float) -> Int\n  requires x < 5.0\n  ensures result <= 4\n  round(x)\nend\n");
     not("fn f(xs: List(Int)) = xs[floor(random() * len(xs))]\n");
+    not("fn f(a: Float) -> Float\n  requires a < 0.0\n  ensures result >= 0.0\n  sum([1.0 a])\nend\n");
+    // (What is true of the first element is not when it is not there.)
+    let f = "fn need(a: Float b: Float)\n  requires b > a\n  a\nend\nfn f(xs: List(Float) a: Float b: Float)\n  \
+             ys = [b 1.0 2.0 3.0] + [4.0 5.0 6.0 7.0] + [8.0 9.0]\n  zs = filter(ys fn(x) = x > a)\n  for z in zs do need(a b)\nend\n";
+    let (found, _) = lines("first.ry", f);
+    assert!(!found.contains(&"8 requires PROVED".to_string()), "{found:?}");
     not("fn f(xs: List(Int))\n  requires len(xs) > 0\n  xs[round(random() * len(xs))]\nend\n");
     // A whole number may be too large for the decimal ones.
     not("fn f(n: Int) -> Float\n  ensures result >= n\n  n + 0.0\nend\n");
     not("fn f(n: Int) -> Int\n  ensures result <= n\n  floor(n + 0.0)\nend\n");
+    // (Two whole numbers: nothing is rounded.)
+    not("fn f(n: Int m: Int)\n  ensures result <= 9007199254740992.0\n  a = max(n 0.5)\n  b = max(m 0.5)\n  if a <= 9007199254740992.0 and b <= 1.0 then a + b else 0.0\nend\n");
     not("fn f(n: Int) -> Int\n  ensures result >= n\n  floor(n + 0.0)\nend\n");
 }
 
