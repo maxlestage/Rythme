@@ -126,7 +126,7 @@ pub fn is_key(k: Raw) -> bool {
     let mut todo = vec![];
     let mut next = Some(k);
     while let Some(r) = next {
-        if r.kind == abi::FLOAT && f64::from_bits(r.bits as u64).is_nan() {
+        if r.kind == abi::FLOAT && f64::from_bits(r.bits as u64).is_nan() || r.kind & 0xFF == abi::FUNCTION {
             return false;
         }
         if list::is_row(r) {

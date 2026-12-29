@@ -28,22 +28,10 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
 #[test]
 fn what_is_not_supported_is_said_with_its_place() {
     for (program, at, what) in [
-        ("xs = [1, 2]\nprint(find(xs, fn(x) = x > 1))\n", "2:7", "the function `find` of the language"),
-        ("print(1)\nr = {f: fn(x) = x}\nprint(r.f(1))\n", "2:9", "a function used as a value"),
-        ("xs = [2, 1]\nprint(sort_by(xs, fn(x) = -x))\n", "2:7", "the function `sort_by` of the language"),
+        ("print(1)\nhelp(len)\n", "2:1", "the function `help` of the language"),
         ("async fn f(x)\n  requires x > 0\n  x\nend\nprint(1)\n", "2:12", "a promise of an `async fn`"),
-        ("fn f(x) = x\nprint(1, f)\n", "2:10", "the function `f` used as a value"),
-        ("g = fn(x) = x\nprint(g(1))\nprint(g)\n", "3:7", "a function used as a value"),
-        ("fn f(g) = g(1)\nprint(f(fn(x) = x))\n", "2:9", "a function used as a value"),
-        ("fn f(x)\n  gs = [fn(y) = x + y]\n  len(gs)\nend\nprint(f(1))\n", "2:9", "a function used as a value"),
-        (
-            "fn depth(x) = if x == 0 then 0 else sum(map([x - 1], fn(y) = depth(y)))\nprint(depth(3))\n",
-            "1:41",
-            "a function that calls itself through `map`",
-        ),
-        ("fn f(gs xs) = map(xs gs[0])\nprint(f([1] [2]))\n", "1:15", "this function given to `map`"),
-        ("type T = A(x) | B\nprint([A][0](1))\n", "2:7", "a constructor used as a value"),
-        ("last = 1\nprint(last)\n", "1:1", "the name `last`, which is also a function of the language"),
+        ("async fn f(x) = x\nprint(await f(1))\n", "2:13", "`f`, an `async fn`"),
+        ("type T = A(x) where x > 0\nprint(map([1], [A][0]))\n", "2:17", "`A`, whose type has a condition (`where`), used as a value"),
     ] {
         let dir = Temp::new();
         std::fs::write(dir.join("a.ry"), program).unwrap();
@@ -68,26 +56,41 @@ fn the_number_of_nested_calls() {
     assert!(said.contains("in `deep` (\u{d7}40) called at a.ry:1:40") && said.contains("and 983000 more calls"), "{said}");
 }
 
-/// `rythme` also limits the values that the calls in progress hold: a function
-/// where this limit comes first is refused, unless its call replaces it.
+/// `rythme` also limits the values that the calls in progress hold; the
+/// machine code only counts the calls, and each one has its place.
 #[test]
 fn a_function_that_holds_many_values() {
     let names: String = (0..50).map(|i| format!("  a{i} = n + {i}\n")).collect();
     let sum: Vec<String> = (0..50).map(|i| format!("a{i}")).collect();
-    let program =
-        |last: &str| format!("fn f(n)\n{names}  r = {}\n  if n > 9 then return r end\n  {last}\nend\nprint(f(1))\n", sum.join(" + "));
-    let dir = Temp::new();
-    std::fs::write(dir.join("a.ry"), program("r + f(n + 1)")).unwrap();
-    refused(
-        dir.path(),
-        &["build", "a.ry"],
-        1,
-        "a.ry:1:4: not supported in machine code yet: a function that calls itself and holds",
-        &["a.ry"],
+    let program = format!(
+        "fn f(n)\n{names}  r = {}\n  if n > 900_000 then return n end\n  r = f(n + 1)\n  r + a0 - n\nend\nprint(f(1))\n",
+        sum.join(" + ")
     );
-    std::fs::write(dir.join("a.ry"), program("f(n + 1)")).unwrap();
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), program).unwrap();
     assert!(native(dir.path(), &["build", "a.ry"]).status.success());
-    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"1725\n");
+    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"900001\n");
+}
+
+/// A function of the program that the language calls, which calls it again:
+/// the calls nest on the stack until there is no room.
+#[test]
+fn calls_nested_through_the_language() {
+    let program = |n: &str| {
+        format!("fn down(f n) = if n == 0 then 0 else 1 + max_by([n], fn(k) = f(f, k - 1))\nfn same(f n) = if n == 0 then 0 else len(sort_by([n, n], fn(k) = f(f, k - 1))) + n - 2\nprint(same(same, {n}))\n")
+    };
+    let dir = Temp::new();
+    std::fs::write(dir.join("a.ry"), program("10")).unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    assert_eq!(command(&dir.join("a"), dir.path()).output().unwrap().stdout, b"10\n");
+    let program = "fn down(n) = max_by([n], fn(k) = down(k + 1))\nprint(down(0))\n";
+    std::fs::write(dir.join("a.ry"), program).unwrap();
+    assert!(native(dir.path(), &["build", "a.ry"]).status.success());
+    let out = command(&dir.join("a"), dir.path()).output().unwrap();
+    let said = text(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    assert!(said.starts_with("error[E014]: too many nested calls ("), "{said}");
+    assert!(said.contains("a.ry:1:14\n"), "{said}");
 }
 
 /// A wide function that is never nested in itself takes its place on the stack
@@ -380,10 +383,18 @@ fn the_object_file_is_always_the_same() {
 /// The table of the program is read as it was written.
 #[test]
 fn the_table_of_the_program() {
-    use rythme_native::abi::{Change, Code, Constant, Ctor, Function, Info, Number, Pack, Question, Site, Step, NONE};
+    use rythme_native::abi::{Callable, Change, Code, Constant, Ctor, Function, Info, Number, Pack, Question, Site, Step, NONE};
     let info = Info {
         sources: vec![("é.ry".into(), "print(1)\n".into()), (String::new(), String::new())],
-        constants: vec![Constant::Big("-12".into()), Constant::Text("a\nb".into()), Constant::Symbol("s".into()), Constant::Variant(4)],
+        constants: vec![
+            Constant::Big("-12".into()),
+            Constant::Text("a\nb".into()),
+            Constant::Symbol("s".into()),
+            Constant::Variant(4),
+            Constant::Function(1),
+            Constant::Native("len".into()),
+            Constant::Ctor(2),
+        ],
         questions: vec![
             Question::Int(-1),
             Question::Float(-0.5),
@@ -408,6 +419,14 @@ fn the_table_of_the_program() {
         shapes: vec![vec!["x".into(), "y".into()], vec![]],
         names: vec!["x".into(), "é".into()],
         functions: vec![Function { name: "f".into(), clauses: vec![(1, 2, 3), (4, 5, 6)] }],
+        callables: vec![Callable {
+            name: "f".into(),
+            at: (1, 2, 3),
+            params: vec!["x: Int".into(), "y".into()],
+            defaults: vec![(4, 5, 6)],
+            ret: "Int".into(),
+        }],
+        width: 3,
         sites: vec![Site { at: (0, 1, 2), extra: (3, 4, u32::MAX), function: NONE, file: 1, hidden: true }],
         codes: vec![Code { kept: Some(8), calls: vec![(9, 0)] }, Code { kept: None, calls: vec![] }],
         frame: 144,

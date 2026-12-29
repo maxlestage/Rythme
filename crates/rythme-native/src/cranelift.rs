@@ -26,7 +26,7 @@ use cranelift_object::{ObjectBuilder, ObjectModule};
 
 use rythme::builtins::BUILTINS;
 use rythme::interp::MAX_LIST;
-use rythme_ir::hir::{Const, Step};
+use rythme_ir::hir::{Const, Is, Step};
 use rythme_ir::mir::{Block, Body, Callee, End, Goto, Op, Spread, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Num, PromiseKind, Span, Sym, UnOp};
 
@@ -69,7 +69,7 @@ fn processor(target: &Target, options: Options) -> Result<isa::OwnedTargetIsa, R
 
 /// The functions of the runtime: their name, how many words they receive, and
 /// whether they give one.
-const RUNTIME: [(&str, usize, bool); 29] = [
+const RUNTIME: [(&str, usize, bool); 30] = [
     ("rythme_dup", 2, false),
     ("rythme_drop", 2, false),
     ("rythme_list", 3, false),
@@ -84,7 +84,8 @@ const RUNTIME: [(&str, usize, bool); 29] = [
     ("rythme_merge", 8, false),
     ("rythme_variant", 4, false),
     ("rythme_find", 4, true),
-    ("rythme_call", 7, false),
+    ("rythme_function", 4, false),
+    ("rythme_call", 8, false),
     ("rythme_rest", 4, false),
     ("rythme_change", 10, false),
     ("rythme_numbers", 8, false),
@@ -157,6 +158,8 @@ struct Maker<'a> {
     /// The cells of the fields (`abi::CELL`), and how many there are.
     fields: DataId,
     cells: usize,
+    /// The code of the functions used as values (`Image::entries`).
+    entries: DataId,
     info: Info,
     /// The place of each site of `info`.
     sites: HashMap<Site, u32>,
@@ -192,6 +195,8 @@ impl<'a> Maker<'a> {
         });
         let mut data = |name| m.declare_data(name, Linkage::Local, true, false).expect("declared once");
         let (constants, globals, fields) = (data("rythme.constants"), data("rythme.globals"), data("rythme.fields"));
+        let entries = m.declare_data("rythme.entries", Linkage::Local, false, false).expect("declared once");
+        let callables: Vec<abi::Callable> = facts.values.iter().map(|(id, _)| callable(id.body(p))).collect();
         let names = |s: &Sym| s.to_string();
         let functions = p.modules.iter().flat_map(|m| m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
         let info = Info {
@@ -199,6 +204,8 @@ impl<'a> Maker<'a> {
             globals: facts.globals.iter().map(names).collect(),
             known: functions.map(|s| s.to_string()).collect(),
             ctors: p.ctors.clone(),
+            width: callables.iter().map(|c| c.arities().1 + 1).max().unwrap_or(0),
+            callables,
             given: p.given.iter().map(|g| g.iter().map(|(s, at)| (s.to_string(), place(*at))).collect()).collect(),
             ..Info::default()
         };
@@ -213,6 +220,7 @@ impl<'a> Maker<'a> {
             globals,
             fields,
             cells: 0,
+            entries,
             info,
             sites: HashMap::new(),
         }
@@ -256,9 +264,12 @@ impl<'a> Maker<'a> {
 
     fn program(mut self) -> Vec<u8> {
         let lines: Vec<Id> = self.facts.order.iter().copied().filter(|id| matches!(id, Id::Line(..))).collect();
-        let lines: Vec<(Kind, FuncId)> = lines.into_iter().map(|id| (self.facts.codes[&id].gives, self.piece((id, 0, false)))).collect();
+        let lines: Vec<(usize, Kind, FuncId)> =
+            lines.into_iter().map(|id| (id.module(), self.facts.codes[&id].gives, self.piece((id, 0, false)))).collect();
         let mut context = Context::new();
         let mut frontend = FunctionBuilderContext::new();
+        let entries = self.callables(&mut context, &mut frontend);
+        let backs = self.backs(&mut context, &mut frontend);
         let mut done = 0;
         while let Some(piece) = self.order.get(done).copied() {
             context.func.signature = self.signature(piece);
@@ -269,7 +280,7 @@ impl<'a> Maker<'a> {
             done += 1;
         }
         let entry = self.entry(&lines, &mut context, &mut frontend);
-        self.tables(entry);
+        self.tables(entry, &entries, &backs);
         self.m.finish().emit().expect("an object file")
     }
 
@@ -291,17 +302,94 @@ impl<'a> Maker<'a> {
         // Its frame, the two words above it, and its arguments: it makes room
         // at once for those of the calls that may replace it.
         let own = &context.func.signature;
-        let last = id.body(self.p).blocks.iter().filter_map(|b| match b.end {
+        let runs = self.facts.codes[&id].runs.iter();
+        let blocks = id.body(self.p).blocks.iter().zip(runs).filter(|(_, runs)| **runs).map(|(b, _)| b);
+        let last = blocks.filter_map(|b| match b.end {
             End::TailCall { f: Callee::Fn(f), ref args, .. } => Some(self.signature(self.called(id, f, args.len(), true)).params.len()),
+            End::TailCall { f: Callee::Val(_), ref args, .. } => Some(self.value_signature(args.len(), true).params.len()),
             _ => None,
         });
         let words = last.fold(own.params.len(), usize::max) + own.returns.len();
+        self.frame(id, context, words);
+    }
+
+    /// A call of this code takes this much of the stack; `words`: the most it
+    /// receives, or gives to the code that replaces it.
+    fn frame(&mut self, id: Id, context: &Context, words: usize) {
+        let layout = context.compiled_code().expect("just compiled").buffer.frame_layout().expect("a function has a frame");
         let frame = (layout.frame_to_fp_offset + 16 + 8 * words as u32).next_multiple_of(16);
         if self.facts.nested.contains(&id) {
             self.info.frame = self.info.frame.max(frame);
         } else {
             self.info.once += frame;
         }
+    }
+
+    /// How a function used as a value is called with `n` arguments: its row,
+    /// the arguments, then as in `signature`.
+    fn value_signature(&self, n: usize, tail: bool) -> Signature {
+        let mut sig = Signature::new(CallConv::Tail);
+        sig.params = vec![AbiParam::new(I64); 2 * n + 2];
+        if tail {
+            sig.params.extend([AbiParam::new(I32); 2]);
+        }
+        sig.returns = vec![AbiParam::new(I64); 2];
+        sig
+    }
+
+    /// For each function used as a value and each number of arguments, the
+    /// code that goes on in the function, with what it takes from around it.
+    fn callables(&mut self, context: &mut Context, frontend: &mut FunctionBuilderContext) -> Vec<(usize, FuncId)> {
+        let mut out = Vec::new();
+        for (i, (id, taken)) in self.facts.values.iter().copied().enumerate() {
+            let (min, max) = self.info.callables[i].arities();
+            for (n, tail) in (min..=max).flat_map(|n| [(n, false), (n, true)]) {
+                let name = format!("rythme.value.{}.{n}{}", i + 1, if tail { ".tail" } else { "" });
+                let sig = self.value_signature(n as usize, tail);
+                let f = self.m.declare_function(&name, Linkage::Local, &sig).expect("declared once");
+                context.func.signature = sig;
+                let to = (id, (max - n) as usize, tail);
+                go_on(self, to, taken, &mut context.func, frontend);
+                self.m.define_function(f, context).unwrap_or_else(|e| panic!("Cranelift refuses the code: {e:?}"));
+                let words = context.func.signature.params.len().max(self.signature(to).params.len()) + 2;
+                self.frame(id, context, words);
+                self.m.clear_context(context);
+                out.push((2 * ((i + 1) * self.info.width as usize + n as usize) + usize::from(tail), f));
+            }
+        }
+        out
+    }
+
+    /// For each number of arguments, the code that the runtime uses to call a
+    /// function used as a value (`Image::backs`).
+    fn backs(&mut self, context: &mut Context, frontend: &mut FunctionBuilderContext) -> Vec<FuncId> {
+        let mut out = Vec::new();
+        for n in 0..self.info.width as usize {
+            let mut sig = self.m.make_signature();
+            sig.params = vec![AbiParam::new(I64); 5];
+            let id = self.m.declare_function(&format!("rythme.back.{n}"), Linkage::Local, &sig).expect("declared once");
+            context.func.signature = sig;
+            let mut b = FunctionBuilder::new(&mut context.func, frontend);
+            let start = b.create_block();
+            b.append_block_params_for_function_params(start);
+            b.switch_to_block(start);
+            let &[to, code, row, args, left] = b.block_params(start) else { unreachable!("five words") };
+            let mut w = vec![row];
+            w.extend((0..2 * n as i32).map(|i| b.ins().load(I64, MemFlagsData::trusted(), args, 8 * i)));
+            w.push(left);
+            let sig = b.import_signature(self.value_signature(n, false));
+            let call = b.ins().call_indirect(sig, code, &w);
+            let r = b.inst_results(call).to_vec();
+            b.ins().store(MemFlagsData::trusted(), r[0], to, 0);
+            b.ins().store(MemFlagsData::trusted(), r[1], to, 8);
+            b.ins().return_(&[]);
+            b.seal_all_blocks();
+            b.finalize(self.m.target_config());
+            self.m.define_function(id, context).unwrap_or_else(|e| panic!("Cranelift refuses the code: {e:?}"));
+            self.m.clear_context(context);
+            out.push(id);
+        }
+        out
     }
 
     /// The piece that a call of `f` with `n` arguments runs.
@@ -311,7 +399,7 @@ impl<'a> Maker<'a> {
     }
 
     /// Runs the lines in their order; the runtime calls it.
-    fn entry(&mut self, lines: &[(Kind, FuncId)], context: &mut Context, frontend: &mut FunctionBuilderContext) -> FuncId {
+    fn entry(&mut self, lines: &[(usize, Kind, FuncId)], context: &mut Context, frontend: &mut FunctionBuilderContext) -> FuncId {
         let mut sig = self.m.make_signature();
         sig.params.push(AbiParam::new(I64));
         let id = self.m.declare_function("rythme.entry", Linkage::Local, &sig).expect("declared once");
@@ -321,7 +409,29 @@ impl<'a> Maker<'a> {
         b.append_block_params_for_function_params(start);
         b.switch_to_block(start);
         let left = b.block_params(start)[0];
-        for (kind, line) in lines {
+        // The names that are functions before any line gives them a value.
+        let mut first: Vec<(usize, Sym, abi::Constant)> = Vec::new();
+        for name in &self.facts.globals {
+            let shared = self.facts.shared.iter().find(|s| s.0 == *name);
+            let native = self.p.before.iter().any(|b| b.0 == *name && b.1.is_none());
+            if let Some((_, id)) = shared {
+                first.push((id.module(), *name, abi::Constant::Function(self.facts.number(*id))));
+            } else if native {
+                first.push((0, *name, abi::Constant::Native(name.name().to_string())));
+            }
+        }
+        for (module, kind, line) in lines {
+            for (_, name, value) in first.extract_if(.., |f| f.0 <= *module) {
+                let kind = b.ins().iconst(I64, function_kind(&value));
+                let c = index(&mut self.info.constants, value);
+                let i = self.facts.globals.iter().position(|g| *g == name).expect("a known name");
+                let [from, to] = [self.constants, self.globals].map(|data| address(&mut b, &mut self.m, data));
+                let bits = b.ins().load(I64, MemFlagsData::trusted(), from, 16 * c as i32 + 8);
+                let dup = self.m.declare_func_in_func(self.runtime["rythme_dup"], b.func);
+                b.ins().call(dup, &[kind, bits]);
+                b.ins().store(MemFlagsData::trusted(), kind, to, 16 * i as i32);
+                b.ins().store(MemFlagsData::trusted(), bits, to, 16 * i as i32 + 8);
+            }
             let f = self.m.declare_func_in_func(*line, b.func);
             let call = b.ins().call(f, &[left]);
             let given = b.inst_results(call).to_vec();
@@ -339,7 +449,7 @@ impl<'a> Maker<'a> {
 
     /// The data of the program, and `rythme_program`, which tells the runtime
     /// where everything is (`Image`).
-    fn tables(&mut self, entry: FuncId) {
+    fn tables(&mut self, entry: FuncId, entries: &[(usize, FuncId)], backs: &[FuncId]) {
         let mut data = DataDescription::new();
         data.set_align(16);
         data.define_zeroinit(16 * self.info.constants.len().max(1));
@@ -376,6 +486,20 @@ impl<'a> Maker<'a> {
         let codes = self.m.declare_data("rythme.codes", Linkage::Local, false, false).expect("declared once");
         self.m.define_data(codes, &data).expect("defined once");
 
+        let all = 2 * self.info.width as usize * (self.info.callables.len() + 1);
+        let backs_data = self.m.declare_data("rythme.backs", Linkage::Local, false, false).expect("declared once");
+        let backs: Vec<(usize, FuncId)> = backs.iter().copied().enumerate().collect();
+        for (id, size, codes) in [(self.entries, all, entries), (backs_data, backs.len(), &backs[..])] {
+            data.clear();
+            data.set_align(8);
+            data.define(vec![0; 8 * size.max(1)].into());
+            for (at, f) in codes {
+                let f = self.m.declare_func_in_data(*f, &mut data);
+                data.write_function_addr(8 * *at as u32, f);
+            }
+            self.m.define_data(id, &data).expect("defined once");
+        }
+
         data.clear();
         let mut bytes = Vec::new();
         self.info.put(&mut bytes);
@@ -386,10 +510,10 @@ impl<'a> Maker<'a> {
 
         data.clear();
         data.set_align(8);
-        let mut bytes = vec![0; 48];
+        let mut bytes = vec![0; 64];
         bytes[8..16].copy_from_slice(&len.to_le_bytes());
         data.define(bytes.into());
-        for (at, id) in [(0, info), (24, self.constants), (32, self.globals), (40, codes)] {
+        for (at, id) in [(0, info), (24, self.constants), (32, self.globals), (40, codes), (48, self.entries), (56, backs_data)] {
             let v = self.m.declare_data_in_data(id, &mut data);
             data.write_data_addr(at, v, 0);
         }
@@ -398,6 +522,42 @@ impl<'a> Maker<'a> {
         let image = self.m.declare_data("rythme_program", Linkage::Export, false, false).expect("declared once");
         self.m.define_data(image, &data).expect("defined once");
     }
+}
+
+/// A function used as a value, for the errors of `rythme`.
+fn callable(body: &Body) -> abi::Callable {
+    let def = body.def.as_ref().expect("a function");
+    let shown = def.shown_params().into_iter().enumerate();
+    let params = shown.map(|(i, mut p)| {
+        // (`rythme` adds the default value.)
+        let value = def.default_text(i).map_or(0, |v| v.len() + " = ".len());
+        p.truncate(p.len() - value);
+        p
+    });
+    abi::Callable {
+        name: def.name.map(|n| n.name().to_string()).unwrap_or_default(),
+        at: place(def.span),
+        params: params.collect(),
+        defaults: def.defaults().iter().map(|d| place(d.span)).collect(),
+        ret: def.ret_type().map(|t| t.to_string()).unwrap_or_default(),
+    }
+}
+
+/// The first word of a function made when the program starts.
+fn function_kind(c: &abi::Constant) -> i64 {
+    // (Those of the language are held by their row.)
+    abi::FUNCTION | i64::from(!matches!(c, abi::Constant::Function(_))) << 32
+}
+
+fn address(b: &mut FunctionBuilder, m: &mut ObjectModule, data: DataId) -> Value {
+    let at = m.declare_data_in_func(data, b.func);
+    if !m.isa().flags().is_pic() {
+        // (Cranelift cannot write a near address for this system.)
+        if let ir::GlobalValueData::Symbol { colocated, .. } = &mut b.func.global_values[at] {
+            *colocated = false;
+        }
+    }
+    b.ins().symbol_value(I64, at)
 }
 
 /// Forgets a value whose kind is known when the program runs.
@@ -498,6 +658,61 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
     kept
 }
 
+/// The code of a function used as a value: its row and the arguments become
+/// the values that `to` receives, and `to` replaces it. `taken`: how many the
+/// row has.
+fn go_on(maker: &mut Maker, to: Piece, taken: usize, func: &mut ir::Function, frontend: &mut FunctionBuilderContext) {
+    let (id, less, _) = to;
+    let body = id.body(maker.p);
+    let known = &maker.facts.codes[&id];
+    let mut b = FunctionBuilder::new(func, frontend);
+    let start = b.create_block();
+    b.append_block_params_for_function_params(start);
+    b.switch_to_block(start);
+    let given = b.block_params(start).to_vec();
+    let params = &body.block(body.starts[less]).params;
+    let own = params.len() - taken;
+    let room = b.create_sized_stack_slot(StackSlotData::new(StackSlotKind::ExplicitSlot, 0, 3));
+    let f = maker.piece(to);
+    let mut code = Code {
+        reads: vec![],
+        counts: vec![],
+        kinds: &known.vals,
+        known,
+        places: HashMap::new(),
+        left: given[1 + 2 * own],
+        tail: None,
+        refs: HashMap::new(),
+        maker,
+        b,
+        id,
+        body,
+        vals: vec![],
+        blocks: vec![],
+        room,
+    };
+    let kind = code.whole(abi::FUNCTION, taken);
+    let mut values: Vec<Held> = given[1..].chunks(2).take(own).map(|w| Held::Any(w[0], w[1])).collect();
+    for i in 0..taken {
+        let at = code.int(i as i64);
+        let x = code.part(kind, given[0], at);
+        code.share(&x);
+        values.push(x);
+    }
+    // (Any row is freed in this way.)
+    code.forget(&Held::List(kind, given[0]));
+    let mut w = Vec::new();
+    for (p, h) in params.iter().zip(&values) {
+        w.extend(code.as_kind(h, known.vals[p.0 as usize]));
+    }
+    w.extend(&given[1 + 2 * own..]);
+    let f = code.reference(f);
+    code.b.ins().return_call(f, &w);
+    code.b.seal_all_blocks();
+    let config = code.maker.m.target_config();
+    code.b.finalize(config);
+}
+
 /// The blocks that a call starting at `start` may run, those that surely run
 /// before another one first.
 fn reached(body: &Body, start: Block, known: &Known) -> Vec<Block> {
@@ -517,7 +732,7 @@ fn reached(body: &Body, start: Block, known: &Known) -> Vec<Block> {
 fn most(body: &Body) -> usize {
     let insts = body.blocks.iter().flat_map(|b| &b.insts).map(|i| match &i.op {
         Op::Change { path, .. } => path.len(),
-        Op::Call(Callee::Native(_) | Callee::Val(_), vs) | Op::Text(vs) | Op::List(vs) => vs.len(),
+        Op::Call(Callee::Native(_) | Callee::Val(_), vs) | Op::Text(vs) | Op::List(vs) | Op::Closure(_, vs) => vs.len(),
         Op::Record(fields) | Op::With(_, fields) => fields.len(),
         _ => 0,
     });
@@ -1175,14 +1390,6 @@ impl Code<'_, '_, '_> {
         self.b.switch_to_block(after);
     }
 
-    /// The runtime stops the program there; the code that follows never runs.
-    fn never(&mut self, name: &str, args: &[Value]) -> Held {
-        self.stops(name, args);
-        let after = self.b.create_block();
-        self.b.switch_to_block(after);
-        Held::Any(self.int(abi::UNIT), self.int(0))
-    }
-
     /// The number of a range at the position `at`.
     fn element(&mut self, first: &Held, at: Value) -> Held {
         let (kind, bits) = match first {
@@ -1257,7 +1464,13 @@ impl Code<'_, '_, '_> {
         let Callee::Fn(f) = f else {
             // A function of the language, a constructor: it gives its value,
             // then this one ends.
-            let r = self.native(f, args, site);
+            let r = match f {
+                Callee::Val(f) => {
+                    let last = self.last_words(test, site);
+                    self.call_value(*f, args, site, Some(last))
+                }
+                f => self.native(f, args, site),
+            };
             drop.iter().for_each(|v| self.drop(*v));
             if test {
                 let c = self.truth(&r, site);
@@ -1268,16 +1481,22 @@ impl Code<'_, '_, '_> {
         let piece = self.maker.called(self.id, *f, args.len(), true);
         let mut w = self.arguments(piece, args);
         w.push(self.left);
+        w.extend(self.last_words(test, site));
+        let f = self.maker.piece(piece);
+        let f = self.reference(f);
+        self.b.ins().return_call(f, &w);
+    }
+
+    /// What a call in tail position also gives: its site, and the one that
+    /// wants a Bool.
+    fn last_words(&mut self, test: bool, site: u32) -> [Value; 2] {
         let site = self.b.ins().iconst(I32, i64::from(site as i32));
         let wants = match (test, self.tail) {
             (true, _) => site,
             (false, Some((_, wants))) => wants,
             (false, None) => self.b.ins().iconst(I32, i64::from(NONE as i32)),
         };
-        w.extend([site, wants]);
-        let f = self.maker.piece(piece);
-        let f = self.reference(f);
-        self.b.ins().return_call(f, &w);
+        [site, wants]
     }
 
     /// The words of the arguments of a function of the program.
@@ -1300,10 +1519,21 @@ impl Code<'_, '_, '_> {
             Op::Const(c) => self.constant(c),
             Op::Global(g, sure) => {
                 let name = self.name(*g);
+                match self.maker.p.modules[self.id.module()].globals[g.0 as usize].is {
+                    Is::Fn(f) => {
+                        let n = self.maker.facts.number(Id::Fn(self.id.module(), f));
+                        return self.function(abi::Constant::Function(n));
+                    }
+                    Is::Native(n) => return self.function(abi::Constant::Native(BUILTINS[n.at as usize].name.into())),
+                    Is::Value => {}
+                }
                 let Some(ctor) = self.maker.p.ctor.get(&name) else { return self.global(name, *sure, spans) };
                 if self.kinds[out.0 as usize] == Kind::Ctor {
                     // (Only its calls read it.)
                     return Held::Unit;
+                }
+                if !self.maker.p.ctors[*ctor].fields.is_empty() {
+                    return self.function(abi::Constant::Ctor(*ctor as u32));
                 }
                 let c = index(&mut self.maker.info.constants, abi::Constant::Variant(*ctor as u32));
                 let at = self.address(self.maker.constants);
@@ -1471,6 +1701,14 @@ impl Code<'_, '_, '_> {
                 held(self.maker.facts.codes[&piece.0].gives, &r)
             }
             Op::Turn => Held::Unit,
+            Op::Closure(f, vs) => {
+                let number = self.maker.facts.number(Id::Fn(self.id.module(), *f));
+                let (from, number, n) = (self.pass(vs), self.int(number.into()), self.int(vs.len() as i64));
+                let to = self.b.ins().stack_addr(I64, self.room, 0);
+                self.runtime("rythme_function", &[to, number, from, n]);
+                let Held::Any(_, bits) = self.taken() else { unreachable!("any value") };
+                Held::Any(self.whole(abi::FUNCTION, vs.len()), bits)
+            }
             Op::Record(fields) => {
                 let vs: Vec<Val> = fields.iter().map(|f| f.1).collect();
                 let (from, shape) = (self.pass(&vs), self.shape(fields));
@@ -1515,7 +1753,7 @@ impl Code<'_, '_, '_> {
     fn native(&mut self, f: &Callee, args: &[Val], site: u32) -> Held {
         let n = match f {
             Callee::Native(n) => n,
-            Callee::Val(f) => return self.call_value(*f, args, site),
+            Callee::Val(f) => return self.call_value(*f, args, site, None),
             _ => unreachable!("refused before"),
         };
         let name = BUILTINS[*n as usize].name;
@@ -1650,11 +1888,24 @@ impl Code<'_, '_, '_> {
         (self.kinds[v.0 as usize] == Kind::Ctor).then(|| facts::constructor(self.maker.p, self.id, v).expect("a constructor"))
     }
 
-    /// `f(a b)`, where `f` is a value: a constructor, or an error.
-    fn call_value(&mut self, f: Val, args: &[Val], site: u32) -> Held {
-        let from = self.pass(args);
-        let n = self.int(args.len() as i64);
+    /// A function made when the program starts.
+    fn function(&mut self, c: abi::Constant) -> Held {
+        let kind = self.int(function_kind(&c));
+        let c = index(&mut self.maker.info.constants, c);
+        let at = self.address(self.maker.constants);
+        let bits = self.b.ins().load(I64, MemFlagsData::trusted(), at, 16 * c as i32 + 8);
+        // (A row, as a list.)
+        self.share(&Held::List(kind, bits));
+        Held::Any(kind, bits)
+    }
+
+    /// `f(a b)`, where `f` is a value. `last`: in tail position, with its site
+    /// and the one that wants a Bool; what comes after is then for the calls
+    /// that the runtime makes.
+    fn call_value(&mut self, f: Val, args: &[Val], site: u32, last: Option<[Value; 2]>) -> Held {
         if let Some(ctor) = self.constructor(f) {
+            let from = self.pass(args);
+            let n = self.int(args.len() as i64);
             let ctor = self.int(ctor as i64);
             let to = self.b.ins().stack_addr(I64, self.room, 0);
             self.runtime("rythme_variant", &[to, ctor, from, n]);
@@ -1663,8 +1914,55 @@ impl Code<'_, '_, '_> {
         }
         let h = self.get(f);
         let (kind, bits) = self.any(&h);
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let words = [self.b.append_block_param(after, I64), self.b.append_block_param(after, I64)];
+        let width = self.maker.info.width as usize;
+        if args.len() < width && matches!(h, Held::Any(..)) {
+            let tag = self.tag(kind);
+            let good = self.b.ins().icmp_imm_s(IntCC::Equal, tag, abi::FUNCTION);
+            self.when(good, slow);
+            let of = self.made_of(bits);
+            let entry = self.b.ins().imul_imm_s(of, 16 * width as i64);
+            let all = self.address(self.maker.entries);
+            let entry = self.b.ins().iadd(all, entry);
+            let at = 16 * args.len() as i32 + if last.is_some() { 8 } else { 0 };
+            let code = self.b.ins().load(I64, MemFlagsData::trusted(), entry, at);
+            self.when(code, slow);
+            let mut w = vec![bits];
+            for a in args {
+                let h = self.get(*a);
+                let (kind, bits) = self.any(&h);
+                w.extend([kind, bits]);
+            }
+            let sig = self.b.import_signature(self.maker.value_signature(args.len(), last.is_some()));
+            match last {
+                Some(last) => {
+                    w.push(self.left);
+                    w.extend(last);
+                    self.b.ins().return_call_indirect(sig, code, &w);
+                }
+                None => {
+                    w.push(self.b.ins().iadd_imm_s(self.left, -1));
+                    self.b.set_srcloc(SourceLoc::new(site));
+                    let call = self.b.ins().call_indirect(sig, code, &w);
+                    self.b.set_srcloc(SourceLoc::default());
+                    let r = self.b.inst_results(call).to_vec();
+                    self.b.ins().jump(after, &[r[0].into(), r[1].into()]);
+                }
+            }
+        } else {
+            self.b.ins().jump(slow, &[]);
+        }
+        self.b.switch_to_block(slow);
+        let from = self.pass(args);
+        let (to, n) = (self.b.ins().stack_addr(I64, self.room, 0), self.int(args.len() as i64));
         let [site, fp, kept] = self.here(site);
-        self.never("rythme_call", &[site, fp, kept, kind, bits, from, n])
+        self.runtime("rythme_call", &[to, site, fp, kept, kind, bits, from, n]);
+        let r = self.taken();
+        let (rk, rb) = self.any(&r);
+        self.b.ins().jump(after, &[rk.into(), rb.into()]);
+        self.b.switch_to_block(after);
+        Held::Any(words[0], words[1])
     }
 
     /// Puts the values in `room`, for the runtime; gives their address.
@@ -1736,14 +2034,7 @@ impl Code<'_, '_, '_> {
     }
 
     fn address(&mut self, data: DataId) -> Value {
-        let at = self.maker.m.declare_data_in_func(data, self.b.func);
-        if !self.maker.m.isa().flags().is_pic() {
-            // (Cranelift cannot write a near address for this system.)
-            if let ir::GlobalValueData::Symbol { colocated, .. } = &mut self.b.func.global_values[at] {
-                *colocated = false;
-            }
-        }
-        self.b.ins().symbol_value(I64, at)
+        address(&mut self.b, &mut self.maker.m, data)
     }
 
     fn global(&mut self, name: Sym, sure: bool, spans: (Span, Span)) -> Held {
@@ -2109,6 +2400,13 @@ impl Code<'_, '_, '_> {
             let kept = *self.places.entry((x, *name)).or_insert_with(|| b.declare_var(I64));
             self.b.def_var(kept, at);
             let r = self.b.ins().icmp_imm_s(IntCC::SignedGreaterThanOrEqual, at, 0);
+            drop.iter().for_each(|v| self.drop(*v));
+            return self.answer(to, Held::Bool(r));
+        }
+        if let Test::Callable = t {
+            let kind = self.any(&h).0;
+            let tag = self.tag(kind);
+            let r = self.b.ins().icmp_imm_s(IntCC::Equal, tag, abi::FUNCTION);
             drop.iter().for_each(|v| self.drop(*v));
             return self.answer(to, Held::Bool(r));
         }

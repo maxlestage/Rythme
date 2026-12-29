@@ -38,6 +38,7 @@ pub fn same(a: &[Raw], b: &[Raw]) -> bool {
             let good = match (list::is_made(*x), list::is_made(*y)) {
                 (true, true) if tag(*x) != tag(*y) => false,
                 (true, true) if map::is(*x) => same_map(*x, *y),
+                (true, true) if tag(*x) == abi::FUNCTION => x.bits == y.bits || same_language(*x, *y),
                 (true, true) => {
                     let (xs, ys) = (list::elements(*x), list::elements(*y));
                     let alike = list::is_list(*x) || list::of(*x) == list::of(*y);
@@ -69,6 +70,12 @@ fn same_record<'a>(x: Raw, y: Raw, todo: &mut Vec<(&'a [Raw], &'a [Raw])>) -> bo
             let at = names.position(name);
             at.inspect(|i| todo.push((std::slice::from_ref(x), std::slice::from_ref(&ys[*i])))).is_some()
         })
+}
+
+/// The same function of the language, the same constructor.
+fn same_language(x: Raw, y: Raw) -> bool {
+    let whose = |f| list::of(f) == abi::LANGUAGE;
+    whose(x) && whose(y) && seen(list::elements(x)[0], list::elements(y)[0], Value::equals)
 }
 
 /// Two dicts, or two sets. (This recurses once for each dict in a dict.)
@@ -122,7 +129,7 @@ pub fn compare(a: Raw, b: Raw) -> Option<Ordering> {
     loop {
         if let Some((x, y)) = next.take() {
             match (list::is_made(x), list::is_made(y)) {
-                (true, true) if tag(x) == tag(y) && tag(x) != abi::RECORD => {
+                (true, true) if tag(x) == tag(y) && !matches!(tag(x), abi::RECORD | abi::FUNCTION) => {
                     if tag(x) == abi::VARIANT && list::of(x) != list::of(y) {
                         return ctors(x, y);
                     }

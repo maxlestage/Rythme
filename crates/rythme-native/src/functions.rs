@@ -1,13 +1,14 @@
 //! The functions that the program uses as values, when each one is known
 //! before it runs: `f = fn(x) = x + k`, then `f(1)`; `map(xs fn(x) = x * 2)`.
-//! After this step, nothing in the MIR makes or calls a function value:
+//! After this step, nothing in the MIR makes or calls a function value then:
 //!
 //! - a function written inside another one receives the values that it takes
 //!   as more parameters, after its own, and is called as one of the file;
 //! - `map`, `filter`, `fold`... become loops that call their function.
 //!
 //! What is not known (a function in a list, given to another function of the
-//! program...) stays as it was, for `facts` to refuse it.
+//! program...) is a value: `Op::Closure` then has the values that become the
+//! last parameters of its function, and the calls stay as they were.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
@@ -93,7 +94,8 @@ enum Taken {
 type Shapes = BTreeMap<FnId, Vec<Taken>>;
 
 /// `double = fn(x) = x * 2`, outside of any function: the names that receive
-/// this function and never another value. (`own`: no other file uses it.)
+/// this function and never another value, and that are only called. (`own`:
+/// no other file uses it.)
 fn named(m: &Module, own: &dyn Fn(Sym) -> bool) -> HashMap<GlobalId, FnId> {
     let mut out: HashMap<GlobalId, Option<FnId>> = HashMap::new();
     for b in m.top.iter().chain(&m.bodies) {
@@ -114,7 +116,54 @@ fn named(m: &Module, own: &dyn Fn(Sym) -> bool) -> HashMap<GlobalId, FnId> {
             out.entry(*g).and_modify(|f| *f = None).or_insert(sure);
         }
     }
-    out.into_iter().filter_map(|(g, f)| Some((g, f?))).collect()
+    let called = |(g, f): &(GlobalId, FnId)| {
+        let takes = |n: usize| accepts(m, *f, n);
+        m.top.iter().chain(&m.bodies).all(|b| all_called(m, b, &|op| matches!(op, Op::Global(h, _) if h == g), &takes))
+    };
+    out.into_iter().filter_map(|(g, f)| Some((g, f?))).filter(called).collect()
+}
+
+/// Can this function, as it is written, be called with `n` arguments?
+fn accepts(m: &Module, f: FnId, n: usize) -> bool {
+    let (min, max) = m.bodies[f.0 as usize].def.as_ref().expect("a function").arities();
+    (min..=max).contains(&n)
+}
+
+/// Are the values of these instructions only called, with as many arguments as
+/// they take, or given to `map`, `filter`... to be called?
+fn all_called(m: &Module, b: &Body, which: &dyn Fn(&Op) -> bool, takes: &dyn Fn(usize) -> bool) -> bool {
+    let insts = || b.blocks.iter().flat_map(|b| &b.insts);
+    let vals: HashSet<Val> = insts().filter(|i| which(&i.op)).map(|i| i.out).collect();
+    if vals.is_empty() {
+        return true;
+    }
+    let none = |vs: &[Val]| !vs.iter().any(|v| vals.contains(v));
+    let call = |f: &Callee, args: &[Val]| match f {
+        Callee::Native(n) if loops(BUILTINS[*n as usize].name, args.len()) => none(&args[..args.len() - 1]),
+        Callee::Val(f) if vals.contains(f) => none(args) && takes(args.len()),
+        _ => none(args),
+    };
+    let inst = |op: &Op| match op {
+        Op::Call(f, args) => call(f, args),
+        Op::Closure(f, vs) => vs.iter().zip(0..).all(|(v, n)| {
+            let group = &m.bodies[f.0 as usize].group;
+            let inside = |g: &FnId| all_called(m, &m.bodies[g.0 as usize], &|op| matches!(op, Op::Captured(k) if *k == n), takes);
+            !vals.contains(v) || group.iter().chain([f]).all(inside)
+        }),
+        op => none(&op.reads()),
+    };
+    let end = |end: &End| match end {
+        End::TailCall { f, args, .. } => call(f, args),
+        end => none(&end.reads()) && end.gotos().iter().all(|g| none(&g.args)),
+    };
+    insts().all(|i| inst(&i.op)) && b.blocks.iter().all(|b| end(&b.end))
+}
+
+/// Does a call of this function of the language with this many arguments
+/// become a loop, when its function is known?
+fn loops(name: &str, args: usize) -> bool {
+    let more = usize::from(matches!(name, "fold" | "scan"));
+    LOOPS.contains(&name) && args == 2 + more || name == "sum" && args == 2
 }
 
 /// A constructor of a type with a condition, the function that checks it, and
@@ -126,6 +175,20 @@ type Ctors<'a> = &'a dyn Fn(Sym) -> Option<usize>;
 
 /// Changes the functions and the lines of `m`; the tests are left.
 pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool, ctors: Ctors) -> Loops {
+    let (written, mut mixed) = (m.clone(), HashSet::new());
+    loop {
+        let count = mixed.len();
+        let loops = once(m, own, ctors, &mut mixed);
+        if mixed.len() == count {
+            return loops;
+        }
+        *m = written.clone();
+    }
+}
+
+/// `mixed`: the functions made at several places with different ones around
+/// them, which are values for them, not known functions. Again from the start when there are more.
+fn once(m: &mut Module, own: &dyn Fn(Sym) -> bool, ctors: Ctors, mixed: &mut HashSet<FnId>) -> Loops {
     let named = named(m, own);
     let mut loops = Loops::default();
     let mut shapes = Shapes::new();
@@ -145,7 +208,7 @@ pub fn module(m: &mut Module, own: &dyn Fn(Sym) -> bool, ctors: Ctors) -> Loops 
             _ => Some(&[]),
         };
         let Some(own) = own.map(<[Taken]>::to_vec) else { continue };
-        if body(m, &mut b, at, &own, &named, ctors, &rules, &mut shapes, &mut loops).is_none() {
+        if body(m, &mut b, at, &own, &named, ctors, &rules, &mut shapes, mixed, &mut loops).is_none() {
             continue;
         }
         loops.done.insert(at);
@@ -169,6 +232,7 @@ fn body(
     ctors: Ctors,
     rules: &HashMap<Sym, FnId>,
     shapes: &mut Shapes,
+    mixed: &mut HashSet<FnId>,
     loops: &mut Loops,
 ) -> Option<()> {
     let regions = regions(b)?;
@@ -229,27 +293,33 @@ fn body(
                 Op::Closure(f, vs) => {
                     let mut shape = Vec::new();
                     let mut values = Vec::new();
-                    for v in vs {
+                    let group = &m.bodies[f.0 as usize].group;
+                    // (Read as a value there, it is one: always the same.)
+                    let called = |n: usize, takes: &dyn Fn(usize) -> bool| {
+                        let which = |op: &Op| matches!(op, Op::Captured(k) if *k as usize == n);
+                        !mixed.contains(f) && group.iter().chain([f]).all(|g| all_called(m, &m.bodies[g.0 as usize], &which, takes))
+                    };
+                    for (n, v) in vs.iter().enumerate() {
                         let v = same.get(v).copied().unwrap_or(*v);
                         match known.get(&v) {
-                            Some(Known::Fn(g, vs)) => {
+                            Some(Known::Fn(g, vs)) if called(n, &|n| accepts(m, *g, n)) => {
                                 shape.push(Taken::Fn(*g, vs.len()));
                                 values.extend(vs);
                             }
-                            Some(Known::Native(n)) => shape.push(Taken::Native(*n)),
-                            // (A constructor taken as a value: refused later.)
-                            Some(Known::Ctor(..)) | None => {
+                            Some(Known::Native(b))
+                                if called(n, &|n| (BUILTINS[*b as usize].min..=BUILTINS[*b as usize].max).contains(&n)) =>
+                            {
+                                shape.push(Taken::Native(*b))
+                            }
+                            _ => {
                                 shape.push(Taken::Value);
                                 values.push(v);
                             }
                         }
                     }
-                    let group = &m.bodies[f.0 as usize].group;
-                    for g in group.iter().chain([f]) {
-                        // (Made at two places, with other functions: refused.)
-                        if shapes.get(g).is_some_and(|old| *old != shape) {
-                            return None;
-                        }
+                    if group.iter().chain([f]).any(|g| shapes.get(g).is_some_and(|old| *old != shape)) {
+                        mixed.extend(group.iter().chain([f]));
+                        return None;
                     }
                     group.iter().chain([f]).for_each(|g| drop(shapes.insert(*g, shape.clone())));
                     known.insert(i.out, Known::Fn(*f, values));
@@ -336,6 +406,13 @@ fn body(
         block += 1;
     }
 
+    // The functions that are values: made with all they take.
+    for i in b.blocks.iter_mut().flat_map(|b| &mut b.insts) {
+        if let (Op::Closure(..) | Op::Sibling(_), Some(Known::Fn(f, vs))) = (&i.op, known.get(&i.out)) {
+            i.op = Op::Closure(*f, vs.clone());
+        }
+    }
+
     // Function values that nothing reads anymore.
     loop {
         let read: BTreeSet<Val> = b.blocks.iter().flat_map(|b| b.insts.iter().flat_map(|i| i.op.reads()).chain(b.end.reads())).collect();
@@ -348,14 +425,6 @@ fn body(
             });
         }
         if !gone {
-            // (One of these names read as a value: for `facts` to refuse.)
-            for i in b.blocks.iter_mut().flat_map(|b| &mut b.insts).filter(|i| read.contains(&i.out)) {
-                if let Op::Global(g, _) = &i.op {
-                    if let Some(f) = named.get(g) {
-                        i.op = Op::Closure(*f, vec![]);
-                    }
-                }
-            }
             return Some(());
         }
     }
@@ -432,7 +501,7 @@ impl Maker<'_> {
         let name = BUILTINS[*n as usize].name;
         // (`a and map(xs f)`: an error, which the others do not tell.)
         let made = args.last().is_some_and(|v| known.contains_key(v)) && (!test || matches!(name, "any" | "all"));
-        if made && (LOOPS.contains(&name) || name == "sum") {
+        if made && loops(name, args.len()) {
             let (op, span) = (Op::Call(*f, args.clone()), *span);
             let out = self.op(Block(block as u32), op, span);
             self.end(Block(block as u32), End::Return(out));
@@ -480,7 +549,7 @@ impl Maker<'_> {
         let (native, args, out, span) = (*native, args.clone(), inst.out, inst.span.0);
         let name = BUILTINS[native as usize].name;
         let more = u32::from(matches!(name, "fold" | "scan"));
-        let right = LOOPS.contains(&name) && args.len() == 2 + more as usize || name == "sum" && args.len() == 2;
+        let right = loops(name, args.len());
         let Some(f) = args.last().and_then(|f| known.get(f)).filter(|_| right).cloned() else { return false };
         let (min, max) = match &f {
             Known::Fn(g, _) => takes(*g),

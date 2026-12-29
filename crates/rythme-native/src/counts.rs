@@ -48,10 +48,10 @@ fn fixed(b: &Body) -> Vec<bool> {
 /// The values that `op` takes over; it only reads the others.
 fn taken(op: &Op) -> Vec<Val> {
     match op {
-        Op::Call(f, args) if takes(f) => args.clone(),
+        Op::Call(f, args) if takes(f) => with_function(f, args),
         Op::SetGlobal(_, v) | Op::Items(v, _) | Op::Sized(v) => vec![*v],
         // (Those that no definition accepts are kept until the message.)
-        Op::List(vs) => vs.clone(),
+        Op::List(vs) | Op::Closure(_, vs) => vs.clone(),
         // A list that nothing else holds changes where it is.
         Op::Append(l, x, Spread::One) => vec![*l, *x],
         Op::Append(l, _, Spread::All) | Op::Merge(l, _) => vec![*l],
@@ -62,10 +62,15 @@ fn taken(op: &Op) -> Vec<Val> {
     }
 }
 
+/// The function of a call when it is a value, and its arguments.
+fn with_function(f: &Callee, args: &[Val]) -> Vec<Val> {
+    let f = if let Callee::Val(f) = f { Some(*f) } else { None };
+    args.iter().copied().chain(f).collect()
+}
+
 /// Does this function take over its arguments? (Not when it only looks at them.)
 pub fn takes(f: &Callee) -> bool {
     match f {
-        // (A value that is called: a constructor, or an error.)
         Callee::Fn(_) | Callee::Val(_) => true,
         Callee::Native(n) => matches!(BUILTINS[*n as usize].name, "push" | "set_at" | "put" | "remove"),
         Callee::Sibling(_) => false,
@@ -178,8 +183,7 @@ fn block(plan: &Plan, b: usize, before: &[Set]) -> BlockCounts {
     let none = Set::new();
     out.end = match &data.end {
         End::Return(v) => plan.step(&[*v], &[], &none),
-        // (`f` may be a value too.)
-        End::TailCall { f, args, .. } if takes(f) => plan.step(args, &data.end.reads(), &none),
+        End::TailCall { f, args, .. } if takes(f) => plan.step(&with_function(f, args), &[], &none),
         End::TailCall { args, .. } => plan.step(&[], args, &none),
         _ => Change::default(),
     };
@@ -256,7 +260,7 @@ pub fn check(body: &Body, kinds: &[Kind], counts: &[BlockCounts]) -> Result<(), 
         change(&mut held, &plan.end.dup, 1)?;
         match &data.end {
             End::Return(v) => change(&mut held, &[*v], -1)?,
-            End::TailCall { f, args, .. } if takes(f) => change(&mut held, args, -1)?,
+            End::TailCall { f, args, .. } if takes(f) => change(&mut held, &with_function(f, args), -1)?,
             _ => {}
         }
         change(&mut held, &plan.end.drop, -1)?;

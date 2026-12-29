@@ -69,6 +69,7 @@ fn type_name(x: Raw) -> String {
         abi::RECORD => "Record",
         abi::DICT => "Dict",
         abi::SET => "Set",
+        abi::FUNCTION => "Function",
         _ => &crate::state().info.ctors[list::of(x) as usize].type_name,
     }
     .into()

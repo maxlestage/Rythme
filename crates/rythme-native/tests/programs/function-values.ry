@@ -1,0 +1,25 @@
+# Functions kept and given as values
+fn twice(f x) = f(f(x))
+fn add(n) = fn(x) = x + n
+fn compose(f g) = fn(x) = g(f(x))
+print(twice(add(3) 10))
+print(twice(fn(s) = s + "!" "hé"))
+fs = [add(1) add(2) fn(x) = x * 10 fn(x) = 2 * x]
+
+for f in fs do
+  print(f(5))
+end
+
+print(map([1 2 3] compose(add(1) add(2))))
+ops = {plus: fn(a b) = a + b minus: fn(a b) = a - b}
+print(ops.plus(3 4) ops.minus(3 4))
+print(sort_by(["ccc" "a" "bb"] len))
+print(sort_by([3 1 2] fn(x) = 0 - x))
+print(max_by([{n: 1} {n: 5} {n: 3}] fn(r) = r.n))
+print(fs[0] == fs[0] fs[0] == fs[1] len == len)
+print(type_of(fs[0]) [fs[3]] == fs)
+print(flat_map([1 2] fn(x) = [x x * 2]))
+counter = add(100)
+print(sum(map(1..100 counter)))
+apply = fn(f args) = f(args)
+print(apply(fn(xs) = len(xs) [1 2 3]))

@@ -1,0 +1,2 @@
+fn key(x) = if x == 3 then 1 + "a"[5] else x
+print(sort_by([1 2 3] key))

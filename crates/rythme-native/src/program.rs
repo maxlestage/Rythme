@@ -3,15 +3,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use rythme::ast::{FnDef, Item, Stmt};
-use rythme::compile::FnCode;
+use rythme::ast::{Item, Stmt};
 use rythme::driver::Driver;
 use rythme::interp::Interp;
 use rythme::value::Value;
 use rythme_ir::mir::Module;
 use rythme_ir::syntax::{source, Span, Sym};
 
-use crate::abi::{Ctor, Place};
+use crate::abi::Ctor;
 use crate::functions::{self, Loops};
 use crate::{load, NotYet};
 
@@ -25,9 +24,6 @@ pub struct Program {
     /// The names that have a value before the first line: `pi`, functions of
     /// the language, constructors.
     pub before: Vec<(Sym, Option<f64>)>,
-    /// For each function, by the place of its definition, how many values one
-    /// call holds in the machine of `rythme`, which limits them too (see `facts`).
-    pub held: HashMap<Place, usize>,
     /// For each module, what `functions` made of the calls of `map`...
     pub loops: Vec<Loops>,
     /// The constructors, those of the language first, and their numbers.
@@ -110,10 +106,6 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
         names.into_iter().map(|(s, at)| (f.names.get(&s).copied().unwrap_or(s), at)).collect()
     });
     let before = fresh.globals.iter().map(|(s, v)| (*s, if let Value::Float(x) = v { Some(*x) } else { None }));
-    let mut held = HashMap::new();
-    for f in driver.interp.globals.values().filter_map(|v| if let Value::Func(f) = v { Some(f) } else { None }) {
-        hold(&f.def, &f.code, &mut held);
-    }
     let mut modules: Vec<Module> = modules.collect();
     // How many files use each name of the program.
     let mut used: HashMap<Sym, usize> = HashMap::new();
@@ -123,7 +115,6 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
     let fields = |name: Sym| ctor.get(&name).map(|n| ctors[*n].fields.len()).filter(|n| *n > 0);
     let loops = modules.iter_mut().map(|m| functions::module(m, &|name| used.get(&name) == Some(&1), &fields)).collect();
     Ok(Program {
-        held,
         loops,
         ctors,
         ctor,
@@ -132,11 +123,4 @@ pub fn load(driver: &mut Driver, path: &Path) -> Result<Program, Failed> {
         before: before.collect(),
         sources: (0..).map_while(source::get).map(|f| (f.name.clone(), f.text.to_string())).collect(),
     })
-}
-
-/// How many values a call of `f`, and of the functions written in it, holds.
-fn hold(def: &FnDef, code: &FnCode, out: &mut HashMap<Place, usize>) {
-    out.insert((def.span.file, def.span.start, def.span.end), code.chunk.regs);
-    code.chunk.lambdas.iter().for_each(|(def, code)| hold(def, code, out));
-    code.chunk.groups.iter().flat_map(|g| g.group.iter()).for_each(|f| hold(&f.def, &f.code, out));
 }

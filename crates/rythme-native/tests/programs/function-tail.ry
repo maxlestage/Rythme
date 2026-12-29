@@ -1,0 +1,13 @@
+# A function value called last replaces the call
+type Shape = Circle(r) | Square(side)
+fn build(make xs) = map(xs make)
+print(build(Circle [1 2]))
+fn loop(f n acc) = if n == 0 then acc else loop(f n - 1 f(acc))
+print(loop(fn(x) = x + 1 100000 0))
+fn go(f n) = if n == 0 then f(0) else f(n)
+fn even(n) = if n == 0 then true else odd(n - 1)
+fn odd(n) = if n == 0 then false else even(n - 1)
+pick = [even odd]
+print(pick[0](100001) pick[1](7))
+fn deep(f n) = if n == 0 then 0 else 1 + sum(map([n - 1] fn(k) = f(f k)))
+print(deep(deep 50))

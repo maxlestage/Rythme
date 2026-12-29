@@ -35,6 +35,12 @@ pub const RECORD: i64 = 7;
 pub const VARIANT: i64 = 8;
 pub const DICT: i64 = 9;
 pub const SET: i64 = 10;
+/// A function: a row too, with the values it takes from around it, whose
+/// fourth word is its number among `Info::callables`, from 1. (`LANGUAGE`:
+/// one that `rythme` calls, a function of the language or a constructor; its
+/// row holds it, as an `OBJECT`.)
+pub const FUNCTION: i64 = 11;
+pub const LANGUAGE: i64 = 0;
 
 /// In a row: how many lists share it, how many values are written, how many
 /// fit, and where they start.
@@ -114,6 +120,11 @@ pub struct Info {
     /// The names of fields that it reads.
     pub names: Vec<String>,
     pub functions: Vec<Function>,
+    /// The functions of the program that are used as values.
+    pub callables: Vec<Callable>,
+    /// How many places each one has in the table of `Image::entries`: one for
+    /// each number of arguments, from 0.
+    pub width: u32,
     pub sites: Vec<Site>,
     /// The pieces of machine code, in the order of the table of addresses.
     pub codes: Vec<Code>,
@@ -132,6 +143,30 @@ pub enum Constant {
     Big(String),
     /// A value of a `type` without fields: the number of its constructor.
     Variant(u32),
+    /// A function of the program that takes nothing from around it.
+    Function(u32),
+    Native(String),
+    /// A constructor that is not called there.
+    Ctor(u32),
+}
+
+/// A function used as a value: its name, where it is, its parameters and its
+/// result as the errors show them (`x: Int`), where the default values are.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Callable {
+    pub name: String,
+    pub at: Place,
+    pub params: Vec<String>,
+    pub defaults: Vec<Place>,
+    pub ret: String,
+}
+
+impl Callable {
+    /// The fewest and the most arguments it takes.
+    pub fn arities(&self) -> (u32, u32) {
+        let max = self.params.len() as u32;
+        (max - self.defaults.len() as u32, max)
+    }
 }
 
 /// A constructor. `stored`: the names that tell it and its type apart from
@@ -311,8 +346,9 @@ macro_rules! fields {
         }
     };
 }
-fields!(Info sources constants questions globals known given natives changes ctors shapes names functions sites codes frame once);
+fields!(Info sources constants questions globals known given natives changes ctors shapes names functions callables width sites codes frame once);
 fields!(Function name clauses);
+fields!(Callable name at params defaults ret);
 fields!(Change op at steps);
 fields!(Ctor name stored type_name type_stored index fields rule);
 fields!(Site at extra function file hidden);
@@ -338,7 +374,7 @@ macro_rules! cases {
         }
     };
 }
-cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s) 3 Variant(n));
+cases!(Constant 0 Text(s) 1 Symbol(s) 2 Big(s) 3 Variant(n) 4 Function(n) 5 Native(s) 6 Ctor(n));
 cases!(Step 0 Index(at, whole) 1 Field(name, at));
 cases!(Question 0 Int(n) 1 Float(x) 2 Constant(i) 3 Between(a, b) 4 Starts(s));
 cases!(Number 0 Int(n) 1 Float(x));

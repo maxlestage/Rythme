@@ -44,9 +44,9 @@ pub fn is_list(r: Raw) -> bool {
     r.kind & 0xFF == abi::LIST
 }
 
-/// A list, a record or a variant.
+/// A list, a record, a variant or a function.
 pub fn is_row(r: Raw) -> bool {
-    matches!(r.kind & 0xFF, abi::LIST | abi::RECORD | abi::VARIANT)
+    matches!(r.kind & 0xFF, abi::LIST | abi::RECORD | abi::VARIANT | abi::FUNCTION)
 }
 
 /// Made of other values, maybe: what the machine code never copies.
@@ -163,7 +163,19 @@ pub fn variant(ctor: i64, items: impl ExactSizeIterator<Item = Raw>) -> Raw {
     whole(abi::VARIANT, ctor as usize, items.len(), items)
 }
 
-/// The fourth word of the row of a record or of a variant.
+/// A function, with the values it takes from around it.
+pub fn function(number: i64, items: impl ExactSizeIterator<Item = Raw>) -> Raw {
+    whole(abi::FUNCTION, number as usize, items.len(), items)
+}
+
+/// The function whose row is at this address.
+pub fn function_at(bits: i64) -> Raw {
+    // SAFETY: the address of a row still counted (see `calls.rs`).
+    let n = unsafe { (*(bits as *const Head)).used };
+    Raw { kind: abi::FUNCTION | (n as i64) << 32, bits }
+}
+
+/// The fourth word of the row of a record, of a variant or of a function.
 pub fn of(r: Raw) -> i64 {
     debug_assert!(is_row(r) && !is_list(r));
     // SAFETY: a row still counted.

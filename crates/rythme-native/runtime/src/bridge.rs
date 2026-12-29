@@ -10,10 +10,14 @@ use rythme::dict::Map;
 use rythme::value::{List, Record, Value, Variant};
 
 use crate::map::{Own, Tree, UNIT};
-use crate::{abi, list, map, raw, state, value, Raw};
+use crate::{abi, calls, list, map, raw, state, value, Raw};
 
 #[derive(Default)]
-pub struct Bridge {
+pub struct Bridge<'a> {
+    /// The one of the call in progress around this one: what it knows still lives.
+    under: Option<&'a Bridge<'a>>,
+    /// Is there a function among the values made for `rythme`?
+    pub functions: bool,
     /// From the two words of a value.
     there: HashMap<(i64, i64), Value, Quick>,
     /// From the place of a value of `rythme` in memory, and its length.
@@ -46,6 +50,14 @@ impl Hasher for Mix {
     fn finish(&self) -> u64 {
         self.0 ^ self.0 >> 32
     }
+}
+
+/// The values that are made at once: a function, a list of Floats.
+fn whole(r: Raw) -> Option<Value> {
+    if r.kind & 0xFF == abi::FUNCTION {
+        return Some(calls::value(r));
+    }
+    Some(Value::List(List::floats(floats(r)?)))
 }
 
 /// The numbers of a list of Floats only: `rythme` keeps them without the
@@ -89,7 +101,12 @@ struct Back<'a> {
     made: Vec<Raw>,
 }
 
-impl Bridge {
+impl Bridge<'_> {
+    /// For a call made now.
+    pub fn now() -> Bridge<'static> {
+        Bridge { under: calls::under(), ..Bridge::default() }
+    }
+
     fn keep(&mut self, r: Raw, v: &Value) {
         if let Some(at) = place(v) {
             self.back.insert(at, r);
@@ -107,13 +124,14 @@ impl Bridge {
         let mut next = Some(r);
         loop {
             if let Some(r) = next.take() {
-                if let Some(v) = self.there.get(&(r.kind, r.bits)) {
+                let under = || self.under.and_then(|b| b.there.get(&(r.kind, r.bits)));
+                if let Some(v) = self.there.get(&(r.kind, r.bits)).or_else(under) {
                     match open.last_mut() {
                         Some(up) => up.made.push(v.clone()),
                         None => return v.clone(),
                     }
-                } else if let Some(xs) = floats(r) {
-                    let v = Value::List(List::floats(xs));
+                } else if let Some(v) = whole(r) {
+                    self.functions |= matches!(v, Value::Func(_));
                     self.keep(r, &v);
                     match open.last_mut() {
                         Some(up) => up.made.push(v),
@@ -153,7 +171,8 @@ impl Bridge {
         let mut next = Some(&v);
         let whole = 'all: loop {
             if let Some(v) = next.take() {
-                let known = place(v).and_then(|at| self.back.get(&at)).map(|r| list::dup(*r));
+                let under = |at: (usize, usize)| self.under.and_then(|b| b.back.get(&at));
+                let known = place(v).and_then(|at| self.back.get(&at).or_else(|| under(at))).map(|r| list::dup(*r));
                 let known = known.or_else(|| simple(v)).or_else(|| {
                     let Value::List(l) = v else { return None };
                     let r = list::make(l.as_floats()?.iter().map(|x| Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 }));

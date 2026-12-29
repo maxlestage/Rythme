@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 #[path = "../../../rythme-ir/tests/common/deep.rs"]
 pub mod deep;
+pub mod functions;
 pub mod lists;
 pub mod records;
 
@@ -75,8 +76,9 @@ pub enum Seen {
     Wrong,
     /// `rythme` takes too long: not compared.
     Long,
-    /// Both stop with too many nested calls, but `rythme` earlier: its own
-    /// stack was full. What the calls wrote until then is the same.
+    /// Both stop with too many nested calls, but not at the same one: what the
+    /// language calls takes another place on the two stacks. What the calls
+    /// wrote until then is the same.
     Deep,
     Differs(String),
 }
@@ -109,6 +111,32 @@ fn depth(said: &str) -> String {
         false => l.to_string(),
     };
     said.split('\n').map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// The errors without the warning about an unknown function (W005) that is the
+/// error of the program (E003): `rythme` then only shows the error, unless the
+/// program wrote something before.
+fn said_once(said: &str) -> String {
+    let place = |s: &str| s.lines().nth(1).map(str::to_string);
+    let parts = || said.split_inclusive("\n\n");
+    let error = parts().find(|e| e.starts_with("error[E003]")).and_then(place);
+    let again = |w: &&str| w.starts_with("warning[W005]") && error.is_some() && place(w) == error;
+    parts().filter(|w| !again(w)).collect()
+}
+
+/// Are these two errors E014 (without their numbers, see `depth`) at two
+/// different places?
+fn through(a: &str, b: &str) -> bool {
+    let place = |s: &str| s.lines().skip_while(|l| !l.contains("[E]: ")).nth(1).map(str::to_string);
+    place(a) != place(b)
+}
+
+/// "Did you mean" a name of the function that runs, for a function that does
+/// not exist: the machine code only knows the names of the program.
+fn without_guess(said: &str) -> String {
+    let guess = ["  = help: did you mean `", "  = help: vouliez-vous dire `"];
+    let line = |l: &&str| !(said.contains("error[E003]") && guess.iter().any(|g| l.trim_start().starts_with(g.trim_start())));
+    said.split('\n').filter(line).collect::<Vec<_>>().join("\n")
 }
 
 /// Takes out what `RYTHME_NATIVE_COUNT` adds after everything: how many
@@ -175,12 +203,17 @@ pub fn compare(dir: &Path, file: &str, lang: &str, limit: u64) -> Seen {
     }
     // `rythme` shows the warnings when it runs, `rythme-native` when it builds.
     let (expected, err) = (depth(&text(&vm.stderr)), depth(&(said + &text(&native.stderr))));
-    if vm.status.code() != native.status.code() || vm.stdout != native.stdout || expected != err {
+    let once = said_once(&err);
+    let err = if once == expected { once } else { err };
+    if vm.status.code() != native.status.code()
+        || vm.stdout != native.stdout
+        || expected != err && without_guess(&expected) != without_guess(&err)
+    {
         let deep = "error[E014]: ";
         if text(&vm.stderr).contains(deep)
             && text(&native.stderr).contains(deep)
-            && vm.stdout != native.stdout
-            && native.stdout.starts_with(&vm.stdout)
+            && (vm.stdout != native.stdout || through(&expected, &err))
+            && (native.stdout.starts_with(&vm.stdout) || vm.stdout.starts_with(&native.stdout))
         {
             return Seen::Deep;
         }

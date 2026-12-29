@@ -1,0 +1,30 @@
+# Functions that the language calls
+type Tree = Leaf | Node(left value right)
+fn insert(Leaf x less) = Node(Leaf x Leaf)
+fn insert(Node(l v r) x less) = if less(x v) then Node(insert(l x less) v r) else Node(l v insert(r x less))
+fn walk(Leaf f) = []
+fn walk(Node(l v r) f) = walk(l f) + [f(v)] + walk(r f)
+orders = {up: fn(a b) = a < b down: fn(a b) = a > b}
+
+for name in ["up" "down"] do
+  t = fold([5 2 8 1 9] Leaf fn(t x) = insert(t x orders[name]))
+  print(walk(t fn(v) = v * 2) walk(t text))
+end
+
+print(group_by([1 2 3 4 5] fn(x) = x % 2))
+print(take_while([1 2 3 4 1] fn(x) = x < 3) drop_while([1 2 3 4 1] fn(x) = x < 3))
+print(partition([1 2 3 4] fn(x) = x > 2))
+print(map_values({a: 1 b: 2} fn(x) = x + 1))
+print(update({a: 1} "a" 0 fn(x) = x + 1))
+print(find([1 2 3] fn(x) = x > 1) find([1] fn(x) = x > 1))
+print(and_then(Some(3) fn(x) = Some(x + 1)))
+print(iterate(1 5 fn(x) = x * 2))
+print(derivative(fn(x) = x * x 3.0))
+print(len(zip_with([1 2] [3 4] fn(a b) = [a b fn() = a])))
+memo = fn(f) = fn(x) = f(x)
+print(map([1 2] memo(memo(fn(x) = [x x]))))
+print({f: len} [Some fn(x) = x])
+inc = fn(n) = n + 1
+steps = [inc inc fn(n) = n * 2]
+print(fold(steps 1 fn(x f) = f(x)) steps |> map(fn(f) = f(1)))
+print(sort_by_desc([{n: 1 m: "a"} {n: 2 m: "b"}] fn(r) = r.n) |> map(fn(r) = r.m))

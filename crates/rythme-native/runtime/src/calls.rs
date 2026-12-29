@@ -1,0 +1,227 @@
+//! The functions used as values: from the machine code to `rythme` and back,
+//! and the calls that `rythme` makes of a function of the program (the key of
+//! `sort_by`, what `find` asks...).
+//!
+//! For `rythme`, a function of the program is a small function of its own,
+//! `fn name(a b) = #machine(row a b)`, where `#machine` runs the machine code.
+//! The number `row` is the address of the function, which must live as long:
+//! those that a call receives live until it ends, and those that a function of
+//! the program gives back to it are kept until then (`Call::kept`).
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::rc::Rc;
+
+use rythme::ast::{Clause, Expr, ExprKind, FnDef, PatKind, Pattern, TypeExpr, TypeKind};
+use rythme::builtins::Builtin;
+use rythme::compile::FnCode;
+use rythme::diagnostic::Fallible;
+use rythme::interp::Interp;
+use rythme::source::Span;
+use rythme::symbol::Sym;
+use rythme::value::{Closure, Value};
+
+use crate::bridge::Bridge;
+use crate::{abi, image, list, object, state, with_interp, Here, Raw, CALLS, MARGIN};
+
+/// A call of `rythme` in progress.
+struct Call {
+    here: Here,
+    /// What it received.
+    bridge: *const Bridge<'static>,
+    /// The values given back to it that hold functions.
+    kept: Vec<Raw>,
+}
+
+/// How `rythme` sees a function of the program.
+type Form = (Rc<FnDef>, Rc<FnCode>);
+
+thread_local! {
+    static CALLS_NOW: RefCell<Vec<Call>> = const { RefCell::new(Vec::new()) };
+    static MACHINE: Cell<*mut Interp> = const { Cell::new(std::ptr::null_mut()) };
+    /// The lowest address of the stack for the calls of the program.
+    static LOWEST: Cell<usize> = const { Cell::new(0) };
+    /// Where it starts.
+    static HIGHEST: Cell<usize> = const { Cell::new(0) };
+    static FORMS: OnceCell<Vec<OnceCell<Form>>> = const { OnceCell::new() };
+}
+
+/// Some address of the stack, near the top.
+#[inline(never)]
+fn near() -> usize {
+    let here = 0u8;
+    std::ptr::from_ref(std::hint::black_box(&here)) as usize
+}
+
+/// This thread has this much stack, where `kept` is not for the nested calls.
+pub fn limit(stack: usize, kept: usize) {
+    // (Without calls that may nest, they all have their place.)
+    let nested = state().info.frame > 0;
+    LOWEST.set(if nested { (near() + kept).saturating_sub(stack) } else { 0 });
+    HIGHEST.set(near());
+    // (With half of what is kept for the runtime: a program without calls that
+    // may nest has nothing else.)
+    rythme::interp::set_stack_budget(stack - kept + MARGIN / 2);
+}
+
+/// Where the stack starts, for the machine of `rythme`.
+pub fn highest() -> usize {
+    HIGHEST.get()
+}
+
+/// Runs `f`, which may call functions of the program, for the machine code at
+/// `here`. Also gives the values to forget once its answer is translated.
+pub fn during<T>(here: Here, bridge: &Bridge, f: impl FnOnce() -> T) -> (T, Vec<Raw>) {
+    // (The lifetime is only forgotten until the end of this function.)
+    let bridge = std::ptr::from_ref(bridge).cast();
+    CALLS_NOW.with(|c| c.borrow_mut().push(Call { here, bridge, kept: Vec::new() }));
+    let r = f();
+    (r, CALLS_NOW.with(|c| c.borrow_mut().pop()).expect("this call").kept)
+}
+
+/// What the call in progress received.
+pub fn under<'a>() -> Option<&'a Bridge<'a>> {
+    let last = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.bridge));
+    // SAFETY: `during` holds this `Bridge` until its call ends, after every
+    // function that this call makes; nothing changes it before.
+    last.map(|b| unsafe { &*b.cast() })
+}
+
+/// Where the machine code called `rythme`, the last call first.
+pub fn places() -> Vec<Here> {
+    CALLS_NOW.with(|c| c.borrow().iter().rev().map(|c| c.here).collect())
+}
+
+/// Gives the machine of `rythme` that calls a function of the program now.
+pub fn with_machine<T>(f: impl FnOnce(Option<&mut Interp>) -> T) -> T {
+    let now = MACHINE.replace(std::ptr::null_mut());
+    // SAFETY: `machine` lends it until the machine code returns, and does not
+    // use it before; it is taken from `MACHINE` while it is used here.
+    let r = f(unsafe { now.as_mut() });
+    MACHINE.set(now);
+    r
+}
+
+/// `#machine(row a b)`.
+fn machine(it: &mut Interp, args: &[Value], _: Span) -> Fallible<Value> {
+    let (Value::Int(bits), args) = args.split_first().expect("a function") else { unreachable!("the address of a function") };
+    let absent = absent();
+    // (Those that the call does not give.)
+    let args = &args[..args.iter().position(|a| a.equals(&absent)).unwrap_or(args.len())];
+    let f = list::dup(list::function_at(*bits));
+    let info = &state().info;
+    let left = near().saturating_sub(LOWEST.get()) / (info.frame as usize).max(1);
+    if left == 0 {
+        let here = CALLS_NOW.with(|c| c.borrow().last().map(|c| c.here)).expect("a call in progress");
+        crate::rythme_too_deep(here.site.into(), here.fp, here.kept.into());
+    }
+    let before = MACHINE.replace(it);
+    let given: Vec<Raw> = args.iter().map(|v| Bridge::now().raw(v.clone())).collect();
+    let mut out = Raw { kind: abi::UNIT, bits: 0 };
+    let place = list::of(f) as usize * info.width as usize + args.len();
+    type Back = extern "C" fn(*mut Raw, usize, i64, *const Raw, i64);
+    // SAFETY: the compiler writes, for each function and each number of
+    // arguments that it takes, the code that receives this many values.
+    let (code, back) = unsafe {
+        let back = *image().backs.add(args.len());
+        (*image().entries.add(2 * place), std::mem::transmute::<usize, Back>(back))
+    };
+    debug_assert!(code != 0);
+    // (It takes over the function and the arguments.)
+    back(&mut out, code, f.bits, given.as_ptr(), (left as i64).min(CALLS));
+    let mut bridge = Bridge::now();
+    let v = bridge.value(out);
+    if bridge.functions {
+        CALLS_NOW.with(|c| c.borrow_mut().last_mut().expect("a call in progress").kept.push(out));
+    } else {
+        list::forget(out);
+    }
+    MACHINE.set(before);
+    Ok(v)
+}
+
+static NATIVE: Builtin = Builtin { name: "#machine", func: machine, min: 1, max: usize::MAX, ..rythme::builtins::BUILTINS[0] };
+
+fn absent() -> Value {
+    Value::Symbol(Sym::new("#absent"))
+}
+
+/// The function as `rythme` sees it.
+pub fn value(f: Raw) -> Value {
+    let number = list::of(f);
+    if number == abi::LANGUAGE {
+        let x = list::elements(f)[0];
+        return crate::value(x.kind, x.bits);
+    }
+    let info = &state().info;
+    let (def, code) = FORMS.with(|forms| {
+        let forms = forms.get_or_init(|| info.callables.iter().map(|_| OnceCell::new()).collect());
+        let at = number as usize - 1;
+        forms[at].get_or_init(|| form(&info.callables[at])).clone()
+    });
+    Value::Func(Rc::new(Closure { def, code, captured: vec![Value::Int(f.bits), Value::Int(number)], siblings: None }))
+}
+
+/// `fn(row) = fn name(a b) = #machine(row a b)`, called once.
+fn form(c: &abi::Callable) -> Form {
+    let at = crate::span(c.at);
+    let e = |kind| Expr::new(kind, at);
+    let var = |name: &str| e(ExprKind::Var(Sym::new(name)));
+    let bind = |name: &str| Pattern::new(PatKind::Bind(Sym::new(name)), at);
+    let (min, max) = c.arities();
+    let names: Vec<String> = (0..max).map(|i| format!("#p{i}")).collect();
+    let args = std::iter::once("#row").chain(names.iter().map(String::as_str)).map(var).collect();
+    let clause = |params, defaults, body| Clause { params, defaults, guard: None, body, span: at, ret: None };
+    let inner = clause(
+        names.iter().map(|n| bind(n)).collect(),
+        (min..max).map(|_| var("#absent")).collect(),
+        e(ExprKind::Call(Box::new(var("#machine")), args)),
+    );
+    let function = |name: Option<Sym>, c: Clause| {
+        let def = FnDef { name, arity: c.params.len(), clauses: vec![Rc::new(c)], doc: None, span: at, is_async: false };
+        e(ExprKind::Lambda(Rc::new(def)))
+    };
+    let inner = function((!c.name.is_empty()).then(|| Sym::new(&c.name)), inner);
+    let outer = function(None, clause(vec![bind("#row")], Vec::new(), inner));
+    let f = with_interp(|it| {
+        it.globals.insert(Sym::new("#machine"), Value::Builtin(&NATIVE));
+        it.globals.insert(Sym::new("#absent"), absent());
+        let outer = it.eval_top(&outer)?;
+        it.call(outer, vec![Value::Int(0)], at)
+    });
+    match f {
+        Ok(Value::Func(f)) => (Rc::new(shown(c, at)), f.code.clone()),
+        _ => unreachable!("a function"),
+    }
+}
+
+/// Its definition, for the errors: only its name and its parameters.
+fn shown(c: &abi::Callable, at: Span) -> FnDef {
+    let named = |t: &String| Rc::new(TypeExpr { kind: TypeKind::Var(Sym::new(t)), span: at });
+    let clause = Clause {
+        params: c.params.iter().map(|p| Pattern::new(PatKind::Bind(Sym::new(p)), at)).collect(),
+        defaults: c.defaults.iter().map(|d| Expr::new(ExprKind::Unit, crate::span(*d))).collect(),
+        guard: None,
+        body: Expr::new(ExprKind::Unit, at),
+        span: at,
+        ret: (!c.ret.is_empty()).then(|| named(&c.ret)),
+    };
+    let name = (!c.name.is_empty()).then(|| Sym::new(&c.name));
+    FnDef { name, arity: c.params.len(), clauses: vec![Rc::new(clause)], doc: None, span: at, is_async: false }
+}
+
+/// The function for the machine code, which owns it.
+pub fn raw(v: Value) -> Raw {
+    if let Value::Func(f) = &v {
+        if let Some(bits) = ours(f) {
+            return list::dup(list::function_at(bits));
+        }
+    }
+    list::function(abi::LANGUAGE, std::iter::once(object(v)))
+}
+
+/// The address of the function, when it is one that `value` made.
+fn ours(f: &Closure) -> Option<i64> {
+    let [Value::Int(bits), Value::Int(number)] = f.captured[..] else { return None };
+    let known = |forms: &Vec<OnceCell<Form>>| forms.get(number as usize - 1)?.get().map(|(def, _)| Rc::ptr_eq(def, &f.def));
+    FORMS.with(|forms| forms.get().and_then(known)).filter(|yes| *yes).map(|_| bits)
+}

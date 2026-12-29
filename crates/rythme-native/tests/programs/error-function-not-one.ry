@@ -1,0 +1,4 @@
+xs = [1 fn(x) = x]
+fn call(f) = f(3) + 1
+print(call(xs[1]))
+print(call(xs[0]))

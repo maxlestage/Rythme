@@ -15,6 +15,7 @@
 mod abi;
 mod alloc;
 mod bridge;
+mod calls;
 mod list;
 mod map;
 mod numbers;
@@ -63,6 +64,13 @@ struct Image {
     globals: *const Raw,
     /// The addresses of the pieces of code of `Info::codes`.
     codes: *const usize,
+    /// For each function used as a value (`Info::callables`, from 1) and each
+    /// number of arguments, the code to call and the one to go to in tail
+    /// position, or 0.
+    entries: *const usize,
+    /// For each number of arguments, the code that calls one of `entries`
+    /// for the runtime.
+    backs: *const usize,
 }
 
 extern "C" {
@@ -160,14 +168,16 @@ pub unsafe extern "C" fn main(n: i32, words: *const *const std::ffi::c_char) -> 
     let mut bytes = unsafe { std::slice::from_raw_parts(image().info, image().len) };
     let info = Info::take(&mut bytes);
     let (frame, once) = (info.frame as usize, info.once as usize + MARGIN);
-    let whole = CALLS as usize * frame + once;
+    // (The functions that `rythme` calls also need its own calls on the stack.)
+    let through = if info.callables.is_empty() { 0 } else { 2 << 30 };
+    let whole = (CALLS as usize * frame).max(through) + once;
     let thread = |stack: usize| std::thread::Builder::new().name("rythme".into()).stack_size(stack);
     // (Only what is used of this stack takes memory.)
     let (info, small) = (std::sync::Arc::new(info), once + (1 << 30));
     let (first, same) = (info.clone(), args.clone());
-    let run = thread(whole).spawn(move || start(&first, same, CALLS));
+    let run = thread(whole).spawn(move || start(&first, same, CALLS, whole));
     // Less room than asked: fewer calls may nest, and E014 comes earlier.
-    let run = run.or_else(|_| thread(small).spawn(move || start(&info, args, CALLS.min(((small - once) / frame.max(1)) as i64))));
+    let run = run.or_else(|_| thread(small).spawn(move || start(&info, args, CALLS.min(((small - once) / frame.max(1)) as i64), small)));
     let code = match run {
         Ok(run) => run.join().map_or(101, |()| 0),
         Err(e) => {
@@ -179,21 +189,10 @@ pub unsafe extern "C" fn main(n: i32, words: *const *const std::ffi::c_char) -> 
     std::process::exit(code)
 }
 
-fn start(info: &Info, args: Vec<String>, calls: i64) {
+fn start(info: &Info, args: Vec<String>, calls: i64, stack: usize) {
     lang::set(lang::detect());
     for (name, text) in &info.sources {
         source::add(name, text);
-    }
-    let constants = info.constants.iter().map(|c| match c {
-        Constant::Text(s) => object(Value::text(s)),
-        Constant::Symbol(s) => object(Value::Symbol(Sym::new(s))),
-        Constant::Big(s) => object(Value::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number")))),
-        Constant::Variant(n) => list::variant((*n).into(), std::iter::empty()),
-    });
-    for (i, r) in constants.enumerate() {
-        // SAFETY: the table has as many places as `Info::constants`, and
-        // nothing else runs yet.
-        unsafe { image().constants.add(i).write(r) };
     }
     // SAFETY: as many addresses as `Info::codes`.
     let codes = unsafe { std::slice::from_raw_parts(image().codes, info.codes.len()) };
@@ -210,6 +209,21 @@ fn start(info: &Info, args: Vec<String>, calls: i64) {
         info: info.clone(),
     };
     STATE.with(|s| s.set(Box::leak(Box::new(state))).ok().expect("one start"));
+    calls::limit(stack, info.once as usize + MARGIN);
+    let constants = info.constants.iter().map(|c| match c {
+        Constant::Text(s) => object(Value::text(s)),
+        Constant::Symbol(s) => object(Value::Symbol(Sym::new(s))),
+        Constant::Big(s) => object(Value::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number")))),
+        Constant::Variant(n) => list::variant((*n).into(), std::iter::empty()),
+        Constant::Function(n) => list::function((*n).into(), std::iter::empty()),
+        Constant::Native(name) => raw(Value::Builtin(builtins::lookup(name).expect("a function of the language"))),
+        Constant::Ctor(n) => raw(Value::Ctor(self::state().ctor((*n).into()).clone())),
+    });
+    for (i, r) in constants.enumerate() {
+        // SAFETY: the table has as many places as `Info::constants`, and
+        // nothing else runs yet.
+        unsafe { image().constants.add(i).write(r) };
+    }
     (image().entry)(calls);
     if counts() {
         // SAFETY: the tables have these lengths, and the program is over.
@@ -278,7 +292,7 @@ fn question(q: &Question, info: &Info) -> PatKind {
             Constant::Text(s) => PatKind::Text(s.as_str().into()),
             Constant::Symbol(s) => PatKind::Symbol(Sym::new(s)),
             Constant::Big(s) => PatKind::Big(Rc::new(BigInt::parse(s, 10).and_then(Result::ok).expect("a number"))),
-            Constant::Variant(_) => unreachable!("a `Test::Ctor`"),
+            _ => unreachable!("a `Test::Ctor`, or a value that no pattern has"),
         },
     }
 }
@@ -297,6 +311,7 @@ fn raw(v: Value) -> Raw {
         Value::Int(n) => Raw { kind: abi::INT, bits: n },
         Value::Float(x) => Raw { kind: abi::FLOAT, bits: x.to_bits() as i64 },
         Value::List(_) | Value::Record(_) | Value::Variant(_) | Value::Dict(_) | Value::Set(_) => Bridge::default().raw(v),
+        Value::Func(_) | Value::Builtin(_) | Value::Ctor(_) => calls::raw(v),
         v => object(v),
     }
 }
@@ -537,20 +552,23 @@ pub extern "C" fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, fr
 /// A function of the language.
 #[no_mangle]
 pub extern "C" fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
-    let args = given(from, n);
-    let f = state().natives[native as usize];
+    put(out, native_call(state().natives[native as usize], given(from, n), here(site, fp, kept)));
+}
+
+/// (Those of `quick::takes` take over their arguments.)
+fn native_call(f: &Builtin, args: &[Raw], here: Here) -> Raw {
     if let Some(r) = quick::run(f.name, args) {
-        return put(out, r);
+        return r;
     }
-    let here = here(site, fp, kept);
-    let mut lists = Bridge::default();
+    let mut lists = Bridge::now();
     let values: Vec<Value> = args.iter().map(|r| lists.value(*r)).collect();
-    let r = here.or_stop(with_interp(|it| (f.func)(it, &values, here.span())));
-    let r = lists.raw(r);
+    let (r, kept) = calls::during(here, &lists, || with_interp(|it| (f.func)(it, &values, here.span())));
+    let r = lists.raw(here.or_stop(r));
+    kept.into_iter().for_each(list::forget);
     if quick::takes(f.name) {
         args.iter().for_each(|a| list::forget(*a));
     }
-    put(out, r);
+    r
 }
 
 /// What `map`, `filter`..., whose loop is machine code, do without calling
@@ -599,7 +617,8 @@ pub extern "C" fn rythme_wrong(
 
 /// A function that takes from `min` to `max` arguments, never called.
 fn takes(it: &mut Interp, min: usize, max: usize) -> Value {
-    if let Some(b) = builtins::BUILTINS.iter().find(|b| (b.min, b.max) == (min, max)) {
+    // (The compiler counts in 32 bits: any number of arguments is the most.)
+    if let Some(b) = builtins::BUILTINS.iter().find(|b| (b.min, b.max.min(u32::MAX as usize)) == (min, max)) {
         return Value::Builtin(b);
     }
     let nothing = || Expr::new(ExprKind::Unit, Span::default());
@@ -829,13 +848,36 @@ pub extern "C" fn rythme_find(cell: usize, name: i64, kind: i64, bits: i64) -> i
     at
 }
 
-/// `f(a b)` where `f` is a value: never a function here.
+/// A function of the program with what it takes from around it: takes over
+/// the values.
+#[no_mangle]
+pub extern "C" fn rythme_function(out: *mut Raw, number: i64, from: *const Raw, n: i64) {
+    put(out, list::function(number, given(from, n).iter().copied()));
+}
+
+/// `f(a b)` where `f` is a value, but not a function of the program that takes
+/// this many arguments: one of the language, a constructor, or an error.
+/// Takes over `f` and the arguments.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub extern "C" fn rythme_call(site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
+pub extern "C" fn rythme_call(out: *mut Raw, site: i64, fp: usize, kept: i64, kind: i64, bits: i64, from: *const Raw, n: i64) {
     let here = here(site, fp, kept);
-    let r = with_interp(|it| it.call(value(kind, bits), values(from, n).collect(), here.span()));
-    stop(r.err().expect("not a function"), here);
+    let (f, args) = (Raw { kind, bits }, given(from, n));
+    let (r, held) = match value(kind, bits) {
+        Value::Builtin(b) if (b.min..=b.max).contains(&args.len()) => (native_call(b, args, here), !quick::takes(b.name)),
+        Value::Ctor(c) if c.fields.len() == args.len() => (list::variant(state().number(c.id), args.iter().copied()), false),
+        f => {
+            // (Before: making functions needs the machine of `rythme` too.)
+            let args = values(from, n).collect();
+            let r = with_interp(|it| it.call(f, args, here.span()));
+            stop(r.err().expect("not a function that takes these arguments"), here)
+        }
+    };
+    if held {
+        args.iter().for_each(|a| list::forget(*a));
+    }
+    list::forget(f);
+    put(out, r);
 }
 
 // ----- the parts of values ------------------------------------------------
@@ -1198,12 +1240,17 @@ fn with_interp<T>(f: impl FnOnce(&mut Interp) -> T) -> T {
     fn new() -> Interp {
         let mut it = Interp::new();
         it.script_args = state().args.clone();
+        it.stack_base = calls::highest();
         it
     }
     thread_local! {
         static INTERP: std::cell::RefCell<Interp> = std::cell::RefCell::new(new());
     }
-    INTERP.with(|it| f(&mut it.borrow_mut()))
+    // (Under a function that `rythme` calls, this machine is the one that calls it.)
+    calls::with_machine(|now| match now {
+        Some(it) => f(it),
+        None => INTERP.with(|it| f(&mut it.borrow_mut())),
+    })
 }
 
 // ----- errors -------------------------------------------------------------
@@ -1237,6 +1284,7 @@ fn trace(here: Here) -> Trace {
     let at = |site: u32| span(info.sites[site as usize].at);
     let mut t = Trace { calls: Vec::new(), nested: 0, called: Span::default(), file: 0 };
     let Here { mut site, mut fp, mut kept } = here;
+    let mut above = calls::places().into_iter();
     loop {
         let s = &info.sites[site as usize];
         t.file = s.file;
@@ -1246,7 +1294,20 @@ fn trace(here: Here) -> Trace {
         // SAFETY: `fp` is the frame pointer of a function of the program,
         // which another one called: its frame starts with these two words.
         let (up, address) = unsafe { (*(fp as *const usize), *(fp as *const usize).add(1)) };
-        let Some((code, from)) = caller(state, address) else { return t };
+        let Some((code, from)) = caller(state, address) else {
+            // `rythme` called it, for the machine code that called `rythme`.
+            let Some(under) = above.next() else { return t };
+            let called = at(under.site);
+            if t.nested == 0 {
+                t.called = called;
+            }
+            t.nested += 1;
+            if !s.hidden {
+                t.calls.push((info.functions[s.function as usize].name.clone(), if kept == NONE { called } else { at(kept) }));
+            }
+            Here { site, fp, kept } = under;
+            continue;
+        };
         let called = at(if kept == NONE { from } else { kept });
         if t.nested == 0 {
             t.called = called;

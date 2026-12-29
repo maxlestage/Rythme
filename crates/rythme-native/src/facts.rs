@@ -1,6 +1,6 @@
-//! What is certain in a whole program. Nothing calls its functions but itself
-//! (`functions` left no function value, or it is refused), so the values that a parameter
-//! receives are all known: when each one is a Float, it is a Float.
+//! What is certain in a whole program. Nothing calls its functions but itself,
+//! so the values that a parameter receives are all known: when each one is a
+//! Float, it is a Float. (A function used as a value may receive anything.)
 //!
 //! This is also where what is not supported yet is refused, for every line and
 //! every function that a line can reach.
@@ -13,7 +13,7 @@ use rythme_ir::hir::{Const, FnId, Is, Step};
 use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
-use crate::functions::{At, What, Wrong, LOOPS};
+use crate::functions::{At, What, Wrong};
 use crate::{counts, NotYet, Program};
 
 /// How a value travels in the machine code.
@@ -124,9 +124,8 @@ impl Known {
 pub fn sure(k: Kind, test: &Test) -> Option<bool> {
     match (test, k) {
         (Test::Callable, Kind::Ctor) => Some(true),
-        // (No function is a value here.)
-        (Test::Callable, _) => Some(false),
         (_, Kind::Any | Kind::Never | Kind::Range(_) | Kind::Arguments | Kind::Ctor) => None,
+        (Test::Callable, _) => Some(false),
         (Test::List { n: 0, more: true }, Kind::List) => Some(true),
         (Test::List { .. }, Kind::List) => None,
         (Test::List { .. } | Test::Starts(_), _) => Some(false),
@@ -145,6 +144,19 @@ pub struct Facts {
     pub global: HashMap<Sym, Kind>,
     /// The functions that may be several times among the calls in progress.
     pub nested: HashSet<Id>,
+    /// The functions used as values, and how many each one takes from around
+    /// it: its last parameters. (Their numbers start at 1.)
+    pub values: Vec<(Id, usize)>,
+    /// Those that another file reads by their name, which receives its value
+    /// when their file starts.
+    pub shared: Vec<(Sym, Id)>,
+}
+
+impl Facts {
+    /// The number of a function used as a value.
+    pub fn number(&self, id: Id) -> u32 {
+        1 + self.values.iter().position(|v| v.0 == id).expect("a function used as a value") as u32
+    }
 }
 
 /// What these functions of the language surely give; the others: any value.
@@ -209,7 +221,7 @@ const GIVES: [(&str, Kind); 57] = [
 ];
 
 /// Those that need the machine of `rythme` while the program runs: tasks,
-/// functions that call others again later, windows; and those that give functions.
+/// functions that call others again later, windows.
 const REFUSED: [&str; 27] = [
     "help",
     "await",
@@ -248,23 +260,16 @@ pub fn native(name: &str, first: Option<Kind>) -> Option<Kind> {
         "push" => Some(if first == Some(Kind::List) { Kind::List } else { Kind::Any }),
         "reverse" | "take" | "drop" | "slice" | "step_by" if first == Some(Kind::List) => Some(Kind::List),
         // (`log` of a large number... are Floats too.)
-        name if REFUSED.contains(&name) || needs(name) => None,
+        name if REFUSED.contains(&name) => None,
         name => Some(GIVES.iter().find(|n| n.0 == name).map_or(Kind::Any, |n| n.1)),
     }
 }
 
-/// Does this function always call one that it receives?
-fn needs(name: &str) -> bool {
+/// May this function of the language call one that it receives?
+fn calls_others(name: &str) -> bool {
     let sig = BUILTINS.iter().find(|b| b.name == name).map_or("", |b| b.sig);
-    let given = |w: &str| matches!(w, "f" | "key" | "property" | "init" | "update" | "handler");
-    let calls = !matches!(name, "get" | "sum" | "count" | "sort_by" | "sort_by_desc" | "min_by" | "max_by" | "group_by");
-    calls && sig.split(['(', ' ', ')']).skip(1).any(given) || matches!(name, "sort_by" | "sort_by_desc" | "min_by" | "max_by" | "group_by")
+    sig.split(['(', ' ', ')']).skip(1).any(|w| matches!(w, "f" | "key"))
 }
-
-/// The most values that one call may hold for the number of nested calls to be
-/// the only limit: the machine of `rythme` allows 983,040 calls, and 24 bytes
-/// for each value in the same 960 MB (42), less a margin.
-const MOST_HELD: usize = 40;
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
     let mut f = Finder { p, facts: Facts::default(), functions: HashSet::new(), changed: true };
@@ -285,9 +290,7 @@ pub fn find(p: &Program) -> Result<Facts, NotYet> {
             i += 1;
         }
     }
-    f.through()?;
-    f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id)).collect();
-    f.too_wide()?;
+    f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id, &f.facts.values)).collect();
     f.too_large()?;
     Ok(f.facts)
 }
@@ -317,35 +320,6 @@ fn only_followed(body: &Body, range: Val) -> bool {
 }
 
 impl Finder<'_> {
-    /// A function that holds many values and is nested in itself reaches the
-    /// limit of `rythme` (E014) before the number of calls says so.
-    fn too_wide(&self) -> Result<(), NotYet> {
-        for &id in &self.facts.order {
-            let (Id::Fn(..), Some(def)) = (id, &id.body(self.p).def) else { continue };
-            let held = self.p.held.get(&(def.span.file, def.span.start, def.span.end));
-            if held.is_none_or(|n| *n > MOST_HELD) && self.facts.nested.contains(&id) {
-                return no("a function that calls itself and holds many values (more than 40 names and steps at once)", def.span);
-            }
-        }
-        Ok(())
-    }
-
-    /// A function called by `map`... that leads to the same call again: the
-    /// machine of `rythme` then nests its own code, and has another limit.
-    fn through(&self) -> Result<(), NotYet> {
-        for &id in &self.facts.order {
-            let body = id.body(self.p);
-            for i in body.blocks.iter().flat_map(|b| &b.insts) {
-                let Op::Call(Callee::Fn(f), _) = &i.op else { continue };
-                let made = self.p.loops[id.module()].calls.contains(&(id.at(), i.out));
-                if made && leads(self.p, Id::Fn(id.module(), *f), id) {
-                    return no("a function that calls itself through `map`, `filter`, `fold`...", i.span.0);
-                }
-            }
-        }
-        Ok(())
-    }
-
     fn too_large(&self) -> Result<(), NotYet> {
         for id in &self.facts.order {
             let body = id.body(self.p);
@@ -404,7 +378,7 @@ impl Finder<'_> {
                 let k = self.op(id, module, body, &i.op, i.out, i.span)?;
                 self.give(id, i.out, k);
             }
-            self.end(id, module, body, &block.end)?;
+            self.end(id, body, &block.end)?;
             for next in self.facts.codes[&id].next(&block.end) {
                 self.run(id, next);
             }
@@ -442,18 +416,36 @@ impl Finder<'_> {
             Op::Global(g, _) => {
                 let global = &module.globals[g.0 as usize];
                 let name = global.stored;
-                if self.functions.contains(&name) || !matches!(global.is, Is::Value) {
-                    given_to(body, out)?;
-                    let here = !self.functions.contains(&name) || module.defs.iter().any(|d| d.0 == *g);
-                    let what = match here {
-                        true => format!("the function `{}` used as a value", name.shown()),
-                        false => format!("the function `{}` of another file", name.shown()),
-                    };
-                    return no(what, span);
+                match global.is {
+                    Is::Fn(f) => return Ok(self.escape(Id::Fn(id.module(), f), &[])),
+                    Is::Native(_) => return Ok(Kind::Any),
+                    Is::Value if self.functions.contains(&name) => {
+                        let Some(f) = self.home(name).filter(|f| f.module() != id.module()) else {
+                            return no(format!("`{}`, an `async fn` or a function whose name changes,", name.shown()), span);
+                        };
+                        self.escape(f, &[]);
+                        self.global(name, span)?;
+                        if self.facts.shared.iter().all(|s| s.0 != name) {
+                            self.facts.shared.push((name, f));
+                            self.facts.global.insert(name, Kind::Any);
+                            self.changed = true;
+                        }
+                    }
+                    Is::Value => {}
                 }
                 if let Some(n) = self.p.ctor.get(&name) {
+                    let ctor = &self.p.ctors[*n];
                     // (Without fields, it is a value.)
-                    return Ok(if self.p.ctors[*n].fields.is_empty() { Kind::Any } else { Kind::Ctor });
+                    if ctor.fields.is_empty() {
+                        return Ok(Kind::Any);
+                    }
+                    if only_called(body, out, ctor.fields.len()) {
+                        return Ok(Kind::Ctor);
+                    }
+                    if ctor.rule.is_some() {
+                        return no(format!("`{}`, whose type has a condition (`where`), used as a value", name.shown()), span);
+                    }
+                    return Ok(Kind::Any);
                 }
                 self.global(name, span)?
             }
@@ -546,12 +538,13 @@ impl Finder<'_> {
                 vs.iter().try_for_each(|v| self.read(id, *v, span).map(drop))?;
                 Kind::Any
             }
-            Op::Call(f, args) => self.call(id, module, body, f, args, Some(out), span)?,
+            Op::Call(f, args) => self.call(id, f, args, Some(out), span)?,
             Op::Turn => Kind::Unit,
-            Op::Captured(_) | Op::Sibling(_) | Op::Closure(..) => {
-                given_to(body, out)?;
-                return no("a function used as a value in this way", span);
+            Op::Closure(f, taken) => {
+                let kinds = taken.iter().map(|v| self.read(id, *v, span)).collect::<Result<Vec<_>, _>>()?;
+                self.escape(Id::Fn(id.module(), *f), &kinds)
             }
+            Op::Captured(_) | Op::Sibling(_) => return no("a function used as a value in this way", span),
             Op::Record(fields) => {
                 fields.iter().try_for_each(|(_, v)| self.read(id, *v, span).map(drop))?;
                 Kind::Any
@@ -573,18 +566,39 @@ impl Finder<'_> {
         })
     }
 
+    /// This function is a value, that takes these ones from around it: any
+    /// code may call it, with any values.
+    fn escape(&mut self, id: Id, taken: &[Kind]) -> Kind {
+        self.reach(id);
+        if self.facts.values.iter().all(|v| v.0 != id) {
+            self.facts.values.push((id, taken.len()));
+        }
+        let body = id.body(self.p);
+        for start in &body.starts {
+            let params = &body.block(*start).params;
+            let own = params.len() - taken.len();
+            let kinds = std::iter::repeat_n(Kind::Any, own).chain(taken.iter().copied());
+            params.iter().zip(kinds).for_each(|(p, k)| self.give(id, *p, k));
+        }
+        self.gives(id, Kind::Any);
+        Kind::Any
+    }
+
+    /// The function of this name, when it is always the same one.
+    fn home(&self, name: Sym) -> Option<Id> {
+        let all = self.p.modules.iter().enumerate().flat_map(|(n, m)| m.defs.iter().map(move |d| (n, &m.globals[d.0 .0 as usize], d.1)));
+        let mut all = all.filter(|(_, g, _)| g.stored == name);
+        let (m, global, f) = all.next()?;
+        (all.next().is_none() && matches!(global.is, Is::Fn(_))).then_some(Id::Fn(m, f))
+    }
+
     /// The kind of a name of the program, which has a value in memory.
     fn global(&mut self, name: Sym, span: Span) -> Result<Kind, NotYet> {
         if !self.facts.global.contains_key(&name) {
             let k = match self.p.before.iter().find(|b| b.0 == name) {
                 Some((_, Some(_))) => Kind::Float,
                 // (Before it has a value here, its name means that function.)
-                Some(_) if BUILTINS.iter().any(|b| *b.name == *name.name()) => {
-                    return no(
-                        format!("the name `{}`, which is also a function of the language (another name is supported)", name.shown()),
-                        span,
-                    )
-                }
+                Some(_) if BUILTINS.iter().any(|b| *b.name == *name.name()) => Kind::Any,
                 Some(_) => return no(format!("`{}` used as a value", name.shown()), span),
                 None => Kind::Never,
             };
@@ -596,16 +610,7 @@ impl Finder<'_> {
 
     /// `out`: the value of the call; none in tail position.
     #[allow(clippy::too_many_arguments)]
-    fn call(
-        &mut self,
-        id: Id,
-        module: &Module,
-        body: &Body,
-        f: &Callee,
-        args: &[Val],
-        out: Option<Val>,
-        span: Span,
-    ) -> Result<Kind, NotYet> {
+    fn call(&mut self, id: Id, f: &Callee, args: &[Val], out: Option<Val>, span: Span) -> Result<Kind, NotYet> {
         let kinds = args.iter().map(|a| self.read(id, *a, span)).collect::<Result<Vec<_>, _>>()?;
         match f {
             Callee::Fn(g) => {
@@ -622,10 +627,8 @@ impl Finder<'_> {
                 }
                 let name = BUILTINS[*n as usize].name;
                 match native(name, kinds.first().copied()) {
-                    // (They are loops when their function is known.)
-                    Some(_) if matches!(name, "sum" | "count") && args.len() == 2 => no(format!("this function given to `{name}`"), span),
                     Some(k) => Ok(k),
-                    None => no(of_the_language(name), span),
+                    None => no(format!("the function `{name}` of the language"), span),
                 }
             }
             Callee::Sibling(_) => no("a function used as a value in this way", span),
@@ -633,29 +636,11 @@ impl Finder<'_> {
                 Some(n) if self.p.ctors[n].rule.is_some() && !self.rule_here(id, n) => {
                     no("a type of another file with a condition (`where`)", span)
                 }
-                Some(n) if self.p.ctors[n].fields.len() == args.len() => Ok(Kind::Any),
-                _ => no("a constructor called with too few or too many values", span),
+                _ => Ok(Kind::Any),
             },
-            // (Any other value is not a function: an error when it runs.)
-            Callee::Val(v) if !matches!(self.defines(id, *v), Some(Op::Global(..) | Op::Closure(..) | Op::Sibling(_))) => Ok(Kind::Never),
-            Callee::Val(v) => {
-                // Say its name when it has one.
-                let op = body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == *v).map(|i| &i.op);
-                match op {
-                    Some(Op::Global(g, _)) => {
-                        let name = module.globals[g.0 as usize].stored;
-                        let whose = if self.functions.contains(&name) { ", of another file, `async`, or given twice" } else { "" };
-                        no(format!("calling `{}`{whose}", name.shown()), span)
-                    }
-                    _ => no("calling a function that is a value", span),
-                }
-            }
+            // (Another value is not a function: an error when it runs.)
+            Callee::Val(v) => Ok(if self.kind(id, *v) == Kind::Any { Kind::Any } else { Kind::Never }),
         }
-    }
-
-    /// The instruction that gives this value.
-    fn defines(&self, id: Id, v: Val) -> Option<&Op> {
-        id.body(self.p).blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == v).map(|i| &i.op)
     }
 
     /// Does `functions` check the condition of this constructor in this code?
@@ -670,7 +655,7 @@ impl Finder<'_> {
         constructor(self.p, id, v)
     }
 
-    fn end(&mut self, id: Id, module: &Module, body: &Body, end: &End) -> Result<(), NotYet> {
+    fn end(&mut self, id: Id, body: &Body, end: &End) -> Result<(), NotYet> {
         // (Where a value goes to another block has no place of its own.)
         let near = |v: Val| place(body, v);
         let runs = self.facts.codes[&id].next(end);
@@ -706,7 +691,7 @@ impl Finder<'_> {
                 self.gives(id, k);
             }
             End::TailCall { f, args, test, span } => {
-                let k = self.call(id, module, body, f, args, None, *span)?;
+                let k = self.call(id, f, args, None, *span)?;
                 self.gives(id, k);
                 if *test {
                     self.gives(id, Kind::Bool);
@@ -764,12 +749,12 @@ fn asked(body: &Body) -> HashMap<Val, (Val, Test)> {
 }
 
 /// May a call of `id` be in progress under another one?
-fn nested(p: &Program, id: Id) -> bool {
+fn nested(p: &Program, id: Id, values: &[(Id, usize)]) -> bool {
     // The functions in progress under it, and whether a call of the way keeps
     // the one that calls.
     let (mut seen, mut todo) = (HashSet::new(), vec![(id, false)]);
     while let Some((at, kept)) = todo.pop() {
-        for (to, last) in calls(at, at.body(p)) {
+        for (to, last) in calls(p, at, values) {
             let next = (to, kept || !last);
             if next == (id, true) {
                 return true;
@@ -782,69 +767,49 @@ fn nested(p: &Program, id: Id) -> bool {
     false
 }
 
-/// May a call of `from` lead to one of `to`?
-fn leads(p: &Program, from: Id, to: Id) -> bool {
-    let (mut seen, mut todo) = (HashSet::from([from]), vec![from]);
-    while let Some(at) = todo.pop() {
-        if at == to {
-            return true;
-        }
-        todo.extend(calls(at, at.body(p)).into_iter().map(|c| c.0).filter(|c| seen.insert(*c)));
-    }
-    false
-}
-
 /// Where a call with `n` arguments starts.
 pub fn start(body: &Body, n: usize) -> Block {
     body.starts[body.arity() - n]
 }
 
-/// The functions that this code calls, and whether the call replaces it.
-fn calls(id: Id, body: &Body) -> Vec<(Id, bool)> {
+/// The functions that this code calls, and whether the call replaces it. A
+/// value may be any of `values`.
+fn calls(p: &Program, id: Id, values: &[(Id, usize)]) -> Vec<(Id, bool)> {
+    let body = id.body(p);
     let mut out = Vec::new();
+    let mut add = |f: &Callee, last: bool| match f {
+        Callee::Fn(f) => out.push((Id::Fn(id.module(), *f), last)),
+        Callee::Native(n) if calls_others(BUILTINS[*n as usize].name) => out.extend(values.iter().map(|v| (v.0, false))),
+        Callee::Val(f) if constructor(p, id, *f).is_none() => out.extend(values.iter().map(|v| (v.0, last))),
+        _ => {}
+    };
     for b in body.order().into_iter().map(|b| body.block(b)) {
-        out.extend(b.insts.iter().filter_map(|i| match &i.op {
-            Op::Call(Callee::Fn(f), _) => Some((Id::Fn(id.module(), *f), false)),
-            _ => None,
-        }));
-        if let End::TailCall { f: Callee::Fn(f), .. } = &b.end {
-            out.push((Id::Fn(id.module(), *f), true));
+        for i in &b.insts {
+            if let Op::Call(f, _) = &i.op {
+                add(f, false);
+            }
+        }
+        if let End::TailCall { f, .. } = &b.end {
+            add(f, true);
         }
     }
     out
 }
 
-fn of_the_language(name: &str) -> String {
-    match LOOPS.contains(&name) {
-        // (The others are loops now.)
-        true => format!("this function given to `{name}`"),
-        false => format!("the function `{name}` of the language"),
-    }
-}
-
-/// A function given to one of the language that is not supported: this is
-/// what is said, at its call.
-fn given_to(body: &Body, f: Val) -> Result<(), NotYet> {
-    let name = |c: &Callee, args: &[Val]| match c {
-        Callee::Native(n) if args.contains(&f) => Some(BUILTINS[*n as usize].name),
-        _ => None,
-    };
-    for b in &body.blocks {
-        let calls = b.insts.iter().filter_map(|i| match &i.op {
-            Op::Call(c, args) => Some((name(c, args)?, i.span.0)),
-            _ => None,
+/// Is this value only called, with `n` arguments?
+fn only_called(body: &Body, v: Val, n: usize) -> bool {
+    let call = |f: &Callee, args: &[Val]| !args.contains(&v) && (*f != Callee::Val(v) || args.len() == n);
+    body.blocks.iter().all(|b| {
+        let insts = b.insts.iter().all(|i| match &i.op {
+            Op::Call(f, args) => call(f, args),
+            op => !op.reads().contains(&v),
         });
-        let last = match &b.end {
-            End::TailCall { f, args, span, .. } => name(f, args).map(|n| (n, *span)),
-            _ => None,
+        let end = match &b.end {
+            End::TailCall { f, args, .. } => call(f, args),
+            end => !end.reads().contains(&v) && end.gotos().iter().all(|g| !g.args.contains(&v)),
         };
-        // (The others only need another value: said where the function is.)
-        let cannot = |n: &str| LOOPS.contains(&n) || native(n, None).is_none();
-        if let Some((n, span)) = calls.chain(last).find(|(n, _)| cannot(n)) {
-            return no(of_the_language(n), span);
-        }
-    }
-    Ok(())
+        insts && end
+    })
 }
 
 /// Where `v` is computed; for a parameter of a block, the function.
