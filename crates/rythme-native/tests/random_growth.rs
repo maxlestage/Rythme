@@ -40,7 +40,7 @@ impl Writer {
             };
         }
         let (a, b) = (self.number(depth - 1), self.number(0));
-        match self.r.under(14) {
+        match self.r.under(17) {
             0..=2 => format!("({a} + {b})"),
             3 | 4 => format!("({a} - {b})"),
             5..=7 => format!("({a} * {b})"),
@@ -49,6 +49,9 @@ impl Writer {
             10 => format!("(-{a})"),
             11 => format!("(if {b} > {} then {a} else {b})", self.number(0)),
             12 => format!("g({a} {b})"),
+            13 => format!("h({a} {b})"),
+            14 => format!("k({a} {b} {})", self.number(0)),
+            15 => format!("(if q({a} {b}) then {a} else {b} - 1)"),
             _ => a,
         }
     }
@@ -142,6 +145,12 @@ impl Writer {
 
 const START: &str = "fn text(xs) = \"{len(xs)}{xs[0]}\"
 fn g(a b) = if a > b then a - b else a * 2 + 1
+fn h(a b)
+  c = if b == 0 then 1 else b
+  if a < 0 then -a // c else a % c + g(a c)
+end
+fn k(a b c) = h(a * b c) - (a - c) * 2
+fn q(a b) = not (a > b) and (a != 7 or b >= a - 1)
 
 fn go(p)
   a = 1

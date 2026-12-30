@@ -16,6 +16,7 @@ use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Inst, Module, Op, Spre
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
 use crate::functions::{At, What, Wrong};
+use crate::inline;
 use crate::kinds::{self, Bounds, Kind, Of};
 use crate::ways::{self, Loops, Said, Ways};
 use crate::{counts, NotYet, Program};
@@ -250,6 +251,7 @@ impl Facts {
         let (body, known) = (id.body(p), &self.codes[&id]);
         let kind = |v: Val| known.vals[v.0 as usize];
         let calculated = |i: &Inst| match i.op {
+            Op::Call(Callee::Fn(_), _) => kind(i.out) == Kind::Any,
             Op::Binary(BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::IntDiv, ..) | Op::Unary(UnOp::Neg, _) => kind(i.out) == Kind::Any,
             _ => false,
         };
@@ -919,6 +921,13 @@ impl Finder<'_> {
                         self.receive(to, *p, if small { Kind::SMALL } else { *k });
                     }
                     gives = gives.join(self.facts.codes[&to].gives);
+                }
+                // (Written in place, it gives a number of 64 bits, or the
+                // machine code goes on in the usual code.)
+                if self.quick && gives == Kind::Any {
+                    if let Some(plan) = inline::plan(self.p, Id::Fn(id.module(), *g), &kinds) {
+                        return Ok(plan.gives);
+                    }
                 }
                 Ok(gives)
             }

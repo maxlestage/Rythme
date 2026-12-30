@@ -72,6 +72,7 @@ avant de le lancer. C'est pour cela qu'aucun éditeur de liens n'est nécessaire
 | `src/functions.rs` | rend directes les fonctions connues ; fait des boucles de `map`, `filter`, `fold`... |
 | `src/facts.rs` | refuse ce qui n'est pas accepté ; trouve ce qui est certain dans tout le programme |
 | `src/kinds.rs` | les genres : entre quelles bornes reste un entier, ce que contient une liste |
+| `src/inline.rs` | les petites fonctions de calcul, écrites où elles sont appelées |
 | `src/ways.rs` | ce que disent les `if` déjà passés : sous `if i < n`, `i` est plus petit que `n` |
 | `src/counts.rs` | dit où un grand nombre, un texte ou une liste gagne ou perd un propriétaire ; relit son propre plan à chaque fois |
 | `src/lib.rs` | l'interface `Backend` : aucun type de Cranelift n'en sort |
@@ -131,6 +132,11 @@ même fonction. La première copie fait comme si aucun calcul ne débordait : se
 résultat trop grand, elle passe à la seconde, juste avant ce calcul, avec toutes ses valeurs ; la seconde le refait avec un nombre
 long, et finit la fonction. Ce qui est compté l'est de la même façon dans les deux, donc rien n'est perdu au passage. Une fonction n'a
 ses deux copies que si une boucle y gagne ; celles des tâches n'en ont pas (`Facts::quick`, `Copies`).
+
+**Une petite fonction, écrite sur place.** `fn norm(x y) = x * x + y * y` ne fait que calculer : rien, à part son résultat, ne montre
+qu'elle a été appelée. Son code est alors écrit là où elle est appelée, avec le cas courant seulement. Dans tout autre cas (un nombre
+qui déborde, une division par zéro, une promesse non tenue), il s'arrête, et l'appel habituel refait tout depuis le début : c'est lui
+qui trouve le nombre long, ou l'erreur avec la liste des appels (`inline.rs`).
 
 ### Les listes
 

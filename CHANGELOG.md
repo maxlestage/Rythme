@@ -24,7 +24,7 @@ Rythme in WebAssembly outside of a browser, on Windows with an ARM processor, an
 
 ### Changed
 
-- **`rythme build --native` is faster in loops.** A whole number without a limit stays in one register as long as it has 64 bits, and the program continues with a longer one when it goes beyond: a loop on whole numbers takes 30 % less time. A loop through a list of numbers is up to four times as fast, `repeat([x] n)` eight times; the sieve of the lab takes half the time, the product of matrices a fifth less.
+- **`rythme build --native` is faster in loops.** A whole number without a limit stays in one register as long as it has 64 bits, and the program continues with a longer one when it goes beyond: a loop on whole numbers takes 30 % less time. A loop through a list of numbers is up to four times as fast, `repeat([x] n)` eight times; the sieve of the lab takes half the time, the product of matrices a fifth less. A small function that only calculates costs nothing more than its calculation.
 - Dictionaries and sets with short texts as keys are faster: a program that counts words takes 22 % less time in machine code, 10 % without it.
 
 ### Fixed

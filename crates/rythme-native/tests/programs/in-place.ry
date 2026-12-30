@@ -1,0 +1,74 @@
+# Small functions that only calculate are written where they are called; what
+# they do not expect is for the usual call.
+fn square(x) = x * x
+fn apart(a b) = if a > b then a - b else b - a
+fn mix(a b by = 3) = (a * by + b) // by
+fn sign(x)
+  match x
+    0 -> 0
+    n if n < 0 -> -1
+    _ -> 1
+  end
+end
+fn far(x) = apart(square(x) mix(x 1)) + sign(x)
+fn half(x) = x / 2
+fn less(a b) = not (a >= b)
+fn both(a b) = less(a b) and less(0 a)
+fn divided(a b) = a // b
+fn rest(a b) = a % b
+fn sure(n)
+  requires n > 0
+  n + 1
+end
+fn odd(n) = if n == 0 then false else even(n - 1)
+fn even(n) = if n == 0 then true else odd(n - 1)
+
+fn go(n)
+  s = 0
+  f = 0.5
+  for i in -n..n do
+    s += far(i) + rest(i 7) + rest(i -7) + divided(i 3) + divided(i -2)
+    f = half(f) + half(i) + mix(f 1.5)
+    if both(i 5) then s += sure(i)
+    if even(i % 2 + 2) then s -= 1
+  end
+  [s f]
+end
+print(go(10) go(100))
+
+# Beyond 64 bits, in the middle of a loop.
+fn grows(n)
+  x = 3
+  out = []
+  for i in 1..n do
+    x = square(x) - i
+    out = push(out x)
+  end
+  out
+end
+print(grows(4) grows(8))
+fn grown(n)
+  x = 1
+  k = 0
+  while less(x n) do
+    x = mix(x * 5 k 2)
+    k += 1
+  end
+  [x k]
+end
+print(grown(1000) grown(10 ** 30))
+
+fn a(n)
+  s = 0
+  for i in 0..n do s += divided(100 n - i)
+  s
+end
+print(a(0 - 1))
+fn b(n)
+  s = 1
+  for i in 3..n do s = s * sure(4 - i)
+  s
+end
+print(b(3))
+print(less(0.0 / 1 1.0) half(3) square("a" |> len()) )
+print(b(5))

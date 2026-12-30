@@ -322,7 +322,7 @@ erreur, ni sa place.
 |---|---|---|---|
 | Constantes, code inutile, copies, sauts | en cours | quatre passes dans `crates/rythme-ir` | chacune seule, comparée à la VM |
 | Bornes des entiers, listes compactes, fonctions en deux versions, boucles en deux copies | existe | depuis la 5.9 et la 5.10, dans `crates/rythme-native` ([NATIVE.md](docs/architecture/NATIVE.md#les-valeurs)) | `tests/random_bounds.rs`, `random_growth.rs` |
-| Fonctions mises en place (*inlining*), boucles | à faire | | même comparaison, et le [laboratoire](docs/BENCHMARKS.md) |
+| Fonctions mises en place (*inlining*), boucles | partiel | depuis la 5.10, celles qui ne font que calculer ; les listes d'une boucle y sont cherchées une seule fois | même comparaison, et le [laboratoire](docs/BENCHMARKS.md) |
 | Moins d'allocations (*escape analysis*) | partiel | la VM change sur place ce que personne d'autre ne tient | la mémoire tenue, mesurée |
 | Appels terminaux | existe | garantis par la VM et par le code machine, sans limite | `bench/count.ry` |
 | SIMD | à faire | en dernier, comme le demande le texte ; dans `dot`, `matmul` et `sum` d'abord | mêmes bits en sortie : une addition de `Float` dans un autre ordre change le résultat |

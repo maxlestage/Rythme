@@ -34,6 +34,7 @@ use crate::abi::{self, Info, Number, Pack, Place, Question, Site, NONE};
 use crate::counts::{self, BlockCounts};
 use crate::facts::{self, Facts, Id, Known, Which};
 use crate::functions::{What, Wrong};
+use crate::inline::{self, Plan};
 use crate::kinds::{self, Bounds, Kind, Of};
 use crate::ways::Loops;
 use crate::{Backend, Options, Program, Refused, Target};
@@ -2274,7 +2275,174 @@ impl Code<'_, '_, '_> {
     }
 
     /// Calls this function of the program; its value.
-    fn call_of(&mut self, to: Id, args: &[Val], spans: (Span, Span), last: bool) -> Held {
+    fn call_of(&mut self, to: Id, args: &[Val], out: Val, spans: (Span, Span), last: bool) -> Held {
+        let gives = self.maker.facts.codes[&to].gives;
+        let Some((plan, given)) = self.in_place(to, args) else {
+            assert!(!self.is_first() || gives != Kind::Any || !inline::plain(self.kinds[out.0 as usize]), "see `Finder::call`");
+            return self.usual_call(to, args, spans, last);
+        };
+        let bail = self.cold();
+        let r = self.written(&plan, given, bail);
+        if self.is_first() && gives == Kind::Any && self.kinds[out.0 as usize] != Kind::Any {
+            // (See `Finder::call`.)
+            let good = self.b.current_block().expect("a block");
+            self.leave(bail);
+            self.b.switch_to_block(good);
+            return r;
+        }
+        let after = self.b.create_block();
+        let w: Vec<Value> = words(gives).iter().map(|t| self.b.append_block_param(after, *t)).collect();
+        let r: Vec<BlockArg> = self.as_kind(&r, gives).into_iter().map(BlockArg::from).collect();
+        self.b.ins().jump(after, &r);
+        self.b.switch_to_block(bail);
+        let r = self.usual_call(to, args, spans, last);
+        let r: Vec<BlockArg> = self.as_kind(&r, gives).into_iter().map(BlockArg::from).collect();
+        self.b.ins().jump(after, &r);
+        self.b.switch_to_block(after);
+        held(gives, &w)
+    }
+
+    /// How to write this call here, and its arguments, when it is possible.
+    fn in_place(&mut self, to: Id, args: &[Val]) -> Option<(Plan, Vec<Held>)> {
+        let facts = self.maker.facts;
+        let body = to.body(self.maker.p);
+        let params = &body.block(facts::start(body, args.len())).params;
+        let mut kinds = Vec::new();
+        for (p, a) in params.iter().zip(args) {
+            let k = match self.kinds[a.0 as usize] {
+                Kind::Any => facts.codes[&to].vals[p.0 as usize],
+                k => k,
+            };
+            kinds.push(k);
+        }
+        let plan = inline::plan(self.maker.p, to, &kinds)?;
+        let given = args.iter().zip(kinds).map(|(a, k)| {
+            let h = self.get(*a);
+            self.surely(&h, k)
+        });
+        Some((plan, given.collect()))
+    }
+
+    /// The code of a small function, here; it goes to `bail` when the usual
+    /// call must do the work.
+    fn written(&mut self, plan: &Plan, given: Vec<Held>, bail: ir::Block) -> Held {
+        let body = plan.id.body(self.maker.p);
+        let mut vals: HashMap<Val, Held> = body.block(plan.start).params.iter().copied().zip(given).collect();
+        let after = self.b.create_block();
+        let result: Vec<Value> = words(plan.gives).iter().map(|t| self.b.append_block_param(after, *t)).collect();
+        let mut blocks: HashMap<Block, ir::Block> = HashMap::new();
+        for at in &plan.order {
+            if *at != plan.start {
+                // (Nothing goes to the others.)
+                let Some(block) = blocks.get(at) else { continue };
+                self.b.switch_to_block(*block);
+            }
+            for i in &body.block(*at).insts {
+                let Some(kind) = plan.kinds.get(&i.out).copied() else { continue };
+                let mut to = Answer { kind, ways: None, after: None, slow: Some(bail) };
+                match &i.op {
+                    Op::Const(c) => {
+                        vals.insert(i.out, self.constant(c));
+                        continue;
+                    }
+                    Op::Binary(op, a, b) => {
+                        let (x, y) = (vals[a].clone(), vals[b].clone());
+                        if let (Held::Small(x), Held::Small(y)) = (&x, &y) {
+                            let bounds = |v: &Val| match plan.kinds[v] {
+                                Kind::Small(s) => (s.lo, s.hi),
+                                _ => (i64::MIN, i64::MAX),
+                            };
+                            match (op, kind) {
+                                (BinOp::Add | BinOp::Sub | BinOp::Mul, Kind::Small(s)) if s != Bounds::ALL => {
+                                    self.small(*op, *x, *y, s, i.span, &mut to);
+                                }
+                                _ => self.ints(*op, *x, *y, bounds(a).0 >= 0, bounds(b), &mut to),
+                            }
+                        } else {
+                            let (x, y) = (self.float(&x), self.float(&y));
+                            self.floats(*op, x, y, &mut to);
+                        }
+                    }
+                    Op::Unary(_, x) => {
+                        let r = match vals[x].clone() {
+                            Held::Bool(x) => Held::Bool(self.b.ins().bxor_imm_u(x, 1)),
+                            Held::Float(x) => Held::Float(self.b.ins().fneg(x)),
+                            h => {
+                                let (zero, x) = (self.int(0), self.any(&h).1);
+                                let (r, over) = self.b.ins().ssub_overflow(zero, x);
+                                self.unless(over, bail);
+                                Held::Small(r)
+                            }
+                        };
+                        vals.insert(i.out, r);
+                        continue;
+                    }
+                    Op::Test(x, t) => {
+                        let r = match (vals[x].clone(), t) {
+                            (Held::Bool(x), Test::Same(Const::Bool(b))) => self.b.ins().icmp_imm_u(IntCC::Equal, x, i64::from(*b)),
+                            (Held::Small(x), Test::Same(Const::Int(n))) => self.b.ins().icmp_imm_s(IntCC::Equal, x, *n),
+                            _ => unreachable!("not in place"),
+                        };
+                        vals.insert(i.out, Held::Bool(r));
+                        continue;
+                    }
+                    Op::Call(_, args) => {
+                        let given = args.iter().map(|a| vals[a].clone()).collect();
+                        let r = self.written(&plan.calls[&i.out], given, bail);
+                        vals.insert(i.out, r);
+                        continue;
+                    }
+                    _ => unreachable!("not in place"),
+                }
+                let (next, w) = to.after.expect("an answer");
+                self.b.switch_to_block(next);
+                vals.insert(i.out, held(kind, &w));
+            }
+            let mut goes = |c: &mut Self, g: &Goto| {
+                let params = &body.block(g.to).params;
+                let to = *blocks.entry(g.to).or_insert_with(|| {
+                    let to = c.b.create_block();
+                    for p in params {
+                        let w: Vec<Value> = words(plan.kinds[p]).iter().map(|t| c.b.append_block_param(to, *t)).collect();
+                        vals.insert(*p, held(plan.kinds[p], &w));
+                    }
+                    to
+                });
+                let given: Vec<BlockArg> =
+                    params.iter().zip(&g.args).flat_map(|(p, a)| c.as_kind(&vals[a].clone(), plan.kinds[p])).map(BlockArg::from).collect();
+                (to, given)
+            };
+            let gives = match &body.block(*at).end {
+                End::Goto(g) => {
+                    let (to, given) = goes(self, g);
+                    self.b.ins().jump(to, &given);
+                    continue;
+                }
+                End::If(v, yes, no, _) => {
+                    let ((yes, given), (no, others)) = (goes(self, yes), goes(self, no));
+                    let Held::Bool(c) = vals[v] else { unreachable!("a Bool") };
+                    self.b.ins().brif(c, yes, &given, no, &others);
+                    continue;
+                }
+                End::Return(v) => vals[v].clone(),
+                End::TailCall { args, .. } => {
+                    let given = args.iter().map(|a| vals[a].clone()).collect();
+                    self.written(&plan.last[at], given, bail)
+                }
+                _ => {
+                    self.b.ins().jump(bail, &[]);
+                    continue;
+                }
+            };
+            let w: Vec<BlockArg> = self.as_kind(&gives, plan.gives).into_iter().map(BlockArg::from).collect();
+            self.b.ins().jump(after, &w);
+        }
+        self.b.switch_to_block(after);
+        held(plan.gives, &result)
+    }
+
+    /// A call of a function of the program, by the machine.
+    fn usual_call(&mut self, to: Id, args: &[Val], spans: (Span, Span), last: bool) -> Held {
         let piece = self.maker.called(to, args.len(), false);
         let mut w = self.arguments(piece, args);
         w.push(self.b.ins().iadd_imm_s(self.left, -1));
@@ -2496,7 +2664,7 @@ impl Code<'_, '_, '_> {
                 self.enough(site);
                 let Callee::Fn(g) = f else { return self.native(f, args, site) };
                 let (general, small) = match self.which(*g, args) {
-                    Which::One(to) => return self.call_of(to, args, spans, last),
+                    Which::One(to) => return self.call_of(to, args, out, spans, last),
                     Which::Two(general, small) => (general, small),
                 };
                 let (yes, no) = self.if_small(general, args);
@@ -2504,7 +2672,7 @@ impl Code<'_, '_, '_> {
                 let w: Vec<Value> = words(k).iter().map(|t| self.b.append_block_param(after, *t)).collect();
                 for (block, to) in [(yes, small), (no, general)] {
                     self.b.switch_to_block(block);
-                    let r = self.call_of(to, args, spans, last);
+                    let r = self.call_of(to, args, out, spans, last);
                     let r: Vec<BlockArg> = self.as_kind(&r, k).into_iter().map(BlockArg::from).collect();
                     self.b.ins().jump(after, &r);
                 }

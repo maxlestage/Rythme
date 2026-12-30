@@ -13,6 +13,7 @@ pub mod counts;
 pub mod cranelift;
 pub mod facts;
 pub mod functions;
+mod inline;
 pub mod kinds;
 pub mod link;
 #[path = "../../rythme-ir/examples/load/mod.rs"]
