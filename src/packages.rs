@@ -1145,7 +1145,8 @@ fn audit() -> Result<usize, Box<Diagnostic>> {
         let found = audit_one(l, &dir);
         let mark = if found.is_ok() { "✓" } else { "✗" };
         let version = l.version().map(str::to_string).unwrap_or_else(|| l.rev.to_string());
-        out_line(&format!("{mark} {} {version}: {}", l.name, clean(found.as_ref().unwrap_or_else(|why| why))));
+        let colon = crate::lang::pick(": ", " : ");
+        out_line(&format!("{mark} {} {version}{colon}{}", l.name, clean(found.as_ref().unwrap_or_else(|why| why))));
         if found.is_err() {
             bad += 1;
             if dir.is_dir() {
