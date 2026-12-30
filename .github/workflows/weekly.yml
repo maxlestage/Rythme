@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [random, random_bounds, random_deep, random_functions, random_lists, random_records, random_tasks]
+        suite: [random, random_bounds, random_deep, random_functions, random_growth, random_lists, random_records, random_tasks]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

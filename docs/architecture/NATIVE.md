@@ -126,6 +126,12 @@ tout ce qui précède s'applique : `fib(n - 1)` y va tout droit.
 Les grands entiers, les textes, `print` et **tous les messages d'erreur** sont le code de `rythme` lui-même. Rien n'est
 récrit.
 
+**Une boucle en deux copies.** Dans `x = 3 * x + 1`, rien ne dit que `x` garde 64 bits. Le code est alors écrit deux fois dans la
+même fonction. La première copie fait comme si aucun calcul ne débordait : ses nombres tiennent dans un registre. Au premier
+résultat trop grand, elle passe à la seconde, juste avant ce calcul, avec toutes ses valeurs ; la seconde le refait avec un nombre
+long, et finit la fonction. Ce qui est compté l'est de la même façon dans les deux, donc rien n'est perdu au passage. Une fonction n'a
+ses deux copies que si une boucle y gagne ; celles des tâches n'en ont pas (`Facts::quick`, `Copies`).
+
 ### Les listes
 
 Les éléments sont dans une **rangée** : un compteur de propriétaires, le nombre de places écrites, le nombre de places
@@ -217,7 +223,7 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 |---|---|
 | `tests/compare.rs` : `tests/compat/programs` et `bench/`, 761 programmes | 675 pareils, 0 différent ; 86 sont refusés par `rythme` lui-même, avec le même message |
 | `tests/compare.rs` : les programmes de la crate, 324 comparaisons en anglais et en français | 324 pareils, 0 différent |
-| `tests/random.rs`, `random_bounds.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_tasks.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
+| `tests/random.rs`, `random_bounds.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_growth.rs`, `random_tasks.rs` : 300 à 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
 | les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 ; 56 000 pour la 5.9 | 0 différent, une fois les défauts trouvés corrigés |
 | `tests/command.rs` : refus, sortie, aucun outil sur la machine, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
@@ -230,7 +236,7 @@ Règle gardée : aucune différence sur `+ - * /` et la comparaison des `Float`.
 
 ## La vitesse
 
-Mesures du 30 décembre 2026, démarrage compris, face à `rythme` 5.9.0 construit sur la même machine : 4 processeurs Intel
+Mesures du 30 décembre 2026, démarrage compris, face à `rythme` 5.10.0 construit sur la même machine : 4 processeurs Intel
 Xeon à 2,3 GHz, 15 Go, Linux, Rust 1.101. Machine partagée : regarder l'ordre de grandeur. Face à Rust, C et Go :
 [BENCHMARKS.md](../BENCHMARKS.md).
 
@@ -239,12 +245,12 @@ Meilleur de 7 lancements, à refaire avec `cargo run --release --example speed` 
 | Programme | `rythme` | Code machine | |
 |---|---|---|---|
 | `fib(38)` | 1,7 s | 0,22 s | **8 fois** |
-| `while`, 30 millions de tours, entiers | 249 ms | 27 ms | **9 fois** |
-| `for` de 20 millions, un nom du fichier | 0,77 s | 18 ms | **42 fois** |
+| `while`, 30 millions de tours, entiers | 254 ms | 24 ms | **11 fois** |
+| `for` de 20 millions, un nom du fichier | 0,76 s | 17 ms | **45 fois** |
 | appels terminaux, `Float` | 1,0 s | 73 ms | **14 fois** |
-| crible jusqu'à 5 000 000, `marks[j] = false` | 0,80 s | 49 ms | **16 fois** |
-| tri fusion de 500 000 nombres, écrit en Rythme | 1,7 s | 0,16 s | **11 fois** |
-| somme d'une liste d'un million, 40 fois | 282 ms | 27 ms | **10 fois** |
+| crible jusqu'à 5 000 000, `marks[j] = false` | 0,73 s | 42 ms | **17 fois** |
+| tri fusion de 500 000 nombres, écrit en Rythme | 1,7 s | 0,15 s | **12 fois** |
+| somme d'une liste d'un million, 40 fois | 271 ms | 23 ms | **12 fois** |
 | un million de petits textes | 129 ms | 94 ms | 1,4 fois |
 
 Les programmes de `bench/`, plus proches de ce que l'on écrit (médiane de 9, avec `rythme bench --native`) :
@@ -259,8 +265,8 @@ Les programmes de `bench/`, plus proches de ce que l'on écrit (médiane de 9, a
 
 Ce que cela dit :
 
-- **Le calcul gagne 8 à 16 fois**, plus encore dans une boucle `for` simple. Un entier que rien ne borne garde deux mots et un
-  test à chaque opération.
+- **Le calcul gagne 8 à 17 fois**, plus encore dans une boucle `for` simple. Hors d'une boucle, un entier que rien ne borne garde deux
+  mots et un test à chaque opération.
 - **Les textes ne gagnent rien** : ce travail est dans les fonctions du langage, déjà en code machine dans `rythme`.
 - **Une fonction rare sur une très grande valeur peut être plus lente** que dans la VM, à cause de la copie : jusqu'à 4 ou 5 fois
   pour `bytes` d'un long texte, `text`, `inspect` ou `map_keys` d'un grand dictionnaire. 708 appels, sur des listes de 5 000 éléments,
@@ -305,6 +311,5 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 
 ## La suite
 
-1. Faire de même pour une boucle : y garder dans un seul registre un nombre que rien ne borne, et n'en sortir que s'il déborde.
-2. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
-3. Mobile, après l'essai avec la VM seule.
+1. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
+2. Mobile, après l'essai avec la VM seule.

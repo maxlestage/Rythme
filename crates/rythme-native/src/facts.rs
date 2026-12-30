@@ -12,7 +12,7 @@ use rythme::interp::MAX_LIST;
 use rythme::t;
 use rythme::tasks::{body_name, starts_apart, SPAWN_NAME};
 use rythme_ir::hir::{Const, FnId, Is, Step};
-use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Module, Op, Spread, Test, Val, Why};
+use rythme_ir::mir::{Block, BlockData, Body, Callee, End, Inst, Module, Op, Spread, Test, Val, Why};
 use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
 use crate::functions::{At, What, Wrong};
@@ -159,6 +159,9 @@ pub struct Facts {
     /// The functions made twice, and the places of the parameters that are
     /// whole numbers of 64 bits in the second one (`Id::Small`).
     pub small: HashMap<Id, Vec<usize>>,
+    /// The code made twice in one piece, and what is certain of the first one,
+    /// as long as no calculation goes beyond 64 bits (see `found_quick`).
+    pub quick: HashMap<Id, Known>,
     /// The parameters that receive any value, and those that surely receive
     /// something else than a whole number, sometimes.
     any: HashSet<(Id, usize)>,
@@ -230,6 +233,46 @@ impl Facts {
         out
     }
 
+    /// The values that each turn of a loop gives to the next one.
+    fn turned<'a>(&self, p: &'a Program, id: Id) -> impl Iterator<Item = Val> + 'a {
+        let body = id.body(p);
+        let order = body.order();
+        let place: HashMap<Block, usize> = order.iter().copied().zip(0..).collect();
+        let heads = order.into_iter().flat_map(move |b| {
+            let back = |to: &Block| place[to] <= place[&b];
+            body.block(b).end.gotos().into_iter().map(|g| g.to).filter(back).collect::<Vec<_>>()
+        });
+        heads.flat_map(|h| body.block(h).params.iter().copied())
+    }
+
+    /// Does a loop of this code change a value of any kind, and calculate?
+    fn grows(&self, p: &Program, id: Id) -> bool {
+        let (body, known) = (id.body(p), &self.codes[&id]);
+        let kind = |v: Val| known.vals[v.0 as usize];
+        let calculated = |i: &Inst| match i.op {
+            Op::Binary(BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::IntDiv, ..) | Op::Unary(UnOp::Neg, _) => kind(i.out) == Kind::Any,
+            _ => false,
+        };
+        body.vals.len() <= TWICE_LOOP
+            && body.blocks.iter().flat_map(|b| &b.insts).any(calculated)
+            && self.turned(p, id).any(|v| kind(v) == Kind::Any)
+    }
+
+    /// Keeps `quick` where a loop gains something.
+    fn keep_quick(&mut self, p: &Program) {
+        let mut quick = std::mem::take(&mut self.quick);
+        quick.retain(|id, known| {
+            let usual = &self.codes[id];
+            let better = |v: Val| usual.vals[v.0 as usize] == Kind::Any && matches!(known.vals[v.0 as usize], Kind::Small(_));
+            // (The code of a task says what it holds at each place, for both.)
+            !self.tasked.contains(id) && self.turned(p, *id).any(better)
+        });
+        for (id, known) in &mut quick {
+            known.gives = self.codes[id].gives;
+        }
+        self.quick = quick;
+    }
+
     /// The number of a function used as a value.
     pub fn number(&self, id: Id) -> u32 {
         1 + self.values.iter().position(|v| v.0 == id).expect("a function used as a value") as u32
@@ -269,20 +312,34 @@ fn counts_with(body: &Body, v: Val) -> bool {
 }
 
 pub fn find(p: &Program) -> Result<Facts, NotYet> {
-    let once = found(p, HashMap::new())?;
+    let once = found(p, HashMap::new(), &[])?;
     let small = once.twice(p);
-    if small.is_empty() {
-        return Ok(once);
+    let facts = if small.is_empty() { once } else { found(p, small.clone(), &[])? };
+    let quick: Vec<Id> = facts.order.iter().copied().filter(|id| facts.grows(p, *id)).collect();
+    if quick.is_empty() {
+        return Ok(facts);
     }
-    found(p, small)
+    let mut facts = found(p, small, &quick)?;
+    facts.keep_quick(p);
+    Ok(facts)
 }
 
-/// `small`: see `Facts::small`.
-fn found(p: &Program, small: HashMap<Id, Vec<usize>>) -> Result<Facts, NotYet> {
+/// `small`: see `Facts::small`; `quick`: the code for `Facts::quick`, where
+/// `a + b`, `a - b`, `a * b`, `a // b` and `-a` give numbers of 64 bits. (The
+/// machine code goes on in the usual code when one of them does not.)
+fn found(p: &Program, small: HashMap<Id, Vec<usize>>, quick: &[Id]) -> Result<Facts, NotYet> {
     let ints = p.modules.iter().flat_map(|m| m.bodies.iter().chain(&m.top)).flat_map(|b| written(b).into_iter().flatten());
     let (stops, at) = (kinds::stops(ints), Block(0));
-    let mut f =
-        Finder { p, facts: Facts { small, ..Facts::default() }, functions: HashSet::new(), changed: true, channels: false, stops, at };
+    let mut f = Finder {
+        p,
+        facts: Facts { small, ..Facts::default() },
+        functions: HashSet::new(),
+        changed: true,
+        channels: false,
+        stops,
+        at,
+        quick: false,
+    };
     f.channels = p.uses(|name| name == "channel");
     for m in &p.modules {
         f.functions.extend(m.defs.iter().map(|d| m.globals[d.0 .0 as usize].stored));
@@ -300,6 +357,11 @@ fn found(p: &Program, small: HashMap<Id, Vec<usize>>) -> Result<Facts, NotYet> {
             f.code(f.facts.order[i])?;
             i += 1;
         }
+        f.quick = true;
+        for id in quick {
+            f.quick(*id)?;
+        }
+        f.quick = false;
     }
     f.facts.nested = f.facts.order.iter().copied().filter(|id| nested(p, *id, &f.facts)).collect();
     f.too_large()?;
@@ -319,6 +381,8 @@ struct Finder<'a> {
     stops: Vec<i64>,
     /// The block that it looks at.
     at: Block,
+    /// Does it look at the code of `Facts::quick`?
+    quick: bool,
 }
 
 /// What some code uses, in the functions it calls or makes too.
@@ -490,31 +554,73 @@ impl Finder<'_> {
 
     fn reach(&mut self, id: Id) {
         if !self.facts.codes.contains_key(&id) {
-            let vals = vec![Kind::Never; id.body(self.p).vals.len()];
-            let body = id.body(self.p);
-            let known = Known {
-                vals,
-                written: written(body),
-                gives: Kind::Never,
-                own: Kind::Never,
-                lists: lists(body),
-                made: functions(&self.p.modules[id.module()], body),
-                ways: Ways::of(body),
-                asked: asked(body),
-                runs: vec![false; body.blocks.len()],
-            };
+            let known = self.nothing(id);
             self.facts.codes.insert(id, known);
             self.facts.order.push(id);
             self.changed = true;
         }
     }
 
-    fn run(&mut self, id: Id, b: Block) {
-        let runs = &mut self.facts.codes.get_mut(&id).expect("reached").runs[b.0 as usize];
-        self.changed |= !std::mem::replace(runs, true);
+    /// What is certain of a code that nothing reaches yet.
+    fn nothing(&self, id: Id) -> Known {
+        let body = id.body(self.p);
+        Known {
+            vals: vec![Kind::Never; body.vals.len()],
+            written: written(body),
+            gives: Kind::Never,
+            own: Kind::Never,
+            lists: lists(body),
+            made: functions(&self.p.modules[id.module()], body),
+            ways: Ways::of(body),
+            asked: asked(body),
+            runs: vec![false; body.blocks.len()],
+        }
     }
 
+    /// The same code with numbers that stay small: it starts with the same arguments.
+    fn quick(&mut self, id: Id) -> Result<(), NotYet> {
+        if !self.facts.codes.contains_key(&id) {
+            // (Not yet.)
+            return Ok(());
+        }
+        if !self.facts.quick.contains_key(&id) {
+            let known = self.nothing(id);
+            self.facts.quick.insert(id, known);
+        }
+        let body = id.body(self.p);
+        for v in body.starts.iter().flat_map(|b| &body.block(*b).params) {
+            self.give(id, *v, self.facts.codes[&id].vals[v.0 as usize]);
+        }
+        self.code(id)
+    }
+
+    /// What is certain of the code that it looks at.
+    fn known(&self, id: Id) -> &Known {
+        if self.quick {
+            &self.facts.quick[&id]
+        } else {
+            &self.facts.codes[&id]
+        }
+    }
+
+    fn known_mut(&mut self, id: Id) -> &mut Known {
+        let all = if self.quick { &mut self.facts.quick } else { &mut self.facts.codes };
+        all.get_mut(&id).expect("reached")
+    }
+
+    fn run(&mut self, id: Id, b: Block) {
+        self.changed |= !std::mem::replace(&mut self.known_mut(id).runs[b.0 as usize], true);
+    }
+
+    /// A value of the code that it looks at may be this.
     fn give(&mut self, id: Id, v: Val, k: Kind) {
+        let mut slot = self.known(id).vals[v.0 as usize];
+        self.changed |= add(&mut slot, k, &self.stops);
+        self.known_mut(id).vals[v.0 as usize] = slot;
+    }
+
+    /// An argument of a function called may be this.
+    fn receive(&mut self, id: Id, v: Val, k: Kind) {
         let slot = &mut self.facts.codes.get_mut(&id).expect("reached").vals[v.0 as usize];
         self.changed |= add(slot, k, &self.stops);
     }
@@ -537,7 +643,7 @@ impl Finder<'_> {
             self.run(id, *start);
         }
         for at in body.order() {
-            if !self.facts.codes[&id].runs[at.0 as usize] {
+            if !self.known(id).runs[at.0 as usize] {
                 continue;
             }
             let block = body.block(at);
@@ -547,7 +653,7 @@ impl Finder<'_> {
                 self.give(id, i.out, k);
             }
             self.end(id, body, &block.end)?;
-            for next in self.facts.codes[&id].next(&block.end) {
+            for next in self.known(id).next(&block.end) {
                 self.run(id, next);
             }
         }
@@ -556,7 +662,7 @@ impl Finder<'_> {
 
     /// What `v` is in the block that it looks at.
     fn kind(&self, id: Id, v: Val) -> Kind {
-        self.facts.codes[&id].there(self.at, v)
+        self.known(id).there(self.at, v)
     }
 
     /// The kind of a value that something reads.
@@ -635,7 +741,7 @@ impl Finder<'_> {
             }
             Op::Unary(op, x) => match (op, self.read(id, *x, span)?) {
                 (UnOp::Not, _) => Kind::Bool,
-                (UnOp::Neg, k) => kinds::minus(k),
+                (UnOp::Neg, k) => self.small(kinds::minus(k), &[k]),
             },
             Op::Binary(op, a, b) => {
                 let ka = self.read(id, *a, span)?;
@@ -643,7 +749,10 @@ impl Finder<'_> {
                     Kind::Arguments => self.list(id, *b),
                     _ => self.read(id, *b, span)?,
                 };
-                kinds::binary(*op, ka, kb)
+                match op {
+                    BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::IntDiv => self.small(kinds::binary(*op, ka, kb), &[ka, kb]),
+                    _ => kinds::binary(*op, ka, kb),
+                }
             }
             Op::Range(a, b) => {
                 // The numbers go up from the first one; `a..b` stops when there
@@ -756,7 +865,7 @@ impl Finder<'_> {
             let params = &body.block(*start).params;
             let own = params.len() - taken.len();
             let kinds = std::iter::repeat_n(Kind::Any, own).chain(taken.iter().copied());
-            params.iter().zip(kinds).for_each(|(p, k)| self.give(id, *p, k));
+            params.iter().zip(kinds).for_each(|(p, k)| self.receive(id, *p, k));
         }
         self.gives(id, Kind::Any);
         Kind::Any
@@ -807,7 +916,7 @@ impl Finder<'_> {
                     for (i, (p, k)) in params.iter().zip(&kinds).enumerate() {
                         let small = matches!(to, Id::Small(..)) && *k == Kind::Any;
                         let small = small && self.facts.small[&Id::Fn(id.module(), *g)].contains(&i);
-                        self.give(to, *p, if small { Kind::SMALL } else { *k });
+                        self.receive(to, *p, if small { Kind::SMALL } else { *k });
                     }
                     gives = gives.join(self.facts.codes[&to].gives);
                 }
@@ -830,9 +939,17 @@ impl Finder<'_> {
         }
     }
 
+    /// What a calculation on these gives, when it gives `k` for sure.
+    fn small(&self, k: Kind, of: &[Kind]) -> Kind {
+        if self.quick && k == Kind::Any && of.iter().all(|k| matches!(k, Kind::Small(_))) {
+            return Kind::SMALL;
+        }
+        k
+    }
+
     /// The kind of a list written in the program.
     fn list(&self, id: Id, list: Val) -> Kind {
-        let elements = self.facts.codes[&id].lists.get(&list);
+        let elements = self.known(id).lists.get(&list);
         let of = elements.into_iter().flatten().fold(Of::none(), |of, v| of.with(self.kind(id, *v)));
         if elements.is_some() {
             Kind::List(of)
@@ -843,7 +960,7 @@ impl Finder<'_> {
 
     /// What this function gives, when it is known.
     fn answers(&self, id: Id, f: Val) -> Kind {
-        let made = self.facts.codes[&id].made.get(&f).map(|f| Id::Fn(id.module(), *f));
+        let made = self.known(id).made.get(&f).map(|f| Id::Fn(id.module(), *f));
         made.and_then(|f| self.facts.codes.get(&f)).map_or(Kind::Any, |f| f.own)
     }
 
@@ -857,7 +974,7 @@ impl Finder<'_> {
     fn end(&mut self, id: Id, body: &Body, end: &End) -> Result<(), NotYet> {
         // (Where a value goes to another block has no place of its own.)
         let near = |v: Val| place(body, v);
-        let runs = self.facts.codes[&id].next(end);
+        let runs = self.known(id).next(end);
         for (n, goto) in end.gotos().into_iter().enumerate() {
             if !runs.contains(&goto.to) {
                 continue;

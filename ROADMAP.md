@@ -239,6 +239,8 @@ chaque semaine, 280 000 programmes au hasard, les failles connues des dépendanc
 
 Elle ajoute, et n'enlève rien : Rythme **en WebAssembly hors du navigateur** et **sous Windows ARM64**.
 `rythme build --for wasm programme.ry` fait un seul fichier, que tous les systèmes lancent ([PLATFORMS.md](docs/PLATFORMS.md#webassembly--wasi)).
+Le code machine garde un entier dans un registre tant qu'il y tient, et lit deux à quatre fois plus vite une liste de nombres dans une
+boucle.
 
 ## Phase 0 — Audit et gel des fondations
 
@@ -319,7 +321,7 @@ erreur, ni sa place.
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
 | Constantes, code inutile, copies, sauts | en cours | quatre passes dans `crates/rythme-ir` | chacune seule, comparée à la VM |
-| Bornes des entiers, listes compactes, fonctions en deux versions | existe | depuis la 5.9, dans `crates/rythme-native` ([NATIVE.md](docs/architecture/NATIVE.md#les-valeurs)) | `tests/random_bounds.rs` |
+| Bornes des entiers, listes compactes, fonctions en deux versions, boucles en deux copies | existe | depuis la 5.9 et la 5.10, dans `crates/rythme-native` ([NATIVE.md](docs/architecture/NATIVE.md#les-valeurs)) | `tests/random_bounds.rs`, `random_growth.rs` |
 | Fonctions mises en place (*inlining*), boucles | à faire | | même comparaison, et le [laboratoire](docs/BENCHMARKS.md) |
 | Moins d'allocations (*escape analysis*) | partiel | la VM change sur place ce que personne d'autre ne tient | la mémoire tenue, mesurée |
 | Appels terminaux | existe | garantis par la VM et par le code machine, sans limite | `bench/count.ry` |
@@ -392,7 +394,7 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Programmes au hasard | existe | à chaque test, avec une graine fixe ; et 280 000 programmes chaque semaine, avec une graine nouvelle, depuis la 5.9 | `.github/workflows/weekly.yml` |
+| Programmes au hasard | existe | à chaque test, avec une graine fixe ; et 320 000 programmes chaque semaine, avec une graine nouvelle, depuis la 5.9 | `.github/workflows/weekly.yml` |
 | Conformité | existe | la suite de la phase 0 ; une ligne de plus par façon d'exécuter | |
 | Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est 5 à 21 fois plus lente que Rust, le code machine 1,5 à 4 fois | `bench/lab/lab.py` |
 | Mesures face à Blood | à faire | possible depuis la 5.6 : le code machine sait lancer le laboratoire | la même ligne du même tableau |

@@ -1,0 +1,27 @@
+# A list whose row has room, then a value that holds this list after its
+# elements: the row must not hold itself.
+type Box = Box(xs)
+
+fn records(n)
+  xs = [1 "x" 2.5]
+  r = {x: 0 y: "y"}
+  for i in 1..n do
+    r = {..r x: i y: xs}
+    if len(xs) < 12 then xs = push(xs r) else xs = [r]
+  end
+  [len(xs) r.x len(r.y)]
+end
+
+fn others(n)
+  xs = [1 "x"]
+  for i in 1..n do
+    xs = push(xs Box(xs))
+    xs = push(xs Some(xs))
+    xs = push(xs fn() = xs)
+    xs = push(xs dict([["a" xs]]))
+    xs = [..xs {x: xs}]
+    if len(xs) > 30 then xs = [i]
+  end
+  len(xs)
+end
+print(records(5) records(40) others(3) others(20))

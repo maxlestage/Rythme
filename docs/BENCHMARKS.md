@@ -57,6 +57,30 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
+## Les nombres du 30 décembre 2026 : la 5.10
+
+Même machine, mêmes outils, mêmes programmes ; charge de 1,0 à 1,1. Toutes les réponses étaient égales. Chaque temps est dans
+[`resultats/2026-12-30-5.10.json`](../bench/lab/resultats/2026-12-30-5.10.json).
+
+| Programme | rythme-vm | rythme-natif | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|---:|
+| `vide` | 3,1 (2,9 à 3,4) ×1,94 | 2,6 (2,5 à 3,0) ×1,66 | 1,6 (1,4 à 1,7) | 1,5 (1,5 à 1,8) ≈ | 1,3 (1,2 à 1,5) ≈ | 1,5 (1,3 à 1,9) ≈ |
+| `appels` | 1065 (1056 à 1127) ×9,45 | 149 (148 à 150) ×1,32 | 113 (112 à 113) | 63,4 (62,7 à 64,1) ×0,56 | 34,9 (34,6 à 35,4) ×0,31 | 101 (101 à 103) ×0,90 |
+| `entiers` | 474 (471 à 492) ×6,88 | 69,3 (68,9 à 71,9) ≈ | 68,9 (68,5 à 70,2) | 41,0 (40,8 à 41,7) ×0,60 | 55,9 (55,7 à 56,5) ×0,81 | 63,9 (63,3 à 64,7) ×0,93 |
+| `crible` | 565 (549 à 589) ×20 | 44,2 (43,3 à 45,4) ×1,58 | 27,9 (27,7 à 29,3) | 24,8 (24,3 à 25,6) ×0,89 | 27,5 (26,9 à 29,3) ≈ | 27,1 (26,6 à 28,6) ≈ |
+| `matrices` | 700 (695 à 800) ×12 | 75,1 (74,3 à 77,8) ×1,31 | 57,3 (56,9 à 58,4) | 57,6 (57,1 à 58,4) ≈ | 15,0 (14,8 à 15,3) ×0,26 | 28,3 (27,0 à 29,3) ×0,49 |
+| `mots` | 267 (266 à 300) ×4,46 | 198 (196 à 204) ×3,31 | 59,9 (59,2 à 60,5) | 59,3 (58,9 à 61,7) ≈ | 54,5 (52,0 à 60,0) ≈ | 64,0 (62,8 à 66,4) ×1,07 |
+
+Ce que cela dit :
+
+- **`entiers` prend le temps de Rust** quand Rust vérifie aussi les débordements, et Rythme continue au-delà de 64 bits au lieu de
+  s'arrêter. De 98,5 à 69,3 ms.
+- **`crible` prend la moitié du temps de la 5.9**, `matrices` un cinquième de moins : une boucle ne cherche plus à chaque tour où est
+  sa liste.
+- **`appels` n'a pas changé** : 149 ms au lieu de 151. C'est `rust` qui est plus lent ce jour-là (113 ms au lieu de 87,6, le même
+  programme) ; le ×1,32 vient de là, pas de Rythme.
+- **`mots` gagne 23 %** : chaque clé d'un dictionnaire garde une marque de ses premières lettres. Il reste le plus loin de Rust.
+
 ## Les nombres du 30 décembre 2026 : la 5.9
 
 Même machine, mêmes outils, mêmes programmes ; charge de 1,1 à 1,3. Toutes les réponses étaient égales. Chaque temps est dans

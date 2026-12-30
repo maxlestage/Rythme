@@ -12,20 +12,24 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
-### Changed
-
-- Machine code (`rythme build --native`): a loop through a list of numbers is up to four times as fast, `repeat([x] n)` eight times, and a loop up to `n` keeps more numbers in the registers of the processor. The sieve of the lab takes half the time, the product of matrices a fifth less.
-- Dictionaries and sets with short texts as keys are faster: a program that counts words takes 22 % less time in machine code, 10 % without it.
-
 ## [5.10.0] - 2026-12-30
 
-Rythme in WebAssembly outside of a browser, and on Windows with an ARM processor. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.
+Rythme in WebAssembly outside of a browser, on Windows with an ARM processor, and faster loops in machine code. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.
 
 ### Added
 
 - **`rythme build --for wasm hello.ry` makes one `.wasm` file that every system runs**, with [wasmtime](https://wasmtime.dev) or any other program that knows WASI: `wasmtime --dir . hello.wasm`. It calculates, prints and reads files as elsewhere; it has no network, no windows and no threads ([manual](docs/reference.md#712-a-program-to-give-away-rythme-build)).
 - `rythme.wasm` (`rythme-wasm.tar.gz`): the command `rythme` itself in WebAssembly.
 - Windows on ARM has its own program, faster than the emulated one: `install.ps1` chooses it, and `rythme build --for windows-arm64` makes programs for it.
+
+### Changed
+
+- **`rythme build --native` is faster in loops.** A whole number without a limit stays in one register as long as it has 64 bits, and the program continues with a longer one when it goes beyond: a loop on whole numbers takes 30 % less time. A loop through a list of numbers is up to four times as fast, `repeat([x] n)` eight times; the sieve of the lab takes half the time, the product of matrices a fifth less.
+- Dictionaries and sets with short texts as keys are faster: a program that counts words takes 22 % less time in machine code, 10 % without it.
+
+### Fixed
+
+- `rythme build --native`: a list that received a record, an `Option` or another value holding this same list could keep its memory until the end of the program.
 
 ## [5.9.0] - 2026-12-30
 

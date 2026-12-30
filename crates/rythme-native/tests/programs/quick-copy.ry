@@ -1,0 +1,92 @@
+# A loop first counts with numbers of 64 bits; one that goes beyond them
+# continues with longer ones, from the middle of its turn.
+
+fn collatz(n)
+  x = n
+  steps = 0
+  highest = n
+  while x != 1 do
+    x = if x % 2 == 0 then x // 2 else 3 * x + 1
+    if x > highest then highest = x
+    steps += 1
+  end
+  [steps highest]
+end
+print(collatz(27) collatz(9223372036854775807) collatz(9223372036854775808))
+
+fn powers(b n)
+  out = []
+  p = 1
+  for i in 1..n do
+    p = p * b
+    out = push(out "{i}: {p}")
+  end
+  last(out)
+end
+print(powers(3 10) powers(3 45) powers(-7 60))
+
+# Every kind of value lives when it leaves.
+fn mixed(n texts)
+  kept = [1.5 2.5]
+  words = []
+  r = {total: 0 name: "x"}
+  sum = 9000000000000000000
+  half = 0.5
+  for t in texts do
+    for i in 1..n do
+      sum = sum + i * 1000000000000000
+      half += 0.25
+      if i % 50 == 0 then words = push(words "{t}{sum}")
+    end
+    r = {..r total: r.total + sum}
+    kept = push(kept half)
+  end
+  [sum half len(words) last(words) r kept]
+end
+print(mixed(100 ["a" "b" "c"]))
+
+# Back under 64 bits, it stays with the longer ones, and says the same.
+fn down(n)
+  x = n
+  y = 0
+  while x > 0 do
+    y = y - x * 4
+    x = x // 3 - 1
+  end
+  [x y -y]
+end
+print(down(5) down(9223372036854775807) down(4611686018427387904))
+
+fn lowest(n)
+  x = 0
+  for i in 1..n do
+    x = -(x + 4611686018427387904)
+    x = -(-x) - 4611686018427387904
+    if i > 3 then x = x // -1
+  end
+  x
+end
+print(lowest(1) lowest(2) lowest(6))
+
+# Two loops, and what the first one leaves for the second.
+fn both(n)
+  a = 1
+  for _ in 1..n do a = a * 2 + 1
+  b = 0
+  for i in 1..n do b = b + a // i
+  c = [a b]
+  while a > 10 do a = a // 10
+  [a b c]
+end
+print(both(10) both(62) both(63) both(64) both(200))
+
+fn fails(n)
+  x = 1
+  for i in 1..n do
+    x = x * 5
+    if x > 100000000000000000000 then x = x // (i - 29)
+  end
+  x
+end
+print(fails(20))
+print(fails(40))

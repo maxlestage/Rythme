@@ -10,7 +10,7 @@
 //! The common case of an operation (two whole numbers of 64 bits, two Floats)
 //! is a few instructions; everything else goes to the runtime, out of the way.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::types::{F64, I32, I64, I8};
@@ -640,6 +640,66 @@ fn free(b: &mut FunctionBuilder, m: &mut ObjectModule, drop: FuncId, kind: Value
     b.switch_to_block(after);
 }
 
+/// The two copies of a code of `Facts::quick`. The first one starts; it leaves
+/// for the second one, for good, just before a calculation whose result needs
+/// more than 64 bits.
+struct Copies<'a> {
+    /// What is certain in the second copy.
+    usual: &'a Known,
+    /// Is the second one being made?
+    second: bool,
+    /// Its values: several ways lead to a place in it.
+    vars: HashMap<Val, Vec<Variable>>,
+    /// The places where the first one leaves, an instruction of a block, and
+    /// where they are in the second one.
+    leaves: BTreeMap<(Block, usize), ir::Block>,
+    /// The values that each block needs from outside of it.
+    needs: Vec<HashSet<Val>>,
+}
+
+/// The values read there, and those of the lists that are never made.
+fn read_there(body: &Body, kinds: &[Kind], reads: Vec<Val>) -> Vec<Val> {
+    let absent = |v: &Val| kinds[v.0 as usize] == Kind::Arguments;
+    let made = |v: Val| body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == v).map(|i| i.op.reads());
+    reads.into_iter().flat_map(|v| if absent(&v) { made(v).unwrap_or_default() } else { vec![v] }).collect()
+}
+
+impl<'a> Copies<'a> {
+    fn of(body: &Body, usual: &'a Known) -> Copies<'a> {
+        let mut c =
+            Copies { usual, second: false, vars: HashMap::new(), leaves: BTreeMap::new(), needs: vec![HashSet::new(); body.blocks.len()] };
+        let mut order = body.order();
+        order.reverse();
+        let mut changed = true;
+        while std::mem::take(&mut changed) {
+            for b in &order {
+                let mut now = c.needed(body, *b, 0);
+                now.retain(|v| !body.block(*b).params.contains(v));
+                let slot = &mut c.needs[b.0 as usize];
+                if now.len() != slot.len() {
+                    (*slot, changed) = (now, true);
+                }
+            }
+        }
+        c
+    }
+
+    /// The values that something reads from the instruction `n` of this block.
+    fn needed(&self, body: &Body, at: Block, n: usize) -> HashSet<Val> {
+        let block = body.block(at);
+        let read = |vs| read_there(body, &self.usual.vals, vs);
+        let mut now: HashSet<Val> = read(block.end.reads()).into_iter().collect();
+        for g in block.end.gotos() {
+            now.extend(&self.needs[g.to.0 as usize]);
+        }
+        for i in block.insts[n..].iter().rev() {
+            now.remove(&i.out);
+            now.extend(read(i.op.reads()));
+        }
+        now
+    }
+}
+
 /// Where the answer of a comparison goes when the next thing is an `if`.
 type Ways = Option<(ir::Block, ir::Block)>;
 
@@ -650,8 +710,11 @@ struct Code<'m, 'a, 'f> {
     body: &'a Body,
     kinds: &'a [Kind],
     known: &'a Known,
-    /// The block being made.
+    /// The block being made, and its instruction.
     at: Block,
+    n: usize,
+    /// For a code made twice.
+    copies: Option<Copies<'a>>,
     counts: Vec<BlockCounts>,
     vals: Vec<Option<Held>>,
     /// How many times each value is read.
@@ -693,7 +756,9 @@ struct Slots {
 fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut FunctionBuilderContext) -> Slots {
     let (id, less, tail) = piece;
     let body = id.body(maker.p);
-    let known = &maker.facts.codes[&id];
+    let usual = &maker.facts.codes[&id];
+    let quick = maker.facts.quick.get(&id);
+    let known = quick.unwrap_or(usual);
     // (Cranelift keeps the places from the first one it sees, and the one just
     // before it would read as no place at all: `note` needs them all.)
     func.params.ensure_base_srcloc(SourceLoc::new(0));
@@ -745,6 +810,8 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
         kinds: &known.vals,
         known,
         at: Block(0),
+        n: 0,
+        copies: quick.map(|_| Copies::of(body, usual)),
         again: read_again(body, &known.vals, &loops),
         loops,
         rows: HashMap::new(),
@@ -764,6 +831,7 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
     for block in reached(body, body.starts[less], known) {
         code.block(block);
     }
+    code.second_copy();
     code.b.seal_all_blocks();
     let config = code.maker.m.target_config();
     code.b.finalize(config);
@@ -795,6 +863,8 @@ fn go_on(maker: &mut Maker, to: Piece, taken: usize, func: &mut ir::Function, fr
         kinds: &known.vals,
         known,
         at: Block(0),
+        n: 0,
+        copies: None,
         again: HashMap::new(),
         loops: Loops::none(),
         rows: HashMap::new(),
@@ -889,8 +959,112 @@ fn most(body: &Body) -> usize {
 }
 
 impl Code<'_, '_, '_> {
-    fn get(&self, v: Val) -> Held {
-        self.vals[v.0 as usize].clone().expect("a value computed before")
+    fn get(&mut self, v: Val) -> Held {
+        let k = self.kinds[v.0 as usize];
+        if !self.is_second() || k == Kind::Arguments {
+            return self.vals[v.0 as usize].clone().expect("a value computed before");
+        }
+        let vars = self.vars(v);
+        let w: Vec<Value> = vars.into_iter().map(|x| self.b.use_var(x)).collect();
+        match k {
+            Kind::Ctor => Held::Unit,
+            Kind::Range(first) => Held::Range(Box::new(held(first.map_or(Kind::Any, Kind::Small), &w)), w[w.len() - 1]),
+            k => held(k, &w),
+        }
+    }
+
+    fn set(&mut self, v: Val, h: Held) {
+        if self.is_second() {
+            self.set_second(v, &h);
+        } else {
+            self.vals[v.0 as usize] = Some(h);
+        }
+    }
+
+    // ----- a code made twice ----------------------------------------------
+
+    fn is_second(&self) -> bool {
+        self.copies.as_ref().is_some_and(|c| c.second)
+    }
+
+    fn is_first(&self) -> bool {
+        self.copies.as_ref().is_some_and(|c| !c.second)
+    }
+
+    /// The words of a value of the second copy.
+    fn vars(&mut self, v: Val) -> Vec<Variable> {
+        let (copies, b) = (self.copies.as_mut().expect("a code made twice"), &mut self.b);
+        let types = match copies.usual.vals[v.0 as usize] {
+            Kind::Arguments | Kind::Ctor => vec![],
+            Kind::Range(Some(_)) => vec![I64; 2],
+            Kind::Range(None) => vec![I64; 3],
+            k => words(k).to_vec(),
+        };
+        copies.vars.entry(v).or_insert_with(|| types.into_iter().map(|t| b.declare_var(t)).collect()).clone()
+    }
+
+    /// `v` is this, in the second copy.
+    fn set_second(&mut self, v: Val, h: &Held) {
+        let w = match (self.copies.as_ref().expect("a code made twice").usual.vals[v.0 as usize], h) {
+            (Kind::Arguments | Kind::Ctor, _) => vec![],
+            (Kind::Range(numbers), Held::Range(first, n)) => {
+                let mut w = self.as_kind(first, numbers.map_or(Kind::Any, Kind::Small));
+                w.push(*n);
+                w
+            }
+            // (No value comes here: only the code must hold together.)
+            (Kind::Never, Held::Range(..) | Held::Arguments(_)) => vec![self.int(0), self.int(0)],
+            (k, h) => self.as_kind(h, k),
+        };
+        for (x, w) in self.vars(v).into_iter().zip(w) {
+            self.b.def_var(x, w);
+        }
+    }
+
+    /// From this block of the first copy, goes on in the second one, which does
+    /// the instruction being made again.
+    fn leave(&mut self, from: ir::Block) {
+        self.b.switch_to_block(from);
+        let (at, n, body) = ((self.at, self.n), self.n, self.body);
+        let mut needed: Vec<Val> = self.copies.as_ref().expect("a code made twice").needed(body, self.at, n).into_iter().collect();
+        needed.sort_unstable();
+        for v in needed {
+            let h = self.get(v);
+            self.set_second(v, &h);
+        }
+        let (copies, b) = (self.copies.as_mut().expect("a code made twice"), &mut self.b);
+        let to = *copies.leaves.entry(at).or_insert_with(|| b.create_block());
+        self.b.ins().jump(to, &[]);
+    }
+
+    /// The code where the first copy leaves, and what follows it.
+    fn second_copy(&mut self) {
+        let body = self.body;
+        let Some(copies) = &mut self.copies else { return };
+        if copies.leaves.is_empty() {
+            return;
+        }
+        copies.second = true;
+        let known = copies.usual;
+        let mut todo: Vec<Block> = copies.leaves.keys().map(|l| l.0).collect();
+        let mut seen: HashSet<Block> = todo.iter().copied().collect();
+        while let Some(at) = todo.pop() {
+            todo.extend(known.next(&body.block(at).end).into_iter().filter(|to| seen.insert(*to)));
+        }
+        (self.known, self.kinds, self.counts) = (known, &known.vals, counts::of(body, &known.vals));
+        // (What the first copy keeps for its loops is not known here.)
+        self.again.clear();
+        self.rows.clear();
+        for i in body.blocks.iter().flat_map(|b| &b.insts) {
+            if let (Op::List(vs), Kind::Arguments) = (&i.op, self.kinds[i.out.0 as usize]) {
+                self.vals[i.out.0 as usize] = Some(Held::Arguments(vs.clone()));
+            }
+        }
+        self.blocks = body.blocks.iter().map(|_| self.b.create_block()).collect();
+        for at in body.order().into_iter().filter(|b| seen.contains(b)) {
+            self.b.set_cold_block(self.blocks[at.0 as usize]);
+            self.block(at);
+        }
     }
 
     fn int(&mut self, n: i64) -> Value {
@@ -1033,6 +1207,9 @@ impl Code<'_, '_, '_> {
             h @ (Held::Any(..) | Held::List(..)) => self.share(&h),
             Held::Range(first, n) => {
                 let Held::Any(kind, bits) = *first else { return };
+                if self.frame.is_none() {
+                    return self.share(&first);
+                }
                 self.vals[v.0 as usize] = Some(Held::Any(kind, bits));
                 self.dup(v);
                 self.vals[v.0 as usize] = Some(Held::Range(first, n));
@@ -1145,6 +1322,13 @@ impl Code<'_, '_, '_> {
         };
         let count = data.insts.len() - last.map_or(0, |()| 1);
         for (n, (inst, change)) in data.insts.iter().zip(&plan.insts).take(count).enumerate() {
+            self.n = n;
+            if self.is_second() {
+                if let Some(here) = self.copies.as_ref().and_then(|c| c.leaves.get(&(at, n)).copied()) {
+                    self.b.ins().jump(here, &[]);
+                    self.b.switch_to_block(here);
+                }
+            }
             change.dup.iter().for_each(|v| self.dup(*v));
             self.held_at(i, n + 1);
             // (Only its own cases that call the runtime free what an operator
@@ -1159,7 +1343,7 @@ impl Code<'_, '_, '_> {
                     self.fit(held, self.kinds[inst.out.0 as usize])
                 }
             };
-            self.vals[inst.out.0 as usize] = Some(held);
+            self.set(inst.out, held);
             if !self.frame.as_ref().is_some_and(|f| f.0.fixed[inst.out.0 as usize]) {
                 self.home(inst.out);
             }
@@ -1181,7 +1365,9 @@ impl Code<'_, '_, '_> {
                 } else {
                     let c = self.condition(*v, (*span, *span));
                     self.b.ins().brif(c, ways.0, &[], ways.1, &[]);
-                    self.vals[v.0 as usize] = Some(Held::Bool(c));
+                    if !self.is_second() {
+                        self.vals[v.0 as usize] = Some(Held::Bool(c));
+                    }
                 }
                 let runs = self.known.ways(*v);
                 let ways = [(ways.0, runs.0), (ways.1, runs.1)];
@@ -1307,6 +1493,13 @@ impl Code<'_, '_, '_> {
     fn jump(&mut self, g: &Goto, change: &counts::Change, given: &[Held]) {
         change.dup.iter().for_each(|v| self.dup(*v));
         let params = &self.body.block(g.to).params;
+        if self.is_second() {
+            let all: Vec<Held> = given.iter().cloned().chain(g.args.iter().map(|a| self.get(*a))).collect();
+            change.drop.iter().for_each(|v| self.drop(*v));
+            params.iter().zip(&all).for_each(|(p, h)| self.set_second(*p, h));
+            self.b.ins().jump(self.blocks[g.to.0 as usize], &[]);
+            return;
+        }
         let mut args = Vec::new();
         let all: Vec<Held> = given.iter().cloned().chain(g.args.iter().map(|a| self.get(*a))).collect();
         for (p, h) in params.iter().zip(&all) {
@@ -1471,7 +1664,8 @@ impl Code<'_, '_, '_> {
         lists.sort_unstable();
         lists.dedup();
         for v in lists {
-            let (kind, bits) = self.any(&self.get(v));
+            let h = self.get(v);
+            let (kind, bits) = self.any(&h);
             let size = if words(self.of(v))[0] == I8 { 1 } else { 8 };
             let (data, layout, start) = (self.data(bits), self.layout(bits), self.start(kind));
             let is_wide = self.b.ins().icmp_imm_u(IntCC::Equal, layout, 0);
@@ -1611,11 +1805,14 @@ impl Code<'_, '_, '_> {
             good = self.b.ins().band(good, short);
         }
         if matches!(x, Held::List(..) | Held::Any(..)) {
-            // (A list could hold this very row: only when the row is shared.)
-            let list = self.is_list(x);
+            // (It could hold this very row, when the row is shared: a list, or
+            // what is made of values, like a record.)
+            let (xk, _) = self.any(x);
+            let tag = self.tag(xk);
+            let made = self.b.ins().icmp_imm_u(IntCC::UnsignedGreaterThanOrEqual, tag, abi::LIST);
             let owners = load(self, abi::OWNERS);
             let alone = self.b.ins().icmp_imm_s(IntCC::Equal, owners, 1);
-            let plain = self.b.ins().bxor_imm_u(list, 1);
+            let plain = self.b.ins().bxor_imm_u(made, 1);
             let safe = self.b.ins().bor(plain, alone);
             good = self.b.ins().band(good, safe);
         }
@@ -2786,6 +2983,12 @@ impl Code<'_, '_, '_> {
             if let (Kind::Small(s), BinOp::Add | BinOp::Sub | BinOp::Mul) = (to.kind, op) {
                 return self.small(op, x, y, s, spans, to);
             }
+            if self.is_first() && op == BinOp::IntDiv && sure.0 <= 0 {
+                // (By 0, or by -1 the smallest number.)
+                let bad = self.slow(to);
+                self.ints(op, x, y, positive, sure, to);
+                return self.leave(bad);
+            }
             self.ints(op, x, y, positive, sure, to);
             return self.other(op, &ha, &hb, spans, drop, to);
         }
@@ -2838,6 +3041,11 @@ impl Code<'_, '_, '_> {
         let (r, over) = self.checked(op, x, y);
         let (bad, good) = (self.cold(), self.b.create_block());
         self.b.ins().brif(over, bad, &[], good, &[]);
+        if self.is_first() {
+            self.leave(bad);
+            self.b.switch_to_block(good);
+            return self.answer(to, Held::Small(r));
+        }
         self.b.switch_to_block(bad);
         let site = self.site(spans, false);
         let here = self.here(site);
