@@ -116,6 +116,9 @@ Reste `i += 1` dans une boucle dont rien ne borne le nombre de tours. Ajouter 1 
 demande des mois de calcul avant de dépasser 64 bits. Ces nombres gardent donc un seul registre, et l'addition vérifie quand
 même : au bout de ces mois, le programme s'arrêterait avec un message, jamais avec un nombre faux.
 
+Dans une boucle `for i in 1..n`, `n` a aussi une limite, même si rien ne le dit : une plage de plus de 50 millions de nombres est
+refusée. Un `while j <= n` à l'intérieur en profite.
+
 **Une fonction en deux versions.** Rien ne dit que `fib(int(args()[0]))` reçoit un petit nombre. La fonction est alors faite
 deux fois : une pour toute valeur, une pour les entiers de 64 bits. L'appel regarde ce qu'il donne, et choisit. Dans la seconde,
 tout ce qui précède s'applique : `fib(n - 1)` y va tout droit.
@@ -141,6 +144,11 @@ la rangée. `drop(xs 1)` ne copie donc rien.
 
 Une fiche et une valeur d'un `type` sont faites de même, avec leur forme (les noms des champs) ou leur constructeur. Un
 dictionnaire et un ensemble sont l'arbre de `rythme` (`crates/rythme-vm/src/dict.rs`), qui tient des valeurs du code machine.
+
+Une boucle qui lit toujours la même liste de nombres ou de `Bool` cherche **une seule fois** où elle est : l'adresse du premier
+élément, et la distance entre deux. C'est juste tant que la boucle tient la liste : une rangée ne bouge que si rien d'autre ne la
+tient, et celle qui s'élargit laisse ses nombres où ils étaient. `ways.rs` trouve les boucles, et la plus grande où la liste ne
+change pas.
 
 ### Les fonctions du langage
 

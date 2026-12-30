@@ -1,0 +1,98 @@
+# Where the elements of a list are is found once for a whole loop: what else
+# changes in the loop must not show.
+
+fn grows(xs)
+  ys = xs
+  total = 0
+  for x in xs do
+    ys = push(ys x * 2)
+    total += x
+  end
+  [total len(ys) xs ys]
+end
+print(grows([1 2 3 4 5 6 7 8]))
+
+# The same row, with room after its elements, then too short.
+fn shared(n)
+  xs = []
+  for i in 1..n do xs = push(xs i)
+  ys = xs
+  seen = 0
+  for x in xs do
+    ys = push(ys "text {x}")
+    xs = push(xs x)
+    seen += x
+  end
+  [seen len(xs) len(ys) ys[n] xs[n]]
+end
+print(shared(5) shared(9) shared(100))
+
+# Changed, and widened by a text, while a loop reads it.
+fn changed(xs)
+  out = []
+  for x in xs do
+    xs[0] = x
+    xs[len(xs) - 1] = "end"
+    out = push(out x)
+  end
+  [out xs]
+end
+print(changed([true false true true false true]))
+print(changed([1.5 2.5 3.5 4.5 5.5 6.5]))
+
+# Read by its places, in loops inside loops, from the middle of a row.
+fn places(xs rows)
+  part = drop(xs 3)
+  total = 0
+  for _ in 1..rows do
+    for i in 0..len(part) - 1 do
+      total += part[i] * xs[i % 40]
+      if part[i] % 7 == 0 then part = push(part i)
+      if total > 100000 then break
+    end
+  end
+  [total len(part)]
+end
+print(places([..1..40] 3))
+
+# Another list at each turn of the loop around, or none.
+fn rows(grid)
+  sums = []
+  for row in grid do
+    if len(row) == 0 then continue
+    s = 0
+    i = 0
+    while i < len(row) do
+      s += row[i] + grid[0][0]
+      i += 1
+    end
+    for x in row do s += x
+    sums = push(sums s)
+  end
+  sums
+end
+print(rows([[1 2 3 4 5] [] [6 7 8 9 10 11] [12]]))
+
+fn extremes(xs)
+  best = xs[0]
+  for x in xs do if x > best then best = x
+  for i in 0..len(xs) - 1 do if xs[len(xs) - 1 - i] < best then best -= 0.5
+  best
+end
+print(extremes([0.5 -1.5 7.25 3.0 2.0]) extremes([1.0]))
+
+# `n` is not far after the start of `a..n`: more is refused.
+fn far(n)
+  count = 0
+  for i in 5..n do
+    j = i * i
+    while j <= n do
+      j += n
+      count += 1
+    end
+  end
+  count + n
+end
+print(far(40) far(4) far(-9000000000000000000))
+print(repeat([true] 3) repeat([true] 6) repeat([2.5] 5) repeat([7] 0) len(repeat([1] 1000)))
+print(far(9000000000000000000))

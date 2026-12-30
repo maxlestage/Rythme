@@ -17,7 +17,7 @@ use rythme_ir::syntax::{BinOp, Span, Sym, UnOp};
 
 use crate::functions::{At, What, Wrong};
 use crate::kinds::{self, Bounds, Kind, Of};
-use crate::ways::{self, Ways};
+use crate::ways::{self, Loops, Said, Ways};
 use crate::{counts, NotYet, Program};
 
 /// Some code of the program: a function, or a line outside of any.
@@ -86,7 +86,12 @@ impl Known {
     /// What `v` is in this block.
     pub fn there(&self, at: Block, v: Val) -> Kind {
         let Kind::Small(mut s) = self.vals[v.0 as usize] else { return self.vals[v.0 as usize] };
-        let other = |y: Val| if let Kind::Small(s) = self.vals[y.0 as usize] { Some(s) } else { None };
+        let all = |y: Val| if let Kind::Small(s) = self.vals[y.0 as usize] { Some(s) } else { None };
+        // (Of the others, only what the `for`s around say.)
+        let other = |y: Val| {
+            let followed = self.ways.there(at).filter(|s| matches!(s, Said::Followed(..)));
+            all(y).map(|s| followed.fold(s, |s, said| ways::narrowed(said, y, s, all).unwrap_or(s)))
+        };
         for said in self.ways.there(at) {
             match ways::narrowed(said, v, s, other) {
                 Some(new) => s = new,
@@ -94,6 +99,10 @@ impl Known {
             }
         }
         Kind::Small(s)
+    }
+
+    pub fn loops(&self, body: &Body) -> Loops {
+        Loops::of(body, &self.ways)
     }
 
     /// The next blocks that may run.

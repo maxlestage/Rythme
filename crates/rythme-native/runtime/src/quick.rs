@@ -275,7 +275,10 @@ fn on_list(name: &str, l: Raw, rest: &[Raw], args: &[Raw]) -> Option<Raw> {
         ("occurrences", [x]) => int(list::all(l).filter(|y| equal(y, x)).count()),
         ("repeat", [n]) if n.kind == abi::INT && n.bits >= 0 => {
             let size = usize::try_from(n.bits).ok()?.checked_mul(len).filter(|n| *n <= MAX_LIST)?;
-            made(size, std::iter::repeat_n(list::all(l), n.bits as usize).flatten())
+            match list::all(l).first() {
+                Some(x) if len == 1 && matches!(x.kind, abi::BOOL | abi::INT | abi::FLOAT) => list::repeated(x, size),
+                _ => made(size, std::iter::repeat_n(list::all(l), n.bits as usize).flatten()),
+            }
         }
         ("join", _) => return joined(list::all(l), if let [by] = rest { text(*by)? } else { "" }),
         ("rotate_by", _) if len > 0 => {

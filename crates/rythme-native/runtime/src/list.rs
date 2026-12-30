@@ -488,6 +488,24 @@ pub fn make_of(n: usize, items: impl Iterator<Item = Raw>) -> Raw {
     row.list(0, row.head().used)
 }
 
+/// The list of `n` times `x`, which is neither counted nor made of others.
+pub fn repeated(x: Raw, n: usize) -> Raw {
+    if n <= SHORT || !is_compact(x.kind) {
+        return make(std::iter::repeat_n(x, n));
+    }
+    let row = Row::new(n, x.kind);
+    // SAFETY: a new row, with room for `n` numbers or Bools.
+    unsafe {
+        let data = row.head().data;
+        match x.kind {
+            abi::BOOL => data.write_bytes(x.bits as u8, n),
+            _ => (0..n).for_each(|i| data.cast::<i64>().add(i).write(x.bits)),
+        }
+        (*row.0).used = n;
+    }
+    row.list(0, n)
+}
+
 /// A record with these fields, or a value of a `type`: owns the values now.
 fn whole(tag: i64, of: usize, n: usize, items: impl Iterator<Item = Raw>) -> Raw {
     let head = row(n, of);

@@ -1,6 +1,7 @@
 //! What the `if`s before some code say of the numbers there: under
 //! `if i < n`, `i` is less than `n`.
 
+use rythme::interp::MAX_LIST;
 use rythme_ir::hir::Const;
 use rythme_ir::mir::{Block, Body, End, Op, Test, Val};
 use rythme_ir::syntax::{BinOp, Num};
@@ -14,6 +15,8 @@ pub enum Said {
     Compared(BinOp, Val, Val),
     Within(Val, i64, i64),
     Not(Val, i64),
+    /// A `for` goes through `first..last`: `last` is not far after `first`.
+    Followed(Val, Val),
 }
 
 /// For each block, the block that every way to it goes through last, and what
@@ -69,6 +72,61 @@ impl Ways {
         let all = std::iter::successors(Some(b), |b| self.before[b.0 as usize]);
         all.take(MOST).filter_map(|b| self.said[b.0 as usize])
     }
+
+    /// Does every way to `b` go through `a`?
+    fn first(&self, a: Block, b: Block) -> bool {
+        std::iter::successors(Some(b), |b| self.before[b.0 as usize]).any(|b| b == a)
+    }
+}
+
+/// The loops of a body: the block where each turn starts, the blocks of a turn.
+pub struct Loops(Vec<(Block, Vec<bool>)>);
+
+impl Loops {
+    pub fn of(body: &Body, ways: &Ways) -> Loops {
+        let mut from: Vec<Vec<Block>> = vec![Vec::new(); body.blocks.len()];
+        for b in body.order() {
+            body.block(b).end.gotos().iter().for_each(|g| from[g.to.0 as usize].push(b));
+        }
+        let mut all = Vec::new();
+        for (h, before) in from.iter().enumerate() {
+            let h = Block(h as u32);
+            let mut todo: Vec<Block> = before.iter().copied().filter(|b| ways.first(h, *b)).collect();
+            if todo.is_empty() {
+                continue;
+            }
+            let mut inside = vec![false; from.len()];
+            inside[h.0 as usize] = true;
+            while let Some(b) = todo.pop() {
+                if !std::mem::replace(&mut inside[b.0 as usize], true) {
+                    todo.extend(&from[b.0 as usize]);
+                }
+            }
+            all.push((h, inside));
+        }
+        // (The outer ones first.)
+        all.sort_by_key(|(_, inside)| std::cmp::Reverse(inside.iter().filter(|b| **b).count()));
+        Loops(all)
+    }
+
+    pub fn none() -> Loops {
+        Loops(Vec::new())
+    }
+
+    pub fn any(&self) -> bool {
+        !self.0.is_empty()
+    }
+
+    /// The largest loop around the block `at`, but not around `made`.
+    pub fn around(&self, at: Block, made: Block) -> Option<Block> {
+        let has = |inside: &[bool], b: Block| inside[b.0 as usize];
+        self.0.iter().find(|(_, inside)| has(inside, at) && !has(inside, made)).map(|l| l.0)
+    }
+
+    /// Does a jump from `b` to `to` enter a loop?
+    pub fn entered(&self, b: Block, to: Block) -> bool {
+        self.0.iter().any(|(h, inside)| *h == to && !inside[b.0 as usize])
+    }
 }
 
 /// The last block that every way to `a` and every way to `b` go through.
@@ -85,13 +143,20 @@ fn common(before: &[Option<Block>], place: &[usize], mut a: Block, mut b: Block)
 /// What the way `way` out of a block says: 0 when the question of the `if` is
 /// true.
 fn said(body: &Body, b: Block, way: usize) -> Option<Said> {
+    let made = |v: Val| body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == v);
+    if let End::Next { list, .. } = &body.block(b).end {
+        let mut from = made(*list)?;
+        if let Op::Items(all, _) = from.op {
+            from = made(all)?;
+        }
+        return if let Op::Range(a, b) = from.op { Some(Said::Followed(a, b)) } else { None };
+    }
     let End::If(v, yes, no, _) = &body.block(b).end else { return None };
     if yes.to == no.to {
         return None;
     }
     let yes = way == 0;
-    let made = body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == *v)?;
-    Some(match &made.op {
+    Some(match &made(*v)?.op {
         Op::Binary(op, x, y) => {
             let op = match (op, yes) {
                 (BinOp::Lt, true) | (BinOp::Ge, false) => BinOp::Lt,
@@ -125,6 +190,11 @@ pub fn narrowed(said: Said, x: Val, s: Bounds, other: impl Fn(Val) -> Option<Bou
     let (op, y) = match said {
         Said::Within(v, lo, hi) if v == x => return s.both(Bounds::new(lo, hi)),
         Said::Not(v, n) if v == x => return without(s, n),
+        // (`rythme_range` refuses more.)
+        Said::Followed(first, last) if last == x && first != x => {
+            let most = other(first).and_then(|a| a.hi.checked_add(MAX_LIST as i64));
+            return most.map_or(Some(s), |most| s.both(Bounds::new(i64::MIN, most)));
+        }
         Said::Compared(op, a, b) if a == x && b != x => (op, other(b)),
         Said::Compared(op, a, b) if b == x && a != x => {
             let op = match op {

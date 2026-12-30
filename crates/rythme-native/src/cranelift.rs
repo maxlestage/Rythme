@@ -35,6 +35,7 @@ use crate::counts::{self, BlockCounts};
 use crate::facts::{self, Facts, Id, Known, Which};
 use crate::functions::{What, Wrong};
 use crate::kinds::{self, Bounds, Kind, Of};
+use crate::ways::Loops;
 use crate::{Backend, Options, Program, Refused, Target};
 
 pub struct Cranelift;
@@ -662,6 +663,15 @@ struct Code<'m, 'a, 'f> {
     /// Room for what the runtime gives (the first place), then its arguments.
     room: StackSlot,
     refs: HashMap<FuncId, ir::FuncRef>,
+    loops: Loops,
+    /// The lists that a loop reads again and again (see `read_again`).
+    again: HashMap<(Block, Val), Block>,
+    /// For each of these loops and of these lists: its first element, and how
+    /// far the next one is.
+    rows: HashMap<(Block, Val), (Variable, Variable)>,
+    /// Where the address of the frame is kept, in a function with a loop: read
+    /// there, it does not keep one of the few registers that calls leave alone.
+    own: Option<StackSlot>,
     /// Where each value has a field, that a question found.
     places: HashMap<(Val, Sym), Variable>,
     /// For the code that a task may run: what its frame holds, and where.
@@ -703,6 +713,12 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
         (f, homes)
     });
     let homes = frame.as_ref().map(|f| f.1);
+    let loops = known.loops(body);
+    let own = loops.any().then(|| slot(8));
+    if let Some(own) = own {
+        let fp = b.ins().get_frame_pointer(I64);
+        b.ins().stack_store(I64, fp, own, 0);
+    }
     if let Some(kept) = kept {
         b.ins().stack_store(I64, given[args + 1], kept, 0);
     }
@@ -729,6 +745,10 @@ fn code(maker: &mut Maker, piece: Piece, func: &mut ir::Function, frontend: &mut
         kinds: &known.vals,
         known,
         at: Block(0),
+        again: read_again(body, &known.vals, &loops),
+        loops,
+        rows: HashMap::new(),
+        own,
         places: HashMap::new(),
         left: given[args],
         tail: kept.map(|k| (k, given[args + 2])),
@@ -775,6 +795,10 @@ fn go_on(maker: &mut Maker, to: Piece, taken: usize, func: &mut ir::Function, fr
         kinds: &known.vals,
         known,
         at: Block(0),
+        again: HashMap::new(),
+        loops: Loops::none(),
+        rows: HashMap::new(),
+        own: None,
         places: HashMap::new(),
         left: given[1 + 2 * own],
         tail: None,
@@ -821,6 +845,31 @@ fn reached(body: &Body, start: Block, known: &Known) -> Vec<Block> {
     // (`order` gives b0 and what follows it first: here, after what leads to it.)
     let first = out.iter().position(|b| *b == start).expect("the start");
     out.rotate_left(first);
+    out
+}
+
+/// The loops that read again and again a list of numbers or of Bools made
+/// before: for each read, the first block of the loop.
+fn read_again(body: &Body, kinds: &[Kind], loops: &Loops) -> HashMap<(Block, Val), Block> {
+    let good = |v: &Val| matches!(kinds[v.0 as usize], Kind::List(of) if matches!(of.element(), Kind::Bool | Kind::Small(_) | Kind::Float));
+    let blocks = || body.blocks.iter().enumerate().map(|(b, data)| (Block(b as u32), data));
+    let mut out = HashMap::new();
+    if !loops.any() {
+        return out;
+    }
+    let mut made = HashMap::new();
+    for (b, data) in blocks() {
+        made.extend(data.params.iter().chain(data.insts.iter().map(|i| &i.out)).filter(|v| good(v)).map(|v| (*v, b)));
+    }
+    for (b, data) in blocks() {
+        let through = if let End::Next { list, .. } = &data.end { Some(*list) } else { None };
+        let indexed = data.insts.iter().filter_map(|i| if let Op::Index(x, _) = i.op { Some(x) } else { None });
+        for v in indexed.chain(through) {
+            if let Some(h) = made.get(&v).and_then(|made| loops.around(b, *made)) {
+                out.insert((b, v), h);
+            }
+        }
+    }
     out
 }
 
@@ -939,7 +988,10 @@ impl Code<'_, '_, '_> {
     /// The three words that say where the runtime is called.
     fn here(&mut self, site: u32) -> [Value; 3] {
         let site = self.int(site.into());
-        let fp = self.b.ins().get_frame_pointer(I64);
+        let fp = match self.own {
+            Some(own) => self.b.ins().stack_load(I64, I64, own, 0),
+            None => self.b.ins().get_frame_pointer(I64),
+        };
         let kept = match self.tail {
             Some((slot, _)) => {
                 let kept = self.b.ins().stack_load(I64, I32, slot, 0);
@@ -1150,7 +1202,7 @@ impl Code<'_, '_, '_> {
                 self.next_of_any(*list, *at, (body, &plan.jumps[0]), (done, &plan.jumps[1]));
             }
             End::Next { list, at, body, done } => {
-                let of = self.of(*list);
+                let (of, row) = (self.of(*list), self.row(*list));
                 let (list, Held::Small(at)) = (self.get(*list), self.get(*at)) else { unreachable!("a position") };
                 let n = match &list {
                     Held::Range(_, n) => *n,
@@ -1167,6 +1219,7 @@ impl Code<'_, '_, '_> {
                 self.b.switch_to_block(more);
                 let x = match &list {
                     Held::Range(first, _) => self.number(first, at),
+                    _ if row.is_some() => self.element_there(row.expect("its row"), at, of),
                     list => {
                         let (kind, bits) = self.any(list);
                         self.element(kind, bits, at, of)
@@ -1260,6 +1313,7 @@ impl Code<'_, '_, '_> {
             args.extend(self.as_kind(h, self.kinds[p.0 as usize]).into_iter().map(BlockArg::from));
         }
         change.drop.iter().for_each(|v| self.drop(*v));
+        self.enter(g.to);
         self.b.ins().jump(self.blocks[g.to.0 as usize], &args);
     }
 
@@ -1403,6 +1457,52 @@ impl Code<'_, '_, '_> {
         }
         self.b.switch_to_block(after);
         held(k, &[word])
+    }
+
+    /// Finds where the elements of the lists that this loop reads are, once for
+    /// all its turns. (They stay there as long as something holds the list:
+    /// its row only moves when nothing else does, and one that becomes wide
+    /// leaves its numbers where they were.)
+    fn enter(&mut self, first: Block) {
+        if !self.loops.entered(self.at, first) {
+            return;
+        }
+        let mut lists: Vec<Val> = self.again.iter().filter(|(_, h)| **h == first).map(|((_, v), _)| *v).collect();
+        lists.sort_unstable();
+        lists.dedup();
+        for v in lists {
+            let (kind, bits) = self.any(&self.get(v));
+            let size = if words(self.of(v))[0] == I8 { 1 } else { 8 };
+            let (data, layout, start) = (self.data(bits), self.layout(bits), self.start(kind));
+            let is_wide = self.b.ins().icmp_imm_u(IntCC::Equal, layout, 0);
+            let (wide, compact) = (self.int(16), self.int(size));
+            let step = self.b.ins().select(is_wide, wide, compact);
+            let start = self.b.ins().imul(start, step);
+            // (The bits of a value come after its kind.)
+            let is_wide = self.b.ins().uextend(I64, is_wide);
+            let after = self.b.ins().ishl_imm_u(is_wide, 3);
+            let at = self.b.ins().iadd(data, start);
+            let at = self.b.ins().iadd(at, after);
+            let b = &mut self.b;
+            let row = *self.rows.entry((first, v)).or_insert_with(|| (b.declare_var(I64), b.declare_var(I64)));
+            self.b.def_var(row.0, at);
+            self.b.def_var(row.1, step);
+        }
+    }
+
+    /// The row of this list, when a loop around knows it.
+    fn row(&mut self, v: Val) -> Option<(Value, Value)> {
+        let first = *self.again.get(&(self.at, v))?;
+        let (at, step) = *self.rows.get(&(first, v))?;
+        Some((self.b.use_var(at), self.b.use_var(step)))
+    }
+
+    /// The element `i` of such a list, which has it.
+    fn element_there(&mut self, (first, step): (Value, Value), i: Value, k: Kind) -> Held {
+        let far = self.b.ins().imul(i, step);
+        let at = self.b.ins().iadd(first, far);
+        let x = self.b.ins().load(words(k)[0], MemFlagsData::trusted(), at, 0);
+        held(k, &[x])
     }
 
     /// Writes `x` at the place `i` of a compact row, when it is of this kind;
@@ -1600,14 +1700,17 @@ impl Code<'_, '_, '_> {
             k @ (Kind::Bool | Kind::Small(_) | Kind::Float) => k,
             _ => Kind::Any,
         };
-        let sure = self.is_positive(i);
+        let (sure, row) = (self.is_positive(i), self.row(x));
         let (x, i) = (self.get(x), self.get(i));
         let (slow, after) = (self.cold(), self.b.create_block());
         let w: Vec<Value> = words(of).iter().map(|t| self.b.append_block_param(after, *t)).collect();
         // (Before the two ways: both read them.)
         let (kind, bits) = self.any(&x);
         let at = self.position(&x, &i, sure, slow);
-        let found = self.element(kind, bits, at, of);
+        let found = match row {
+            Some(row) => self.element_there(row, at, of),
+            None => self.element(kind, bits, at, of),
+        };
         let found: Vec<BlockArg> = self.as_kind(&found, of).into_iter().map(BlockArg::from).collect();
         self.b.ins().jump(after, &found);
         self.b.switch_to_block(slow);

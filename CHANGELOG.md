@@ -12,6 +12,11 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Changed
+
+- Machine code (`rythme build --native`): a loop through a list of numbers is up to four times as fast, `repeat([x] n)` eight times, and a loop up to `n` keeps more numbers in the registers of the processor. The sieve of the lab takes half the time, the product of matrices a fifth less.
+- Dictionaries and sets with short texts as keys are faster: a program that counts words takes 22 % less time in machine code, 10 % without it.
+
 ## [5.10.0] - 2026-12-30
 
 Rythme in WebAssembly outside of a browser, and on Windows with an ARM processor. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.
