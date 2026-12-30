@@ -63,7 +63,6 @@ const FEW: usize = 6;
 /// The mark of the places without a pair: larger than those of all the keys.
 const NO_MARK: u64 = u64::MAX;
 
-#[derive(Clone)]
 struct Node<T: Item> {
     /// The marks of the keys, one after the other: most keys are found with
     /// them alone.
@@ -73,6 +72,20 @@ struct Node<T: Item> {
     kids: Vec<Rc<Node<T>>>,
     /// How many pairs there are from here, when it is the root.
     size: usize,
+}
+
+impl<T: Item> Clone for Node<T> {
+    /// (With room for one more: most copies are for a new key.)
+    fn clone(&self) -> Node<T> {
+        let mut pairs = Vec::with_capacity((self.pairs.len() + 1).min(MOST));
+        pairs.extend_from_slice(&self.pairs);
+        let mut kids = Vec::new();
+        if !self.kids.is_empty() {
+            kids.reserve_exact((self.kids.len() + 1).min(MOST + 1));
+            kids.extend_from_slice(&self.kids);
+        }
+        Node { marks: self.marks, pairs, kids, size: self.size }
+    }
 }
 
 /// `Rc::make_mut`, without a call when nothing else holds the node.

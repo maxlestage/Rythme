@@ -84,7 +84,7 @@ source text ─▶ lexer.rs ─▶ parser.rs ─▶ check.rs ─▶ compile.rs �
   fast paths: `tests/fuzz.rs` checks it against `i128` and against a simple
   decimal multiplication.
 - `diagnostic.rs` prints messages in the style of Rust.
-- `dict.rs` is the persistent ordered map (a weight-balanced tree) behind
+- `dict.rs` is the persistent ordered map (a B-tree) behind
   dictionaries and sets, and `key_cmp`, the order of their keys; their
   built-in functions are in `builtins/dicts.rs`, and `tests/dicts.rs` checks
   the tree against a simple model.

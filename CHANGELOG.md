@@ -17,6 +17,11 @@ dit ce qu'une version 5.x peut changer ou non.*
 - [The specification of the language](docs/language/SPECIFICATION.md) (in French): what every program that runs Rythme must do, in short numbered rules. Each rule has a program, which the tests run with the virtual machine, in machine code, with WASI and in the module of the browser.
 - **`rythme publish` signs the package** with a key that stays with its author, and `rythme.lock` keeps this key: the next version must come from the same author, even if the registry was broken into ([manual, 7.11](docs/reference.md#711-packages-and-the-registry)).
 
+### Changed
+
+- **Dictionaries and sets are faster**, above all the large ones: filling, reading and going through one of 200,000 keys takes half the time in the virtual machine, and counting words in machine code takes half the time too (3.3 times the time of Rust before, 1.6 now). A program that keeps every old version of a large dictionary uses more memory than before.
+- In machine code, `update(d key x f)` calculates in the dictionary itself when `f` only calculates, and the functions on texts and numbers (`len`, `upper`, `sqrt`...) are called without a detour.
+
 ## [5.10.0] - 2026-12-30
 
 Rythme in WebAssembly outside of a browser, on Windows with an ARM processor, and faster loops in machine code. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.
