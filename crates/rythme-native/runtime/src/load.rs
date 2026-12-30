@@ -7,6 +7,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use crate::abi::{Assembled, Pack, MACHINE};
 use crate::given::rythme_after;
+use crate::map::rythme_place;
 use crate::*;
 
 thread_local! {
@@ -89,7 +90,7 @@ functions! {
     rythme_too_far;
     // These never stop.
     rythme_dup rythme_drop rythme_list rythme_append rythme_record rythme_with rythme_variant rythme_find
-    rythme_function rythme_rest rythme_after rythme_matches
+    rythme_function rythme_rest rythme_after rythme_matches rythme_place
 }
 
 /// The code that this program carries.

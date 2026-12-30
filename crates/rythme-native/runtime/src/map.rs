@@ -141,7 +141,13 @@ pub fn change(r: Raw, f: impl FnOnce(&mut Tree)) -> Raw {
 }
 
 /// Can this value be a key? Not when it has a function or `nan` in it.
+#[inline]
 pub fn is_key(k: Raw) -> bool {
+    let plain = matches!(k.kind, abi::INT | abi::OBJECT) || k.kind == abi::FLOAT && !f64::from_bits(k.bits as u64).is_nan();
+    plain || has_key(k)
+}
+
+fn has_key(k: Raw) -> bool {
     let mut todo = vec![];
     let mut next = Some(k);
     while let Some(r) = next {
@@ -174,6 +180,18 @@ pub unsafe fn only(m: &mut Raw, key: Raw) -> Option<*mut Raw> {
     let mut place = None;
     *m = change(*m, |t| place = t.get_mut(&key).map(|x| &raw mut x.0));
     place
+}
+
+/// The place of the value of this key, in a dict that nothing else holds; no
+/// address in the other cases, where the dict stays as it is.
+pub fn rythme_place(bits: i64, kk: i64, kb: i64) -> *mut Raw {
+    let (mut d, key) = (Raw { kind: abi::DICT, bits }, Raw { kind: kk, bits: kb });
+    if !is_alone(d) || !is_key(key) {
+        return std::ptr::null_mut();
+    }
+    // SAFETY: the machine code uses the place at once. (Held only once, the
+    // dict changes where it is: the same address.)
+    unsafe { only(&mut d, key) }.unwrap_or_default()
 }
 
 /// `d[k] = x`: takes over the three.

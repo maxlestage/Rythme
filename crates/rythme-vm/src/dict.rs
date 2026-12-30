@@ -1,13 +1,13 @@
 //! Persistent ordered maps: what dictionaries and sets are made of.
 //!
-//! A [`Map`] is a weight-balanced binary search tree (the kind Haskell's
-//! `Data.Map` uses): every node knows the size of its subtree, and no side
-//! of a node is more than three times larger than the other, so the tree is
-//! never deeper than about 2.5 log2(n). Nodes are shared, and a shared node
-//! never changes: adding a key builds a new path from the root to the key
-//! (O(log n) new nodes) and shares everything else with the old map, which
-//! stays as it was. Only the nodes that no other map shares change where
-//! they are ([`Map::set`]).
+//! A [`Map`] is a B-tree: a node holds up to [`MOST`] pairs, in the order of
+//! their keys, and a node that is not a leaf has one node more than it has
+//! pairs, for the keys between them. All the leaves are at the same depth, so
+//! a dictionary of a million keys has five or six levels. Nodes are shared,
+//! and a shared node never changes: adding a key copies the nodes from the
+//! root to the key and shares everything else with the old map, which stays
+//! as it was. The nodes that no other map shares change where they are
+//! ([`Map::set`]).
 //!
 //! Keys are ordered by [`key_cmp`], a total order over the values that can
 //! be keys (all of them but functions and `nan`), which agrees with `==`:
@@ -55,34 +55,266 @@ impl Item for Value {
     }
 }
 
-type Link<T> = Option<Rc<Node<T>>>;
+/// The most pairs of a node.
+const MOST: usize = 16;
+/// A node with less than this many pairs takes some from the one beside it,
+/// or joins it, when a key goes away.
+const FEW: usize = 6;
+/// The mark of the places without a pair: larger than those of all the keys.
+const NO_MARK: u64 = u64::MAX;
 
 #[derive(Clone)]
 struct Node<T: Item> {
-    key: T,
-    val: T,
-    /// The mark of the key.
-    mark: u64,
+    /// The marks of the keys, one after the other: most keys are found with
+    /// them alone.
+    marks: [u64; MOST],
+    pairs: Vec<(T, T)>,
+    /// None in a leaf; else one more than the pairs.
+    kids: Vec<Rc<Node<T>>>,
+    /// How many pairs there are from here, when it is the root.
     size: usize,
-    left: Link<T>,
-    right: Link<T>,
+}
+
+/// `Rc::make_mut`, without a call when nothing else holds the node.
+#[inline(always)]
+fn own<T: Item>(rc: &mut Rc<Node<T>>) -> &mut Node<T> {
+    if Rc::strong_count(rc) != 1 {
+        Rc::make_mut(rc);
+    }
+    Rc::get_mut(rc).expect("a node of one owner")
+}
+
+/// A pair and its mark, then the node after it: what a node that is too full
+/// gives to the one above.
+type Half<T> = (u64, (T, T), Rc<Node<T>>);
+
+/// What adding a pair did.
+enum Put<T: Item> {
+    /// The key was there.
+    Same,
+    Added,
+    Split(Half<T>),
 }
 
 impl<T: Item> Node<T> {
-    /// Where is this key, of this mark, seen from the node?
+    fn new() -> Node<T> {
+        Node { marks: [NO_MARK; MOST], pairs: Vec::new(), kids: Vec::new(), size: 0 }
+    }
+
+    /// The place of this key, of this mark, or where it would be.
     #[inline(always)]
-    fn side(&self, mark: u64, key: &T) -> Ordering {
-        match mark.cmp(&self.mark) {
-            Ordering::Equal => key.order(&self.key),
-            side => side,
+    fn find(&self, mark: u64, key: &T) -> Result<usize, usize> {
+        // (Without any branch: which way to go is not something that a
+        // processor can guess.)
+        let from = self.marks.iter().map(|m| usize::from(*m < mark)).sum::<usize>();
+        if self.marks.get(from) != Some(&mark) {
+            return Err(from);
+        }
+        self.find_among(from, mark, key)
+    }
+
+    /// The same among the keys of this mark, the first of which is at `from`.
+    fn find_among(&self, from: usize, mark: u64, key: &T) -> Result<usize, usize> {
+        let same = self.marks[from..].iter().take_while(|m| **m == mark).count();
+        match self.pairs[from..from + same].binary_search_by(|p| key.order(&p.0).reverse()) {
+            Ok(i) => Ok(from + i),
+            Err(i) => Err(from + i),
         }
     }
+
+    /// Writes a pair at the place `at`, and the node that comes after it when
+    /// this one is not a leaf. `last`: after all the keys of the map. A node
+    /// that is full gives its second half.
+    fn add(&mut self, at: usize, mark: u64, pair: (T, T), kid: Option<Rc<Node<T>>>, last: bool) -> Option<Half<T>> {
+        let n = self.pairs.len();
+        if n < MOST {
+            self.marks.copy_within(at..n, at + 1);
+            self.marks[at] = mark;
+            self.pairs.insert(at, pair);
+            if let Some(kid) = kid {
+                self.kids.insert(at + 1, kid);
+            }
+            return None;
+        }
+        // (Keys that come in order leave full nodes behind them.)
+        let half = if last { MOST - 1 } else { MOST / 2 };
+        if at < half {
+            let up = self.split(half - 1);
+            self.add(at, mark, pair, kid, false);
+            return Some(up);
+        }
+        if at > half {
+            let mut up = self.split(half);
+            own(&mut up.2).add(at - half - 1, mark, pair, kid, false);
+            return Some(up);
+        }
+        let mut right = Node::new();
+        self.after(half, &mut right);
+        if let Some(kid) = kid {
+            self.kids.push(std::mem::replace(&mut right.kids[0], kid));
+        }
+        Some((mark, pair, Rc::new(right)))
+    }
+
+    /// Gives the pair at the place `at`, and what comes after it.
+    fn split(&mut self, at: usize) -> Half<T> {
+        let mut right = Node::new();
+        self.after(at + 1, &mut right);
+        let mark = std::mem::replace(&mut self.marks[at], NO_MARK);
+        (mark, self.pairs.pop().expect("a pair"), Rc::new(right))
+    }
+
+    /// The pairs from the place `at`, and the nodes around them, go to `right`,
+    /// which is empty.
+    fn after(&mut self, at: usize, right: &mut Node<T>) {
+        let n = self.pairs.len();
+        right.marks[..n - at].copy_from_slice(&self.marks[at..n]);
+        self.marks[at..].fill(NO_MARK);
+        // (With room for more.)
+        right.pairs.reserve_exact(MOST);
+        right.pairs.extend(self.pairs.drain(at..));
+        if !self.kids.is_empty() {
+            right.kids.reserve_exact(MOST + 1);
+            right.kids.extend(self.kids.drain(at..));
+        }
+    }
+
+    fn put(&mut self, mark: u64, key: T, val: T, last: bool) -> Put<T> {
+        let at = match self.find(mark, &key) {
+            // The key stays the one already there (`1` when `1.0` is put).
+            Ok(at) => {
+                self.pairs[at].1 = val;
+                return Put::Same;
+            }
+            Err(at) => at,
+        };
+        let last = last && at == self.pairs.len();
+        let more = if self.kids.is_empty() {
+            self.add(at, mark, (key, val), None, last)
+        } else {
+            match own(&mut self.kids[at]).put(mark, key, val, last) {
+                Put::Split((mark, pair, kid)) => self.add(at, mark, pair, Some(kid), last),
+                done => return done,
+            }
+        };
+        more.map_or(Put::Added, Put::Split)
+    }
+
+    /// Takes the pair at the place `at` out of a leaf.
+    fn take(&mut self, at: usize) -> (u64, (T, T)) {
+        let (n, mark) = (self.pairs.len(), self.marks[at]);
+        self.marks.copy_within(at + 1..n, at);
+        self.marks[n - 1] = NO_MARK;
+        (mark, self.pairs.remove(at))
+    }
+
+    /// Removes a key that is there.
+    fn remove(&mut self, mark: u64, key: &T) {
+        match self.find(mark, key) {
+            Ok(at) if self.kids.is_empty() => drop(self.take(at)),
+            Ok(at) => {
+                // The last pair before it takes its place.
+                let (mark, pair) = own(&mut self.kids[at]).take_last();
+                (self.marks[at], self.pairs[at]) = (mark, pair);
+                self.fill(at);
+            }
+            Err(at) => {
+                own(&mut self.kids[at]).remove(mark, key);
+                self.fill(at);
+            }
+        }
+    }
+
+    fn take_last(&mut self) -> (u64, (T, T)) {
+        let last = self.pairs.len();
+        if self.kids.is_empty() {
+            return self.take(last - 1);
+        }
+        let pair = own(&mut self.kids[last]).take_last();
+        self.fill(last);
+        pair
+    }
+
+    /// The node at the place `at` lost a pair: when it has few of them, it
+    /// takes one from a node beside it, or both become one.
+    fn fill(&mut self, at: usize) {
+        if self.kids[at].pairs.len() >= FEW {
+            return;
+        }
+        let i = at.saturating_sub(1);
+        let (a, b) = (self.kids[i].pairs.len(), self.kids[i + 1].pairs.len());
+        if a + b < MOST {
+            let right = self.kids.remove(i + 1);
+            let (mark, pair) = self.take(i);
+            let right = Rc::try_unwrap(right).unwrap_or_else(|n| (*n).clone());
+            let left = own(&mut self.kids[i]);
+            left.marks[a] = mark;
+            left.marks[a + 1..a + 1 + b].copy_from_slice(&right.marks[..b]);
+            left.pairs.push(pair);
+            left.pairs.extend(right.pairs);
+            left.kids.extend(right.kids);
+            return;
+        }
+        // The pair between them goes down, another one takes its place.
+        let [left, right] = &mut self.kids[i..i + 2] else { unreachable!("two nodes") };
+        let (left, right) = (own(left), own(right));
+        if a > b {
+            let kid = left.kids.pop();
+            let (mark, pair) = left.take(a - 1);
+            let (mark, pair) = (std::mem::replace(&mut self.marks[i], mark), std::mem::replace(&mut self.pairs[i], pair));
+            right.marks.copy_within(..b, 1);
+            right.marks[0] = mark;
+            right.pairs.insert(0, pair);
+            if let Some(kid) = kid {
+                right.kids.insert(0, kid);
+            }
+        } else {
+            let kid = (!right.kids.is_empty()).then(|| right.kids.remove(0));
+            let (mark, pair) = right.take(0);
+            left.marks[a] = std::mem::replace(&mut self.marks[i], mark);
+            left.pairs.push(std::mem::replace(&mut self.pairs[i], pair));
+            left.kids.extend(kid);
+        }
+    }
+}
+
+/// The next `n` pairs, in order, in nodes as full as they can be, `depth`
+/// levels above the leaves.
+fn build<T: Item>(items: &mut impl Iterator<Item = (T, T)>, n: usize, depth: u32) -> Node<T> {
+    let mut out = Node { size: n, ..Node::new() };
+    let mut kids = 0;
+    let mut left = n;
+    if depth == 0 {
+        out.pairs.reserve_exact(n);
+    } else {
+        // (Each one has `below` pairs at most, with the one after it.)
+        let below = (MOST + 1).pow(depth);
+        kids = (n + 1).div_ceil(below);
+        left = n + 1 - kids;
+        out.pairs.reserve_exact(kids - 1);
+        out.kids.reserve_exact(kids);
+    }
+    while kids > 0 {
+        let here = left.div_ceil(kids);
+        out.kids.push(Rc::new(build(items, here, depth - 1)));
+        (left, kids) = (left - here, kids - 1);
+        if kids > 0 {
+            out.pairs.extend(items.next());
+        }
+    }
+    if depth == 0 {
+        out.pairs.extend(items.take(left));
+    }
+    for (mark, pair) in out.marks.iter_mut().zip(&out.pairs) {
+        *mark = pair.0.mark();
+    }
+    out
 }
 
 /// An immutable map from keys to values, ordered by its keys.
 #[derive(Clone)]
 pub struct Map<T: Item = Value> {
-    root: Link<T>,
+    root: Option<Rc<Node<T>>>,
 }
 
 impl<T: Item> Default for Map<T> {
@@ -102,159 +334,6 @@ impl<T: Item> Map<T> {
     }
 }
 
-/// A side is rebalanced when it is more than `DELTA` times larger than the
-/// other; `RATIO` chooses between a single and a double rotation. These are
-/// the values proven correct for insertion and deletion (Hirai and Yamamoto, 2011).
-const DELTA: usize = 3;
-const RATIO: usize = 2;
-
-fn size<T: Item>(l: &Link<T>) -> usize {
-    l.as_ref().map_or(0, |n| n.size)
-}
-
-fn node<T: Item>(key: T, val: T, mark: u64, left: Link<T>, right: Link<T>) -> Link<T> {
-    Some(Rc::new(Node { size: size(&left) + size(&right) + 1, key, val, mark, left, right }))
-}
-
-/// A node whose sides were balanced, but one of which may have grown or
-/// shrunk by one element since: its size is set right, and it is rotated
-/// when a side became too large. Nodes that nothing else shares change
-/// where they are; the others are copied first.
-fn balance<T: Item>(t: &mut Link<T>) {
-    let Some(rc) = t else { return };
-    let n = Rc::make_mut(rc);
-    let (sl, sr) = (size(&n.left), size(&n.right));
-    n.size = sl + sr + 1;
-    if sl + sr <= 1 {
-        return;
-    }
-    if sr > DELTA * sl {
-        let r = Rc::make_mut(n.right.as_mut().expect("the larger side"));
-        if size(&r.left) >= RATIO * size(&r.right) {
-            rotate_right(&mut n.right);
-        }
-        rotate_left(t);
-    } else if sl > DELTA * sr {
-        let l = Rc::make_mut(n.left.as_mut().expect("the larger side"));
-        if size(&l.right) >= RATIO * size(&l.left) {
-            rotate_left(&mut n.left);
-        }
-        rotate_right(t);
-    }
-}
-
-/// The right side of a node takes its place, and the node becomes its left side.
-fn rotate_left<T: Item>(t: &mut Link<T>) {
-    let Some(mut top) = t.take() else { return };
-    let n = Rc::make_mut(&mut top);
-    let Some(mut up) = n.right.take() else { unreachable!("a side to rotate") };
-    let u = Rc::make_mut(&mut up);
-    n.right = u.left.take();
-    n.size = size(&n.left) + size(&n.right) + 1;
-    u.size = n.size + size(&u.right) + 1;
-    u.left = Some(top);
-    *t = Some(up);
-}
-
-/// The left side of a node takes its place, and the node becomes its right side.
-fn rotate_right<T: Item>(t: &mut Link<T>) {
-    let Some(mut top) = t.take() else { return };
-    let n = Rc::make_mut(&mut top);
-    let Some(mut up) = n.left.take() else { unreachable!("a side to rotate") };
-    let u = Rc::make_mut(&mut up);
-    n.left = u.right.take();
-    n.size = size(&n.left) + size(&n.right) + 1;
-    u.size = n.size + size(&u.left) + 1;
-    u.right = Some(top);
-    *t = Some(up);
-}
-
-fn insert<T: Item>(t: &mut Link<T>, mark: u64, key: T, val: T) {
-    let Some(rc) = t else {
-        *t = node(key, val, mark, None, None);
-        return;
-    };
-    let n = Rc::make_mut(rc);
-    let before = n.size;
-    let side = match n.side(mark, &key) {
-        Ordering::Less => &mut n.left,
-        Ordering::Greater => &mut n.right,
-        // The key stays the one already there (`1` when `1.0` is put).
-        Ordering::Equal => return n.val = val,
-    };
-    insert(side, mark, key, val);
-    // The key was there already: the same shape.
-    if size(&n.left) + size(&n.right) + 1 != before {
-        balance(t);
-    }
-}
-
-/// Removes a key that is there.
-fn remove<T: Item>(t: &mut Link<T>, mark: u64, key: &T) {
-    let Some(rc) = t else { return };
-    let n = Rc::make_mut(rc);
-    match n.side(mark, key) {
-        Ordering::Less => remove(&mut n.left, mark, key),
-        Ordering::Greater => remove(&mut n.right, mark, key),
-        Ordering::Equal => {
-            let (left, right) = (n.left.take(), n.right.take());
-            return *t = glue(left, right);
-        }
-    }
-    balance(t);
-}
-
-/// The two sides of a removed node, joined.
-fn glue<T: Item>(mut left: Link<T>, mut right: Link<T>) -> Link<T> {
-    if left.is_none() {
-        return right;
-    }
-    if right.is_none() {
-        return left;
-    }
-    let mut top = if size(&left) > size(&right) { take_max(&mut left) } else { take_min(&mut right) };
-    let n = Rc::make_mut(top.as_mut().expect("a side that is not empty"));
-    (n.left, n.right) = (left, right);
-    balance(&mut top);
-    top
-}
-
-/// Takes the node of the smallest key out, without its sides.
-fn take_min<T: Item>(t: &mut Link<T>) -> Link<T> {
-    let n = Rc::make_mut(t.as_mut()?);
-    if n.left.is_some() {
-        let min = take_min(&mut n.left);
-        balance(t);
-        return min;
-    }
-    let rest = n.right.take();
-    std::mem::replace(t, rest)
-}
-
-/// Takes the node of the greatest key out, without its sides.
-fn take_max<T: Item>(t: &mut Link<T>) -> Link<T> {
-    let n = Rc::make_mut(t.as_mut()?);
-    if n.right.is_some() {
-        let max = take_max(&mut n.right);
-        balance(t);
-        return max;
-    }
-    let rest = n.left.take();
-    std::mem::replace(t, rest)
-}
-
-/// A perfectly balanced tree of the next `n` pairs, in order.
-fn build<T: Item>(items: &mut impl Iterator<Item = (T, T)>, n: usize) -> Link<T> {
-    if n == 0 {
-        return None;
-    }
-    let left = build(items, n / 2);
-    let (k, v) = items.next()?;
-    let right = build(items, n - n / 2 - 1);
-    let mark = k.mark();
-    node(k, v, mark, left, right)
-}
-
 impl<T: Item> Map<T> {
     pub fn new() -> Map<T> {
         Map::default()
@@ -263,7 +342,8 @@ impl<T: Item> Map<T> {
     /// A map of pairs whose keys are already in order, all different.
     pub fn from_sorted(pairs: Vec<(T, T)>) -> Map<T> {
         let n = pairs.len();
-        Map { root: build(&mut pairs.into_iter(), n) }
+        let depth = n.checked_ilog(MOST + 1).unwrap_or(0);
+        Map { root: (n > 0).then(|| Rc::new(build(&mut pairs.into_iter(), n, depth))) }
     }
 
     /// A map of pairs in any order: when a key comes several times, its last
@@ -283,7 +363,7 @@ impl<T: Item> Map<T> {
     }
 
     pub fn len(&self) -> usize {
-        size(&self.root)
+        self.root.as_ref().map_or(0, |n| n.size)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -293,15 +373,13 @@ impl<T: Item> Map<T> {
     /// The key as it is stored, and its value.
     pub fn get_entry(&self, key: &T) -> Option<(&T, &T)> {
         let mark = key.mark();
-        let mut t = &self.root;
-        while let Some(n) = t {
-            match n.side(mark, key) {
-                Ordering::Less => t = &n.left,
-                Ordering::Greater => t = &n.right,
-                Ordering::Equal => return Some((&n.key, &n.val)),
+        let mut n = self.root.as_ref()?;
+        loop {
+            match n.find(mark, key) {
+                Ok(at) => return n.pairs.get(at).map(|(k, v)| (k, v)),
+                Err(at) => n = n.kids.get(at)?,
             }
         }
-        None
     }
 
     pub fn get(&self, key: &T) -> Option<&T> {
@@ -316,13 +394,12 @@ impl<T: Item> Map<T> {
     /// another map shares are copied first.
     pub fn get_mut(&mut self, key: &T) -> Option<&mut T> {
         let mark = key.mark();
-        let mut t = &mut self.root;
+        let mut rc = self.root.as_mut()?;
         loop {
-            let n = Rc::make_mut(t.as_mut()?);
-            match n.side(mark, key) {
-                Ordering::Less => t = &mut n.left,
-                Ordering::Greater => t = &mut n.right,
-                Ordering::Equal => return Some(&mut n.val),
+            let n = own(rc);
+            match n.find(mark, key) {
+                Ok(at) => return n.pairs.get_mut(at).map(|p| &mut p.1),
+                Err(at) => rc = n.kids.get_mut(at)?,
             }
         }
     }
@@ -335,10 +412,20 @@ impl<T: Item> Map<T> {
     }
 
     /// `key` gives `val`. The nodes that another map shares are copied, the
-    /// others change where they are: filling a map that nothing else shares
-    /// makes one new node by key.
+    /// others change where they are.
     pub fn set(&mut self, key: T, val: T) {
-        insert(&mut self.root, key.mark(), key, val);
+        let root = own(self.root.get_or_insert_with(|| Rc::new(Node::new())));
+        match root.put(key.mark(), key, val, true) {
+            Put::Same => {}
+            Put::Added => root.size += 1,
+            Put::Split((mark, pair, right)) => {
+                let mut top = Node { size: root.size + 1, pairs: vec![pair], ..Node::new() };
+                top.marks[0] = mark;
+                top.kids.extend(self.root.take());
+                top.kids.push(right);
+                self.root = Some(Rc::new(top));
+            }
+        }
     }
 
     /// Does nothing else share its first node (so most of the others)?
@@ -355,15 +442,27 @@ impl<T: Item> Map<T> {
 
     /// Without `key` any more (see `set`).
     pub fn unset(&mut self, key: &T) {
-        if self.has(key) {
-            remove(&mut self.root, key.mark(), key);
+        if !self.has(key) {
+            return;
+        }
+        let root = own(self.root.as_mut().expect("a key"));
+        root.remove(key.mark(), key);
+        root.size -= 1;
+        if root.pairs.is_empty() {
+            let size = root.size;
+            self.root = root.kids.pop();
+            if let Some(root) = &mut self.root {
+                own(root).size = size;
+            }
         }
     }
 
     /// The pairs, in the order of their keys.
     pub fn iter(&self) -> Iter<'_, T> {
-        let mut it = Iter { stack: Vec::new(), left: self.len() };
-        it.descend(&self.root);
+        let mut it = Iter { above: Vec::new(), leaf: [].iter(), left: self.len() };
+        if let Some(root) = &self.root {
+            it.descend(root);
+        }
         it
     }
 
@@ -456,41 +555,38 @@ impl<T: Item> Map<T> {
         self.len() <= other.len() && self.keys().all(|k| other.has(k))
     }
 
-    /// Is the tree right: keys in strictly increasing order, the size of
-    /// every node right, and every node balanced? (For the tests.)
+    /// Is the tree right: keys in strictly increasing order with their marks,
+    /// all the leaves at the same depth, no empty node, and the right size?
+    /// (For the tests.)
     pub fn is_valid(&self) -> bool {
-        fn check<T: Item>(t: &Link<T>, low: Option<&T>, high: Option<&T>) -> bool {
-            let Some(n) = t else { return true };
-            let (sl, sr) = (size(&n.left), size(&n.right));
-            n.size == sl + sr + 1
-                && n.mark == n.key.mark()
-                && (sl + sr <= 1 || (sl <= DELTA * sr && sr <= DELTA * sl))
-                && low.is_none_or(|k| k.order(&n.key) == Ordering::Less && k.mark() <= n.mark)
-                && high.is_none_or(|k| n.key.order(k) == Ordering::Less)
-                && check(&n.left, low, Some(&n.key))
-                && check(&n.right, Some(&n.key), high)
+        fn depth<T: Item>(n: &Node<T>) -> Option<usize> {
+            let (pairs, kids) = (n.pairs.len(), n.kids.len());
+            let marks = n.marks.iter().enumerate().all(|(i, m)| *m == n.pairs.get(i).map_or(NO_MARK, |p| p.0.mark()));
+            if !(1..=MOST).contains(&pairs) || !marks || kids != 0 && kids != pairs + 1 {
+                return None;
+            }
+            let mut below = n.kids.iter().map(|k| depth(k));
+            let Some(first) = below.next() else { return Some(0) };
+            below.all(|d| d == first).then_some(first? + 1)
         }
-        check(&self.root, None, None)
+        let Some(root) = &self.root else { return true };
+        let keys: Vec<&T> = self.keys().collect();
+        let ordered = keys.windows(2).all(|k| k[0].order(k[1]) == Ordering::Less && k[0].mark() <= k[1].mark());
+        depth(root).is_some() && ordered && keys.len() == root.size
     }
 
     /// Takes the keys and values out of a map that nothing else shares,
     /// putting those that hold other values in `parts` (see `Item::free`).
     pub fn dismantle(&mut self, parts: &mut Vec<T>) {
-        fn take<T: Item>(link: Link<T>, parts: &mut Vec<T>) {
-            if let Some(rc) = link {
-                if let Ok(n) = Rc::try_unwrap(rc) {
-                    let Node { key, val, left, right, .. } = n;
-                    for v in [key, val] {
-                        if v.holds_others() {
-                            parts.push(v);
-                        }
-                    }
-                    take(left, parts);
-                    take(right, parts);
-                }
+        fn take<T: Item>(node: Rc<Node<T>>, parts: &mut Vec<T>) {
+            if let Ok(n) = Rc::try_unwrap(node) {
+                parts.extend(n.pairs.into_iter().flat_map(|(k, v)| [k, v]).filter(|x| x.holds_others()));
+                n.kids.into_iter().for_each(|kid| take(kid, parts));
             }
         }
-        take(self.root.take(), parts);
+        if let Some(root) = self.root.take() {
+            take(root, parts);
+        }
     }
 }
 
@@ -513,27 +609,43 @@ impl<T: Item> Drop for Map<T> {
 
 /// The pairs of a map, in order.
 pub struct Iter<'a, T: Item = Value> {
-    stack: Vec<&'a Node<T>>,
+    /// The nodes above the leaf, and the place of their next pair.
+    above: Vec<(&'a Node<T>, usize)>,
+    leaf: std::slice::Iter<'a, (T, T)>,
     left: usize,
 }
 
 impl<'a, T: Item> Iter<'a, T> {
-    fn descend(&mut self, mut t: &'a Link<T>) {
-        while let Some(n) = t {
-            self.stack.push(n);
-            t = &n.left;
+    fn descend(&mut self, mut n: &'a Node<T>) {
+        while let Some(kid) = n.kids.first() {
+            self.above.push((n, 0));
+            n = kid;
         }
+        self.leaf = n.pairs.iter();
     }
 }
 
 impl<'a, T: Item> Iterator for Iter<'a, T> {
     type Item = (&'a T, &'a T);
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
-        let n = self.stack.pop()?;
-        self.descend(&n.right);
-        self.left -= 1;
-        Some((&n.key, &n.val))
+        if let Some((k, v)) = self.leaf.next() {
+            self.left -= 1;
+            return Some((k, v));
+        }
+        loop {
+            let (n, at) = self.above.last_mut()?;
+            let (n, i) = (*n, *at);
+            let Some((k, v)) = n.pairs.get(i) else {
+                self.above.pop();
+                continue;
+            };
+            *at += 1;
+            self.descend(&n.kids[i + 1]);
+            self.left -= 1;
+            return Some((k, v));
+        }
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {

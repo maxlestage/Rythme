@@ -43,12 +43,20 @@ pub fn plain(k: Kind) -> bool {
 
 /// How to write this call in place, when it is possible.
 pub fn plan(p: &Program, id: Id, args: &[Kind]) -> Option<Plan> {
-    planned(p, id, args, &mut MOST.clone(), DEEP)
+    planned(p, id, args, &[], &mut MOST.clone(), DEEP)
 }
 
-fn planned(p: &Program, id: Id, args: &[Kind], left: &mut usize, deep: usize) -> Option<Plan> {
+/// The same for a function given as a value: `args` and what it holds.
+pub fn plan_of_value(p: &Program, id: Id, args: &[Kind], held: &[Kind]) -> Option<Plan> {
     let body = id.body(p);
-    if deep == 0 || body.starts.is_empty() || !body.captures.is_empty() || body.vals.len() > *left || !args.iter().all(|k| plain(*k)) {
+    let good = body.starts.len() == 1 && body.block(body.starts[0]).params.len() == args.len() && held.iter().all(|k| plain(*k));
+    good.then(|| planned(p, id, args, held, &mut MOST.clone(), DEEP))?
+}
+
+fn planned(p: &Program, id: Id, args: &[Kind], captures: &[Kind], left: &mut usize, deep: usize) -> Option<Plan> {
+    let body = id.body(p);
+    let known = body.captures.len() == captures.len() && args.iter().all(|k| plain(*k));
+    if deep == 0 || body.starts.is_empty() || !known || body.vals.len() > *left {
         return None;
     }
     *left -= body.vals.len();
@@ -60,7 +68,7 @@ fn planned(p: &Program, id: Id, args: &[Kind], left: &mut usize, deep: usize) ->
     let mut reached = vec![start];
     for at in plan.order.clone() {
         if reached.contains(&at) {
-            plan.block(p, body, at, left, deep)?;
+            plan.block(p, body, at, captures, left, deep)?;
             reached.extend(body.block(at).end.gotos().iter().map(|g| g.to));
         }
     }
@@ -108,9 +116,10 @@ impl Plan {
         self.kinds.get(&v).copied()
     }
 
-    fn block(&mut self, p: &Program, body: &Body, at: Block, left: &mut usize, deep: usize) -> Option<()> {
+    fn block(&mut self, p: &Program, body: &Body, at: Block, captures: &[Kind], left: &mut usize, deep: usize) -> Option<()> {
         for i in &body.block(at).insts {
             let k = match &i.op {
+                Op::Captured(n) => captures[*n as usize],
                 Op::Const(Const::Bool(_)) => Kind::Bool,
                 Op::Const(Const::Int(n)) => Kind::Small(kinds::Bounds::one(*n)),
                 Op::Const(Const::Float(_)) => Kind::Float,
@@ -121,7 +130,7 @@ impl Plan {
                 Op::Test(x, Test::Same(Const::Bool(_))) => (self.kind(*x)? == Kind::Bool).then_some(Kind::Bool)?,
                 Op::Call(Callee::Fn(f), args) => {
                     let args = args.iter().map(|a| self.kind(*a)).collect::<Option<Vec<_>>>()?;
-                    let plan = planned(p, Id::Fn(self.id.module(), *f), &args, left, deep - 1)?;
+                    let plan = planned(p, Id::Fn(self.id.module(), *f), &args, &[], left, deep - 1)?;
                     let k = plan.gives;
                     self.calls.insert(i.out, plan);
                     k
@@ -145,7 +154,7 @@ impl Plan {
             }
             End::TailCall { f: Callee::Fn(f), args, test, .. } => {
                 let args = args.iter().map(|a| self.kind(*a)).collect::<Option<Vec<_>>>()?;
-                let plan = planned(p, Id::Fn(self.id.module(), *f), &args, left, deep - 1)?;
+                let plan = planned(p, Id::Fn(self.id.module(), *f), &args, &[], left, deep - 1)?;
                 if *test && plan.gives != Kind::Bool {
                     return None;
                 }

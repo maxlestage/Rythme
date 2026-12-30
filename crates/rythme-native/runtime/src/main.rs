@@ -44,13 +44,13 @@ use rythme::ast::{
 };
 use rythme::bigint::BigInt;
 use rythme::buffer::Text;
-use rythme::builtins::{self, Builtin};
+use rythme::builtins::{self, Builtin, Category};
 use rythme::diagnostic::{Diagnostic, Fallible};
 use rythme::dict::Map;
 use rythme::interp::{self, binop, match_pattern, truth, Interp, MAX_LIST, MAX_TEXT};
 use rythme::source::{self, Span};
 use rythme::symbol::{Sym, SymMap};
-use rythme::value::{CtorInfo, Shape, Value};
+use rythme::value::{int_digits, CtorInfo, Shape, Value};
 use rythme::{io, lang, t, window};
 
 /// A value of the machine code.
@@ -629,21 +629,34 @@ pub fn rythme_range(out: *mut Raw, site: i64, fp: usize, kept: i64, ak: i64, ab:
 
 /// `"{a} and {b}"`.
 pub fn rythme_text(out: *mut Raw, site: i64, fp: usize, kept: i64, from: *const Raw, n: i64) {
-    let (mut long, mut rest) = (None, String::with_capacity(32));
+    thread_local! {
+        /// Where a text is written before its size is known.
+        static ROOM: Cell<String> = const { Cell::new(String::new()) };
+    }
+    let (mut long, mut rest) = (None, ROOM.take());
     for (i, part) in given(from, n).iter().enumerate() {
-        match &*seen(*part) {
+        if part.kind == abi::INT {
+            rest.push_str(int_digits(part.bits, &mut [0; 20]));
+            continue;
+        }
+        match text(*part) {
             // `"{long}..."` in a loop: the rest goes in the room after it.
-            Value::Text(t) if i == 0 && t.len() >= 32 => long = Some(t.clone()),
-            part => part.write_display(&mut rest),
+            Some(t) if i == 0 && t.len() >= 32 => long = Some(value(part.kind, part.bits)),
+            Some(t) => rest.push_str(t),
+            None => seen(*part).write_display(&mut rest),
         }
     }
     let text = match long {
-        None => Text::from(rest),
-        Some(mut text) => {
+        Some(Value::Text(mut text)) => {
             text.push_str(&rest);
             text
         }
+        _ => Text::from(rest.as_str()),
     };
+    if rest.capacity() <= 4096 {
+        rest.clear();
+        ROOM.set(rest);
+    }
     if text.len() > MAX_TEXT {
         let here = here(site, fp, kept);
         stop(interp::too_big(false, here.span()), here);
@@ -658,6 +671,9 @@ pub fn rythme_native(out: *mut Raw, native: i64, site: i64, fp: usize, kept: i64
 
 /// (Those of `quick::takes` take over their arguments.)
 fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
+    if let Some(r) = simple_call(f, args, here) {
+        return r;
+    }
     if let Some(r) = quick::run(f.name, args).or_else(|| given::run(f, args, here)) {
         return r;
     }
@@ -688,6 +704,26 @@ fn native_call(f: &'static Builtin, args: &[Raw], here: Here) -> Raw {
         args.iter().for_each(|a| list::forget(*a));
     }
     r
+}
+
+/// A function on texts and numbers, which calls nothing of the program.
+fn simple_call(f: &'static Builtin, args: &[Raw], here: Here) -> Option<Raw> {
+    let plain = |r: &Raw| match r.kind {
+        abi::OBJECT => text(*r).is_some(),
+        k => matches!(k, abi::INT | abi::FLOAT | abi::BOOL),
+    };
+    if !matches!(f.cat, Category::Text | Category::Numbers) || !args.iter().all(plain) {
+        return None;
+    }
+    let v = |i: usize| value(args[i].kind, args[i].bits);
+    let run = |args: &[Value]| with_interp(|it| (f.func)(it, args, here.span()));
+    let r = match args.len() {
+        1 => run(&[v(0)]),
+        2 => run(&[v(0), v(1)]),
+        3 => run(&[v(0), v(1), v(2)]),
+        _ => return None,
+    };
+    Some(raw(here.or_stop(r)))
 }
 
 /// What `map`, `filter`..., whose loop is machine code, do without calling

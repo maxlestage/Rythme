@@ -449,6 +449,60 @@ fn large_trees_stay_balanced() {
     assert!(big.filter_keys(&m, true).is_valid() && big.filter_keys(&m, false).is_valid());
 }
 
+/// Filled, then emptied, in several orders, with several levels of nodes; the
+/// texts all start the same way (their marks are equal). The versions kept on
+/// the way do not change.
+#[test]
+fn large_trees_grow_and_shrink() {
+    let mut rng = Rng(99);
+    let mut mix = |mut keys: Vec<i64>| {
+        (1..keys.len()).rev().for_each(|i| keys.swap(i, rng.below(i + 1)));
+        keys
+    };
+    let (up, down): (Vec<i64>, Vec<i64>) = ((0..3_000).collect(), (0..3_000).rev().collect());
+    let orders = [up.clone(), down, mix(up.clone()), mix(up)];
+    let number = Value::Int as fn(i64) -> Value;
+    let text = |n: i64| Value::text(&format!("the same start {n:05}"));
+    for make in [number, text] {
+        for grow in &orders {
+            for shrink in &orders {
+                let (mut m, mut there) = (Map::new(), std::collections::BTreeMap::new());
+                let mut kept = Vec::new();
+                for (step, k) in grow.iter().map(|k| (*k, true)).chain(shrink.iter().map(|k| (*k, false))).enumerate() {
+                    if step % 700 == 0 {
+                        kept.push((m.clone(), there.clone()));
+                    }
+                    match k {
+                        (k, true) => {
+                            m.set(make(k), Value::Int(k));
+                            there.insert(k, k);
+                            if k % 3 == 0 {
+                                let Some(Value::Int(n)) = m.get_mut(&make(k)) else { panic!("{k} is missing") };
+                                *n = -k;
+                                there.insert(k, -k);
+                            }
+                        }
+                        (k, false) => {
+                            m.unset(&make(k));
+                            there.remove(&k);
+                        }
+                    }
+                    assert_eq!(m.len(), there.len());
+                    if step % 97 == 0 || m.len() < 40 {
+                        assert!(m.is_valid(), "step {step}");
+                    }
+                }
+                assert!(m.is_empty());
+                for (old, pairs) in kept {
+                    assert!(old.is_valid());
+                    let values = old.iter().map(|(k, v)| (k.repr(), v.repr()));
+                    assert!(values.eq(pairs.iter().map(|(k, v)| (make(*k).repr(), v.to_string()))));
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn the_order_of_keys_agrees_with_equality_and_comparison() {
     let mut rng = Rng(0xdead_beef);

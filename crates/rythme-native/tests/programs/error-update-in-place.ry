@@ -1,0 +1,9 @@
+# The function of `update` divides by zero, after changes in place.
+fn share(t n)
+  for i in 0..3 do
+    t = update(t "a" 0 fn(c) = c // (n - i))
+  end
+  t
+end
+print(share(dict([["a" 100]]) 9))
+print(share(dict([["a" 100]]) 2))

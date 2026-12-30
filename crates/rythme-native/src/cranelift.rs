@@ -78,7 +78,7 @@ fn processor(target: &Target, options: Options) -> Result<isa::OwnedTargetIsa, R
 
 /// The functions of the runtime: their name, how many words they receive, and
 /// whether they give one.
-const RUNTIME: [(&str, usize, bool); 34] = [
+const RUNTIME: [(&str, usize, bool); 35] = [
     ("rythme_dup", 2, false),
     ("rythme_drop", 2, false),
     ("rythme_list", 3, false),
@@ -97,6 +97,7 @@ const RUNTIME: [(&str, usize, bool); 34] = [
     ("rythme_call", 8, false),
     ("rythme_rest", 4, false),
     ("rythme_after", 1, false),
+    ("rythme_place", 3, true),
     ("rythme_change", 10, false),
     ("rythme_numbers", 8, false),
     ("rythme_wrong", 10, false),
@@ -699,6 +700,14 @@ impl<'a> Copies<'a> {
         }
         now
     }
+}
+
+/// The function of `update`, for a value of the kind `of`; it holds values of
+/// the kinds `holds`.
+struct Update {
+    of: Kind,
+    holds: Vec<Kind>,
+    plan: Plan,
 }
 
 /// Where the answer of a comparison goes when the next thing is an `if`.
@@ -2117,7 +2126,11 @@ impl Code<'_, '_, '_> {
             return;
         }
         let (at, offset) = self.global_at(self.name(*g));
-        if matches!(op, Op::Call(Callee::Native(n), _) if matches!(at_place(*n).name, "update" | "update_at")) {
+        let after = |f: &Callee, args: &[Val]| {
+            let Callee::Native(n) = f else { return false };
+            matches!(at_place(*n).name, "update" | "update_at") && self.updates(*n, args).is_empty()
+        };
+        if matches!(op, Op::Call(f, args) if after(f, args)) {
             // (After the function that they call, which may look at the name.)
             let name = self.b.ins().iadd_imm_s(at, i64::from(offset));
             self.runtime("rythme_after", &[name]);
@@ -2282,7 +2295,7 @@ impl Code<'_, '_, '_> {
             return self.usual_call(to, args, spans, last);
         };
         let bail = self.cold();
-        let r = self.written(&plan, given, bail);
+        let r = self.written(&plan, given, &[], bail);
         if self.is_first() && gives == Kind::Any && self.kinds[out.0 as usize] != Kind::Any {
             // (See `Finder::call`.)
             let good = self.b.current_block().expect("a block");
@@ -2325,7 +2338,8 @@ impl Code<'_, '_, '_> {
 
     /// The code of a small function, here; it goes to `bail` when the usual
     /// call must do the work.
-    fn written(&mut self, plan: &Plan, given: Vec<Held>, bail: ir::Block) -> Held {
+    /// `captures`: what a function given as a value holds.
+    fn written(&mut self, plan: &Plan, given: Vec<Held>, captures: &[Held], bail: ir::Block) -> Held {
         let body = plan.id.body(self.maker.p);
         let mut vals: HashMap<Val, Held> = body.block(plan.start).params.iter().copied().zip(given).collect();
         let after = self.b.create_block();
@@ -2343,6 +2357,10 @@ impl Code<'_, '_, '_> {
                 match &i.op {
                     Op::Const(c) => {
                         vals.insert(i.out, self.constant(c));
+                        continue;
+                    }
+                    Op::Captured(n) => {
+                        vals.insert(i.out, captures[*n as usize].clone());
                         continue;
                     }
                     Op::Binary(op, a, b) => {
@@ -2388,7 +2406,7 @@ impl Code<'_, '_, '_> {
                     }
                     Op::Call(_, args) => {
                         let given = args.iter().map(|a| vals[a].clone()).collect();
-                        let r = self.written(&plan.calls[&i.out], given, bail);
+                        let r = self.written(&plan.calls[&i.out], given, &[], bail);
                         vals.insert(i.out, r);
                         continue;
                     }
@@ -2427,7 +2445,7 @@ impl Code<'_, '_, '_> {
                 End::Return(v) => vals[v].clone(),
                 End::TailCall { args, .. } => {
                     let given = args.iter().map(|a| vals[a].clone()).collect();
-                    self.written(&plan.last[at], given, bail)
+                    self.written(&plan.last[at], given, &[], bail)
                 }
                 _ => {
                     self.b.ins().jump(bail, &[]);
@@ -2685,6 +2703,10 @@ impl Code<'_, '_, '_> {
             }
             Op::Closure(f, vs) => {
                 let number = self.maker.facts.number(Id::Fn(self.id.module(), *f));
+                // (Only called: nothing sees that it is the same each time.)
+                if vs.is_empty() && self.reads[out.0 as usize] == 1 && self.is_for_update(out) {
+                    return self.function(abi::Constant::Function(number));
+                }
                 let (from, number, n) = (self.pass(vs), self.int(number.into()), self.int(vs.len() as i64));
                 let to = self.b.ins().stack_addr(I64, self.room, 0);
                 self.runtime("rythme_function", &[to, number, from, n]);
@@ -2748,7 +2770,89 @@ impl Code<'_, '_, '_> {
             let r = self.append(args[0], args[1], true, |c| c.runs(*n, args, site));
             return r;
         }
+        let ways = self.updates(*n, args);
+        if !ways.is_empty() {
+            return self.update(*n, args, ways, site);
+        }
         self.runs(*n, args, site)
+    }
+
+    /// How to write in place the function of `update(d k x f)`, when it only
+    /// calculates with whole numbers of 64 bits, or with floats.
+    fn updates(&self, n: u32, args: &[Val]) -> Vec<Update> {
+        let ([d, _, _, f], "update") = (args, at_place(n).name) else { return vec![] };
+        let Some(id) = self.known.made.get(f).filter(|_| self.kinds[d.0 as usize] == Kind::Any) else { return vec![] };
+        let way = |of: Kind| {
+            let kind = |v: &Val| match self.kinds[v.0 as usize] {
+                Kind::Any => of,
+                k => k,
+            };
+            let holds: Vec<Kind> = self.held_by(*f).iter().map(kind).collect();
+            let plan = inline::plan_of_value(self.maker.p, Id::Fn(self.id.module(), *id), &[of], &holds)?;
+            Some(Update { of, holds, plan })
+        };
+        [Kind::SMALL, Kind::Float].into_iter().filter_map(way).collect()
+    }
+
+    /// Is it the function of an `update`?
+    fn is_for_update(&self, f: Val) -> bool {
+        let is = |op: &Op| matches!(op, Op::Call(Callee::Native(n), args) if at_place(*n).name == "update" && args.get(3) == Some(&f));
+        self.body.blocks.iter().flat_map(|b| &b.insts).any(|i| is(&i.op))
+    }
+
+    /// The values that a function written in the program holds.
+    fn held_by(&self, f: Val) -> Vec<Val> {
+        match self.body.blocks.iter().flat_map(|b| &b.insts).find(|i| i.out == f).map(|i| &i.op) {
+            Some(Op::Closure(_, held)) => held.clone(),
+            _ => vec![],
+        }
+    }
+
+    /// `update(d k x f)` where nothing else holds `d`, which has a number for
+    /// `k`: this number changes where it is. The runtime does the rest.
+    fn update(&mut self, n: u32, args: &[Val], ways: Vec<Update>, site: u32) -> Held {
+        let (slow, after) = (self.cold(), self.b.create_block());
+        let words = [self.b.append_block_param(after, I64), self.b.append_block_param(after, I64)];
+        let (d, k) = (self.get(args[0]), self.get(args[1]));
+        let ((dk, db), (kk, kb)) = (self.any(&d), self.any(&k));
+        let good = self.b.ins().icmp_imm_s(IntCC::Equal, dk, abi::DICT);
+        self.when(good, slow);
+        let place = self.runtime("rythme_place", &[db, kk, kb])[0];
+        self.when(place, slow);
+        let [kind, bits] = [0, 8].map(|at| self.b.ins().load(I64, MemFlagsData::trusted(), place, at));
+        let count = ways.len();
+        for (i, way) in ways.into_iter().enumerate() {
+            let next = if i + 1 < count { self.b.create_block() } else { slow };
+            let wants = |k: Kind| if k == Kind::Float { abi::FLOAT } else { abi::INT };
+            let good = self.b.ins().icmp_imm_s(IntCC::Equal, kind, wants(way.of));
+            self.when(good, next);
+            let mut holds = Vec::new();
+            for (v, k) in self.held_by(args[3]).iter().zip(&way.holds) {
+                let h = self.get(*v);
+                if let Held::Any(kind, _) = h {
+                    let good = self.b.ins().icmp_imm_s(IntCC::Equal, kind, wants(*k));
+                    self.when(good, next);
+                }
+                holds.push(self.surely(&h, *k));
+            }
+            let old = self.surely(&Held::Any(kind, bits), way.of);
+            let new = self.written(&way.plan, vec![old], &holds, slow);
+            let (kind, bits) = self.any(&new);
+            self.b.ins().store(MemFlagsData::trusted(), kind, place, 0);
+            self.b.ins().store(MemFlagsData::trusted(), bits, place, 8);
+            // (They were given, as to the runtime.)
+            args[1..].iter().for_each(|v| self.drop(*v));
+            self.b.ins().jump(after, &[dk.into(), db.into()]);
+            if i + 1 < count {
+                self.b.switch_to_block(next);
+            }
+        }
+        self.b.switch_to_block(slow);
+        let r = self.runs(n, args, site);
+        let (rk, rb) = self.any(&r);
+        self.b.ins().jump(after, &[rk.into(), rb.into()]);
+        self.b.switch_to_block(after);
+        Held::Any(words[0], words[1])
     }
 
     /// The runtime runs this function.

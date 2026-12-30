@@ -65,7 +65,7 @@ pub struct Known {
     own: Kind,
     /// The lists written in the program: their elements; and the functions.
     lists: HashMap<Val, Vec<Val>>,
-    made: HashMap<Val, FnId>,
+    pub made: HashMap<Val, FnId>,
     ways: Ways,
     /// The questions of patterns: what they ask, of which value.
     pub asked: HashMap<Val, (Val, Test)>,
