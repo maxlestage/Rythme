@@ -60,8 +60,10 @@ défaut et limite la taille et la durée de chaque requête.
 | Registre authentifié | existe : jeton gardé dans un fichier privé (droits `0600`, Linux et macOS), HTTPS obligatoire |
 | Retrait d'une version | partiel : `yank` la cache, mais un projet qui l'a verrouillée l'installe encore ; pas de quarantaine |
 | Substitution de dépendance | partiel : le registre est noté dans `rythme.lock` |
-| Signature, SBOM (liste de ce que contient un programme), provenance, audit, journal public | à faire |
-| Construction reproductible | partiel : deux `rythme build` de suite donnent le même fichier, octet pour octet ; jamais vérifié pour `rythme` lui-même |
+| Audit des dépendances | existe : chaque semaine et à chaque changement, face à la liste des failles connues (`.github/workflows/weekly.yml`) |
+| SBOM (liste de ce que contient un programme) | existe pour `rythme` depuis la 5.9 : `rythme-sbom.json` ; à faire pour les programmes de `rythme build` |
+| Construction reproductible | existe sous Linux : `packaging/build.sh` refait `rythme` et `rythme-native` octet pour octet, vérifié chaque semaine ; deux `rythme build` de suite donnent aussi le même fichier. Pas vérifié sur Mac ni sous Windows |
+| Signature, provenance, journal public | à faire |
 
 **L'installation de Rythme.** Les installeurs vérifient une somme SHA-256, mais elle vient du même
 endroit que le programme. Elle protège d'un téléchargement abîmé, pas d'un serveur piraté. Il faut une
@@ -171,9 +173,8 @@ d'accès.
 5. **La protection du système**, qui tient même si Rythme a un défaut : Landlock et seccomp sous Linux
    d'abord, puis des équivalents sous macOS et Windows. À appeler sans nouvelle dépendance, ou avec une
    seule, justifiée.
-6. **Les paquets** : signature des versions de Rythme, puis des paquets ; audit ; SBOM ; quarantaine.
-7. Un audit des dépendances (94 paquets dans `Cargo.lock`, Rythme compris) dans l'intégration continue. Peu de
-   travail : cela peut passer avant.
+6. **Les paquets** : signature des versions de Rythme, puis des paquets ; quarantaine.
+7. **Fait en 5.9** : l'audit des dépendances, chaque semaine.
 8. **Audit externe**, en phase 7, comme prévu. Il ne remplace aucune étape.
 
 ## Signaler une faille

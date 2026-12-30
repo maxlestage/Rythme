@@ -13,7 +13,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 | Channel | Done by | Needs |
 |---|---|---|
-| Cloudflare R2, bucket `rythme`: archives (and `rythme-native-*`, which `rythme build --native` downloads; `rythme-android.aar` and `rythme-swift.zip`, for [applications](../docs/embed.md)), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
+| Cloudflare R2, bucket `rythme`: archives (and `rythme-native-*`, which `rythme build --native` downloads; `rythme-android.aar` and `rythme-swift.zip`, for [applications](../docs/embed.md); `rythme-sbom.json`, what the programs contain, and `rythme-build.txt`, how they were built), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (else the artifact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (else skipped) |
 
 ## Cloudflare R2
@@ -34,6 +34,19 @@ there, with each release, or alone with the workflow
 [`versions.yml`](../.github/workflows/versions.yml). Without the secrets, it is
 not written: add the line of the version by hand, once its folder is there
 (*Cache-Control: public, max-age=300*).
+
+## The same files again
+
+[`build.sh`](build.sh) builds the programs as the workflow does. The same
+commit, the same version of Rust and the same system give the same files, byte
+for byte: `rythme-build.txt`, beside each version, says which. Each week,
+[`weekly.yml`](../.github/workflows/weekly.yml) builds them twice in different
+places and compares. (Compare the program inside the archive: an archive keeps
+the time it was made. On a Mac and on Windows, the file also depends on the
+tools of the system, and is not checked.)
+
+[`sbom.py`](sbom.py) writes `rythme-sbom.json`, the list of every library in
+the published programs, with its licence and its checksum (CycloneDX).
 
 ## The registry of packages
 
@@ -69,7 +82,7 @@ irm https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/install.ps1 | iex
 
 | Canal | Fait par | Demande |
 |---|---|---|
-| Cloudflare R2, bucket `rythme` : archives (et `rythme-native-*`, que télécharge `rythme build --native` ; `rythme-android.aar` et `rythme-swift.zip`, pour les [applications](../docs/embed.fr.md)), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
+| Cloudflare R2, bucket `rythme` : archives (et `rythme-native-*`, que télécharge `rythme build --native` ; `rythme-android.aar` et `rythme-swift.zip`, pour les [applications](../docs/embed.fr.md) ; `rythme-sbom.json`, ce que contiennent les programmes, et `rythme-build.txt`, comment ils ont été construits), `SHA256SUMS`, `install.sh`, `install.ps1` | [`release.yml`](../.github/workflows/release.yml) | secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (sinon l'artefact `rythme-release`) |
 | VS Code Marketplace | [`vscode.yml`](../.github/workflows/vscode.yml) | secret `VSCE_PAT` (sinon sauté) |
 
 ## Cloudflare R2
@@ -91,6 +104,19 @@ dossiers présents, à chaque version, ou seule avec le workflow
 [`versions.yml`](../.github/workflows/versions.yml). Sans les secrets, elle
 n'est pas écrite : ajoutez la ligne de la version à la main, une fois son
 dossier en place (*Cache-Control: public, max-age=300*).
+
+## Refaire les mêmes fichiers
+
+[`build.sh`](build.sh) construit les programmes comme le fait l'atelier. Le
+même commit, la même version de Rust et le même système donnent les mêmes
+fichiers, octet pour octet : `rythme-build.txt`, à côté de chaque version, dit
+lesquels. Chaque semaine, [`weekly.yml`](../.github/workflows/weekly.yml) les
+construit deux fois à deux endroits et compare. (Comparez le programme dans
+l'archive : une archive garde l'heure où elle a été faite. Sur Mac et sous
+Windows, le fichier dépend aussi des outils du système, et n'est pas vérifié.)
+
+[`sbom.py`](sbom.py) écrit `rythme-sbom.json`, la liste de chaque bibliothèque
+des programmes publiés, avec sa licence et sa somme de contrôle (CycloneDX).
 
 ## Le registre des paquets
 

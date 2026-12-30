@@ -361,7 +361,8 @@ viennent du premier texte.
 | Gestionnaire de paquets | existe | `new`, `add`, `install`, `update`, `search`, `info`, `publish`, `yank`, `login` ; `rythme.lock` ; registres privés | `tests/projects.rs`, `tests/registry.rs` |
 | Registre public | à faire | le serveur existe (`registry/`), avec ses tests ; **aucun n'est ouvert** | |
 | Publication sûre | partiel | jeton, HTTPS, empreintes ; pas de signature | |
-| Audit, signatures, SBOM | à faire | [SECURITY.md](docs/SECURITY.md) | |
+| Audit, SBOM | existe | depuis la 5.9 : [SECURITY.md](docs/SECURITY.md) | `weekly.yml`, `packaging/sbom.py` |
+| Signatures | à faire | la clé doit être gardée ailleurs que sur le serveur | |
 | Intégration PAQUETS facultative | à faire | à garder facultative : Rythme n'en dépend pas | |
 
 ## Phase 9 — Plateformes
@@ -383,20 +384,21 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
-| Programmes au hasard | partiel | à chaque test, avec une graine fixe ; la longue recherche est lancée à la main | une fois par semaine, graine nouvelle |
+| Programmes au hasard | existe | à chaque test, avec une graine fixe ; et 280 000 programmes chaque semaine, avec une graine nouvelle, depuis la 5.9 | `.github/workflows/weekly.yml` |
 | Conformité | existe | la suite de la phase 0 ; une ligne de plus par façon d'exécuter | |
 | Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est 5 à 28 fois plus lente que Rust, le code machine 2 à 12 fois | `bench/lab/lab.py` |
 | Mesures face à Blood | à faire | possible depuis la 5.6 : le code machine sait lancer le laboratoire | la même ligne du même tableau |
 | Rien ne ralentit sans qu'on le sache | existe | la CI échoue si un programme de `bench/` demande 5 % d'instructions de plus que la version publiée | `bench/instructions.sh` |
 | Profileur | existe | `rythme profile` : appels comptés, temps par fonction et par ligne ; ne suit pas les tâches | `tests/machine.rs` : même affichage qu'avec `run`, sur des exemples |
-| Audit des dépendances | à faire | rien ne le vérifie | une ligne de CI |
+| Mesurer un programme | existe | `rythme bench`, depuis la 5.9 : la médiane, l'intervalle, et une différence seulement quand elle est nette | `tests/machine.rs` |
+| Audit des dépendances | existe | chaque semaine et à chaque changement, depuis la 5.9 | `.github/workflows/weekly.yml` |
 | Audit de sécurité externe | à faire | l'audit interne de `--sandbox` est fait | un rapport écrit par d'autres |
 
 ## Phase 11 — Stabilisation
 
 La 5.0 fige ce qu'elle apporte : la [promesse de stabilité](README.fr.md#promesse-de-stabilité) vaut maintenant pour toutes
-les versions 5.x. Restent à faire : la description du langage écrite comme une norme, et une construction de `rythme`
-lui-même que l'on puisse refaire à l'identique (`rythme build` donne déjà deux fois le même fichier).
+les versions 5.x. Reste à faire : la description du langage écrite comme une norme. Depuis la 5.9, la construction de `rythme`
+lui-même peut être refaite à l'identique sous Linux ([comment](packaging/README.md#refaire-les-mêmes-fichiers)).
 
 ## À part — Studio et IA
 
@@ -428,7 +430,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | Documentation | Référence complète | partiel : manuel en 2 langues, aide et messages en 8 | le manuel en 8 langues |
 | Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
 | Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
-| Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières |
+| Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières : faites en 5.9 |
 | WASM | Playground et runtime | partiel : playground et site | la suite dans le navigateur, WASI |
 | Tests | Matrice CI validée | partiel : 3 lignes sur 9 | les autres systèmes |
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
@@ -446,7 +448,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 | Commande demandée | Recommandation |
 |---|---|
-| `targets`, `audit`, `migrate`, `bench` (`profile` : fait en 5.3) | à ajouter, chacune quand elle fait vraiment quelque chose |
+| `targets`, `audit`, `migrate` (`profile` : fait en 5.3 ; `bench` : fait en 5.9) | à ajouter, chacune quand elle fait vraiment quelque chose |
 | `verify` | les contrats d'un programme, comme dans le second texte (phase 7). La vérification des signatures des paquets, que le premier texte mettait là, va dans `install` et `audit` ; **à confirmer** |
 | `compile` | non : ce serait un deuxième nom pour `build` |
 | `lint` | non : `check` donne déjà les avertissements ; plutôt une option de `check` |

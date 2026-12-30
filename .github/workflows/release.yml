@@ -75,8 +75,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
           echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.linker }}" >> "$GITHUB_ENV"
+      # (`rythme`, and `rythme-native`, the compiler of `rythme build --native`.)
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
+        shell: bash
+        run: packaging/build.sh ${{ matrix.target }}
+      - name: How it was built (rythme-build.txt)
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          { echo "commit $GITHUB_SHA"; rustc -vV; grep PRETTY_NAME /etc/os-release; ldd --version | head -n 1; } > rythme-build.txt
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        with:
+          name: rythme-build.txt
+          path: rythme-build.txt
+          if-no-files-found: error
       - name: Package (Linux, macOS)
         if: runner.os != 'Windows'
         run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release rythme -C "$PWD" LICENSE
@@ -90,10 +102,6 @@ jobs:
           path: ${{ matrix.archive }}
           if-no-files-found: error
       # The compiler of `rythme build --native`, a download of its own.
-      - name: rythme-native
-        if: matrix.native
-        run: cargo build --locked --release --target ${{ matrix.target }}
-        working-directory: crates/rythme-native
       - name: Package rythme-native (Windows)
         if: matrix.native && runner.os == 'Windows'
         shell: pwsh
@@ -137,10 +145,8 @@ jobs:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - name: Build
         run: |
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            cargo build --release --target "$target"
-            (cd crates/rythme-native && cargo build --locked --release --target "$target")
-          done
+          packaging/build.sh aarch64-apple-darwin
+          packaging/build.sh x86_64-apple-darwin
       - name: Package
         run: |
           tar -czf rythme-macos-arm64.tar.gz -C target/aarch64-apple-darwin/release rythme -C "$PWD" LICENSE
@@ -191,6 +197,9 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: What the programs contain
+        run: python3 packaging/sbom.py > dist/rythme-sbom.json
       - name: Checksums and installers
         run: |
           (cd dist && sha256sum rythme-* > SHA256SUMS && cat SHA256SUMS)

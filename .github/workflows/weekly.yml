@@ -1,0 +1,103 @@
+name: Every week
+
+# What takes too long for each push, or changes without one: many random
+# programs with a new seed, run by `rythme` and as machine code; the published
+# programs, built twice; and the dependencies, against the list of the flaws found since (RustSec). A failure
+# is mailed to the owner of the repository by GitHub, as for any workflow.
+# By hand: Actions → Every week → Run workflow, with the seed of a failure.
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  push:
+    branches: [master]
+    paths: ["**/Cargo.lock", ".github/workflows/weekly.yml"]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: The first seed (a number), to see the programs of a failure again
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    name: Known flaws in the dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo-audit
+        run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Every Cargo.lock
+        # A flaw fails; a crate that nobody maintains, or taken back by its
+        # author, is only shown.
+        run: |
+          failed=0
+          for lock in $(git ls-files | grep 'Cargo.lock$'); do
+            echo "::group::$lock"
+            cargo audit -f "$lock" || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
+
+  # Anyone can make the published files again, and see that they are the same.
+  same:
+    name: The same code gives the same programs
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build twice, in two folders, with two caches
+        run: |
+          mkdir -p "$RUNNER_TEMP/a/longer/path"
+          cp -r . "$RUNNER_TEMP/a/longer/path/rythme"
+          packaging/build.sh
+          CARGO_HOME="$RUNNER_TEMP/other-cargo" "$RUNNER_TEMP/a/longer/path/rythme/packaging/build.sh"
+      - name: Compare
+        run: |
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          for file in "target/$target/release/rythme" "crates/rythme-native/target/$target/release/rythme-native"; do
+            sha256sum "$file"
+            cmp "$file" "$RUNNER_TEMP/a/longer/path/rythme/$file"
+          done
+
+  random:
+    name: Random programs (${{ matrix.suite }})
+    if: github.event_name != 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [random, random_bounds, random_deep, random_functions, random_lists, random_records, random_tasks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      RYTHME_RANDOM: 40000
+      RYTHME_KEEP: ${{ github.workspace }}/kept
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: |
+          mkdir kept
+          cargo build --release --no-default-features
+          cd crates/rythme-native
+          cargo test --locked --release --no-run --test ${{ matrix.suite }}
+      - name: Compare rythme and the machine code
+        env:
+          SEED: ${{ inputs.seed }}
+        run: |
+          export RYTHME_SEED="${SEED:-$((GITHUB_RUN_NUMBER * 1000000))}"
+          echo "The first seed is $RYTHME_SEED."
+          cd crates/rythme-native
+          cargo test --locked --release --test ${{ matrix.suite }} -- --nocapture
+      # (The programs that differ, and those that the checker refused.)
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ${{ matrix.suite }}
+          path: kept
