@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 use std::mem::ManuallyDrop;
 
-use rythme::dict::key_cmp;
+use rythme::dict::{self, key_cmp};
 use rythme::value::Value;
 
 use crate::bridge::Bridge;
@@ -208,6 +208,21 @@ pub fn keys(a: Raw, b: Raw) -> Ordering {
         return x.cmp(y);
     }
     other_keys(a, b)
+}
+
+/// The mark of a key (`rythme::dict::mark`).
+#[inline]
+pub fn mark(r: Raw) -> u64 {
+    // (The kinds of the values that are made are in the order of the keys.)
+    const RANK: i64 = 5 - abi::LIST;
+    match tag(r) {
+        abi::INT => dict::mark_number(r.bits as f64),
+        abi::LIST | abi::RECORD | abi::VARIANT | abi::DICT | abi::SET => dict::mark_kind((tag(r) + RANK) as u8),
+        _ => match crate::text(r) {
+            Some(t) => dict::mark_text(t.as_bytes()),
+            None => seen(r, r, |v, _| dict::mark(v)),
+        },
+    }
 }
 
 #[inline(never)]

@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use std::rc::Rc;
 
 use common::{fails, ok, rythme, rythme_lang};
-use rythme::dict::{bad_key, key_cmp, Map};
+use rythme::dict::{bad_key, key_cmp, mark, Map};
 use rythme::value::{Record, Value};
 
 /// `{a: 1}[:a]`: a symbol is neither the name of a field nor the text key of
@@ -343,6 +343,29 @@ fn same(m: &Map, model: &Model) {
     }
     let keys: Vec<&Value> = m.keys().collect();
     assert!(keys.windows(2).all(|w| key_cmp(w[0], w[1]) == Ordering::Less), "keys out of order");
+}
+
+/// The mark of a key never says anything but its order.
+#[test]
+fn the_marks_agree_with_the_order() {
+    let mut rng = Rng(7);
+    let mut keys: Vec<Value> = (0..400).map(|_| key(&mut rng, 2)).collect();
+    let texts = ["a\0", "abcdefg", "abcdefg\0", "abcdefgh", "abcdefgi", "abcdef", "\u{10ffff}", "日本語", "日本"];
+    keys.extend(texts.map(Value::text));
+    for n in [0, 1, 1 << 48, (1 << 53) - 1, 1 << 53, (1 << 53) + 1, (1 << 62) - 1, 1 << 62, (1 << 62) + 1, i64::MAX] {
+        keys.extend([Value::Int(n), Value::Int(-n), Value::Float(n as f64), Value::Float(-(n as f64))]);
+    }
+    let floats = [0.0, -0.0, f64::MIN_POSITIVE, 5e-324, 0.1, 0.1 + f64::EPSILON, 1e300, f64::INFINITY];
+    keys.extend(floats.iter().flat_map(|f| [Value::Float(*f), Value::Float(-f)]));
+    for a in &keys {
+        for b in &keys {
+            match key_cmp(a, b) {
+                Ordering::Equal => assert_eq!(mark(a), mark(b), "{} and {}", a.repr(), b.repr()),
+                Ordering::Less => assert!(mark(a) <= mark(b), "{} before {}", a.repr(), b.repr()),
+                Ordering::Greater => assert!(mark(a) >= mark(b), "{} after {}", a.repr(), b.repr()),
+            }
+        }
+    }
 }
 
 #[test]

@@ -60,6 +60,11 @@ impl Item for Own {
         order::keys(self.0, other.0)
     }
 
+    #[inline]
+    fn mark(&self) -> u64 {
+        order::mark(self.0)
+    }
+
     fn holds_others(&self) -> bool {
         list::is_made(self.0)
     }

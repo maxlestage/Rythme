@@ -24,6 +24,10 @@ use crate::value::Value;
 pub trait Item: Clone {
     /// The order of the keys (see [`key_cmp`]).
     fn order(&self, other: &Self) -> Ordering;
+    /// A number that puts most keys in this order at once, without reading
+    /// them again: a key of a smaller mark comes before, and equal keys have
+    /// the same mark (see [`mark`]).
+    fn mark(&self) -> u64;
     /// Is it made of other values?
     fn holds_others(&self) -> bool;
     /// Frees values, however deep they are nested (see `value::free_parts`).
@@ -34,6 +38,11 @@ impl Item for Value {
     #[inline(always)]
     fn order(&self, other: &Value) -> Ordering {
         key_cmp(self, other)
+    }
+
+    #[inline]
+    fn mark(&self) -> u64 {
+        mark(self)
     }
 
     #[inline(always)]
@@ -52,9 +61,22 @@ type Link<T> = Option<Rc<Node<T>>>;
 struct Node<T: Item> {
     key: T,
     val: T,
+    /// The mark of the key.
+    mark: u64,
     size: usize,
     left: Link<T>,
     right: Link<T>,
+}
+
+impl<T: Item> Node<T> {
+    /// Where is this key, of this mark, seen from the node?
+    #[inline(always)]
+    fn side(&self, mark: u64, key: &T) -> Ordering {
+        match mark.cmp(&self.mark) {
+            Ordering::Equal => key.order(&self.key),
+            side => side,
+        }
+    }
 }
 
 /// An immutable map from keys to values, ordered by its keys.
@@ -90,8 +112,8 @@ fn size<T: Item>(l: &Link<T>) -> usize {
     l.as_ref().map_or(0, |n| n.size)
 }
 
-fn node<T: Item>(key: T, val: T, left: Link<T>, right: Link<T>) -> Link<T> {
-    Some(Rc::new(Node { size: size(&left) + size(&right) + 1, key, val, left, right }))
+fn node<T: Item>(key: T, val: T, mark: u64, left: Link<T>, right: Link<T>) -> Link<T> {
+    Some(Rc::new(Node { size: size(&left) + size(&right) + 1, key, val, mark, left, right }))
 }
 
 /// A node whose sides were balanced, but one of which may have grown or
@@ -147,20 +169,20 @@ fn rotate_right<T: Item>(t: &mut Link<T>) {
     *t = Some(up);
 }
 
-fn insert<T: Item>(t: &mut Link<T>, key: T, val: T) {
+fn insert<T: Item>(t: &mut Link<T>, mark: u64, key: T, val: T) {
     let Some(rc) = t else {
-        *t = node(key, val, None, None);
+        *t = node(key, val, mark, None, None);
         return;
     };
     let n = Rc::make_mut(rc);
     let before = n.size;
-    let side = match key.order(&n.key) {
+    let side = match n.side(mark, &key) {
         Ordering::Less => &mut n.left,
         Ordering::Greater => &mut n.right,
         // The key stays the one already there (`1` when `1.0` is put).
         Ordering::Equal => return n.val = val,
     };
-    insert(side, key, val);
+    insert(side, mark, key, val);
     // The key was there already: the same shape.
     if size(&n.left) + size(&n.right) + 1 != before {
         balance(t);
@@ -168,12 +190,12 @@ fn insert<T: Item>(t: &mut Link<T>, key: T, val: T) {
 }
 
 /// Removes a key that is there.
-fn remove<T: Item>(t: &mut Link<T>, key: &T) {
+fn remove<T: Item>(t: &mut Link<T>, mark: u64, key: &T) {
     let Some(rc) = t else { return };
     let n = Rc::make_mut(rc);
-    match key.order(&n.key) {
-        Ordering::Less => remove(&mut n.left, key),
-        Ordering::Greater => remove(&mut n.right, key),
+    match n.side(mark, key) {
+        Ordering::Less => remove(&mut n.left, mark, key),
+        Ordering::Greater => remove(&mut n.right, mark, key),
         Ordering::Equal => {
             let (left, right) = (n.left.take(), n.right.take());
             return *t = glue(left, right);
@@ -229,7 +251,8 @@ fn build<T: Item>(items: &mut impl Iterator<Item = (T, T)>, n: usize) -> Link<T>
     let left = build(items, n / 2);
     let (k, v) = items.next()?;
     let right = build(items, n - n / 2 - 1);
-    node(k, v, left, right)
+    let mark = k.mark();
+    node(k, v, mark, left, right)
 }
 
 impl<T: Item> Map<T> {
@@ -269,9 +292,10 @@ impl<T: Item> Map<T> {
 
     /// The key as it is stored, and its value.
     pub fn get_entry(&self, key: &T) -> Option<(&T, &T)> {
+        let mark = key.mark();
         let mut t = &self.root;
         while let Some(n) = t {
-            match key.order(&n.key) {
+            match n.side(mark, key) {
                 Ordering::Less => t = &n.left,
                 Ordering::Greater => t = &n.right,
                 Ordering::Equal => return Some((&n.key, &n.val)),
@@ -291,10 +315,11 @@ impl<T: Item> Map<T> {
     /// The value of `key`, to change it: the nodes on the way to it that
     /// another map shares are copied first.
     pub fn get_mut(&mut self, key: &T) -> Option<&mut T> {
+        let mark = key.mark();
         let mut t = &mut self.root;
         loop {
             let n = Rc::make_mut(t.as_mut()?);
-            match key.order(&n.key) {
+            match n.side(mark, key) {
                 Ordering::Less => t = &mut n.left,
                 Ordering::Greater => t = &mut n.right,
                 Ordering::Equal => return Some(&mut n.val),
@@ -313,7 +338,7 @@ impl<T: Item> Map<T> {
     /// others change where they are: filling a map that nothing else shares
     /// makes one new node by key.
     pub fn set(&mut self, key: T, val: T) {
-        insert(&mut self.root, key, val);
+        insert(&mut self.root, key.mark(), key, val);
     }
 
     /// Does nothing else share its first node (so most of the others)?
@@ -331,7 +356,7 @@ impl<T: Item> Map<T> {
     /// Without `key` any more (see `set`).
     pub fn unset(&mut self, key: &T) {
         if self.has(key) {
-            remove(&mut self.root, key);
+            remove(&mut self.root, key.mark(), key);
         }
     }
 
@@ -438,8 +463,9 @@ impl<T: Item> Map<T> {
             let Some(n) = t else { return true };
             let (sl, sr) = (size(&n.left), size(&n.right));
             n.size == sl + sr + 1
+                && n.mark == n.key.mark()
                 && (sl + sr <= 1 || (sl <= DELTA * sr && sr <= DELTA * sl))
-                && low.is_none_or(|k| k.order(&n.key) == Ordering::Less)
+                && low.is_none_or(|k| k.order(&n.key) == Ordering::Less && k.mark() <= n.mark)
                 && high.is_none_or(|k| n.key.order(k) == Ordering::Less)
                 && check(&n.left, low, Some(&n.key))
                 && check(&n.right, Some(&n.key), high)
@@ -572,6 +598,46 @@ fn seq_cmp<'a>(a: impl Iterator<Item = &'a Value>, b: impl Iterator<Item = &'a V
     } else {
         Ordering::Equal
     }
+}
+
+/// The mark of a key (see [`Item::mark`]): what [`key_cmp`] compares first,
+/// its kind, then the beginning of a text or about the worth of a number.
+#[inline]
+pub fn mark(v: &Value) -> u64 {
+    match v {
+        Value::Int(n) => mark_number(*n as f64),
+        Value::Text(t) => mark_text(t.as_bytes()),
+        Value::Float(f) => mark_number(*f),
+        Value::Big(n) => mark_number(if n.is_negative() { f64::NEG_INFINITY } else { f64::INFINITY }),
+        Value::Bool(b) => mark_kind(1) | u64::from(*b),
+        _ => mark_kind(rank(v)),
+    }
+}
+
+/// The mark of the values of this [`rank`] whose marks are all the same.
+pub fn mark_kind(rank: u8) -> u64 {
+    u64::from(rank) << 60
+}
+
+/// The mark of a number. Those too large for an `Int`, or near, all have the
+/// same one: how a large number becomes a Float does not matter then.
+#[inline]
+pub fn mark_number(f: f64) -> u64 {
+    const LARGE: f64 = (1u64 << 62) as f64;
+    // (`+ 0.0`: -0.0 and 0.0 are the same key.)
+    let bits = (f.clamp(-LARGE, LARGE) + 0.0).to_bits();
+    // The bits of a Float, in the order of the Floats.
+    let ordered = if bits >> 63 == 1 { !bits } else { bits | 1 << 63 };
+    mark_kind(2) | ordered >> 4
+}
+
+/// The mark of a text: its first 7 bytes.
+#[inline]
+pub fn mark_text(t: &[u8]) -> u64 {
+    let mut first = [0; 8];
+    let n = t.len().min(7);
+    first[1..1 + n].copy_from_slice(&t[..n]);
+    mark_kind(3) | u64::from_be_bytes(first)
 }
 
 /// The order of the keys of dictionaries and of the elements of sets: a
