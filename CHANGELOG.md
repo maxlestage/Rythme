@@ -17,6 +17,8 @@ dit ce qu'une version 5.x peut changer ou non.*
 - [The specification of the language](docs/language/SPECIFICATION.md) (in French): what every program that runs Rythme must do, in short numbered rules. Each rule has a program, which the tests run with the virtual machine, in machine code, with WASI and in the module of the browser.
 - **`rythme publish` signs the package** with a key that stays with its author, and `rythme.lock` keeps this key: the next version must come from the same author, even if the registry was broken into ([manual, 7.11](docs/reference.md#711-packages-and-the-registry)).
 - **`rythme audit`** checks that the packages already installed are still those that their authors signed, without the network.
+- **`rythme targets`** shows the systems for which `rythme build` makes programs, and what to write for each.
+- `rythme build --native` works on Windows with an ARM processor.
 
 ### Changed
 

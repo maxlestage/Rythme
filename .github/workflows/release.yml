@@ -66,6 +66,7 @@ jobs:
           - os: windows-latest
             target: aarch64-pc-windows-msvc
             archive: rythme-windows-arm64.zip
+            native: rythme-native-windows-arm64.zip
           - os: ubuntu-22.04
             target: wasm32-wasip1
             archive: rythme-wasm.tar.gz

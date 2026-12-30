@@ -13719,5 +13719,10 @@ To know why a program is slow: rythme help profile."#, r#"プログラムの所�
         ("not signed", "署名なし"),
         ("check that the installed packages are those that their authors signed", "インストールしたパッケージが作者の署名したものか確かめる"),
         ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  rythme.lock の各パッケージについて：作者の鍵で署名されているか、その後\n  ファイルが変わっていないか。何もダウンロードせず、何も実行しない。\n  rythme.lock の記録と違うパッケージがあると、コマンドのコードは 1。"),
+        // src/standalone.rs: rythme targets
+        ("`rythme targets` takes no argument (not `{a}`)", "`rythme targets` は引数を取りません（`{a}` は不要です）"),
+        ("this computer: rythme build", "このコンピューター：rythme build"),
+        ("in machine code: rythme build --native", "機械語で：rythme build --native"),
+        ("the systems for which rythme build makes programs, and what to write", "rythme build がプログラムを作れるシステムと、その書き方"),
     ],
 }

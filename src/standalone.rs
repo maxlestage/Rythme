@@ -347,6 +347,24 @@ pub fn command(args: &[String]) -> i32 {
     build(&file, project_name, output, system, native)
 }
 
+/// `rythme targets`: the systems of [`SYSTEMS`], and what to write for each.
+pub fn targets_command(args: &[String]) -> i32 {
+    if let Some(a) = args.first() {
+        err_line(&t!("`rythme targets` takes no argument (not `{a}`)", "`rythme targets` ne prend pas d'argument (pas `{a}`)"));
+        return 2;
+    }
+    let host = host_system();
+    let mut lines = vec![(host.clone(), t!("this computer: rythme build", "cet ordinateur : rythme build"))];
+    if crate::native::SYSTEMS.iter().any(|s| s.0 == host) {
+        lines.push((String::new(), t!("in machine code: rythme build --native", "en code machine : rythme build --native")));
+    }
+    lines.extend(SYSTEMS.iter().filter(|s| s.0 != host).map(|(s, _)| (s.to_string(), format!("rythme build --for {s}"))));
+    for (system, how) in lines {
+        crate::io::out_line(&format!("  {system:<16}{how}"));
+    }
+    0
+}
+
 fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, system: Option<(&str, &str)>, native: bool) -> i32 {
     let mut driver = Driver::new();
     let path = match crate::driver::find_script(file) {

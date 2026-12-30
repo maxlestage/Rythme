@@ -13649,5 +13649,10 @@ To know why a program is slow: rythme help profile."#, r#"程序需要多少时�
         ("not signed", "未签名"),
         ("check that the installed packages are those that their authors signed", "检查安装的包是否就是作者签名的那些"),
         ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  对 rythme.lock 中的每个包：它是否由作者的密钥签名，之后文件是否有变化？\n  不下载任何东西，也不运行任何东西。当某个包与 rythme.lock 所写的不同时，\n  命令的代码为 1。"),
+        // src/standalone.rs: rythme targets
+        ("`rythme targets` takes no argument (not `{a}`)", "`rythme targets` 不接受参数（不要写 `{a}`）"),
+        ("this computer: rythme build", "这台电脑：rythme build"),
+        ("in machine code: rythme build --native", "机器码：rythme build --native"),
+        ("the systems for which rythme build makes programs, and what to write", "rythme build 能为哪些系统生成程序，以及怎么写"),
     ],
 }

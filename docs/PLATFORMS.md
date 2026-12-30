@@ -21,7 +21,7 @@ Trois mots, à ne pas confondre :
 | macOS ARM64 (puces Apple) | oui | **oui** | oui | `macos-15` dans `ci.yml` ; `release.yml` |
 | Linux ARM64 | oui | **oui** | oui | `ubuntu-24.04-arm` dans `ci.yml`, depuis la 5.1 ; `release.yml` le fabrique depuis x86_64 |
 | macOS x86_64 (Intel) | oui | **oui** | oui | `macos-15-intel` dans `ci.yml`, depuis la 5.1 ; `release.yml` |
-| Windows ARM64 | oui | **oui** | oui | `windows-11-arm` dans `ci.yml`, depuis la 5.10 ; `release.yml` le fabrique depuis x86_64 ; pas encore de `--native` |
+| Windows ARM64 | oui | **oui** | oui | `windows-11-arm` dans `ci.yml`, depuis la 5.10 ; `release.yml` le fabrique depuis x86_64 ; `--native` depuis la 5.11 |
 | WebAssembly, navigateur | oui | **oui** | oui (le site) | construit par `ci.yml` ; il y compare chaque programme de référence avec Linux, dans le module du playground, et des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`) |
 | WebAssembly, WASI | oui | **oui** | oui | `rythme.wasm`, et `rythme build --for wasm`, depuis la 5.10 ; `ci.yml` y compare chaque programme de référence avec Linux |
 | Android ARM64, x86_64 | oui | **oui**, x86_64 | oui | une bibliothèque pour une application, depuis la 5.8 ([embed.fr.md](embed.fr.md)) ; `ci.yml` l'essaie sur un Android émulé |
@@ -35,8 +35,8 @@ ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent
 code source (`src/standalone.rs`), pour les cinq cibles `linux-x86_64`, `linux-arm64`, `macos-arm64`, `macos-x86_64` et
 `windows-x86_64`.
 
-**Depuis la 5.6, `rythme build --native` fait du code machine**, sur Linux et macOS, x86_64 et ARM64, et depuis la 5.7 sur Windows
-x86_64, pour tout le langage ; chaque système construit pour lui-même. Comment, et la vitesse :
+**Depuis la 5.6, `rythme build --native` fait du code machine**, sur Linux et macOS, x86_64 et ARM64, depuis la 5.7 sur Windows
+x86_64, et depuis la 5.11 sur Windows ARM64, pour tout le langage ; chaque système construit pour lui-même. Comment, et la vitesse :
 [NATIVE.md](architecture/NATIVE.md).
 
 ## Un essai : le code accepte-t-il les cibles manquantes ?
@@ -65,8 +65,8 @@ propose ; quand elles disparaîtront, cette ligne redeviendra « publié, pas te
 
 ### Windows ARM64
 
-Fait en 5.10, avec la machine virtuelle. Il manque le code machine (`--native`) : le compilateur sait déjà écrire pour ARM64, mais
-les règles d'appel de Windows et ses fichiers objets sur ce processeur sont à essayer.
+Fait en 5.10, avec la machine virtuelle, et en 5.11 avec le code machine (`--native`) : sur ce processeur, Windows appelle les
+fonctions comme Linux, et le programme garde le même format que les autres.
 
 ### WebAssembly : navigateur
 
@@ -131,10 +131,8 @@ nom : `--for`.** Une seule façon d'écrire chaque chose : garder `--for` (la 4.
 et faire répondre à `--target` « écrivez `--for` ». `--backend native` s'écrit **`--native`**, depuis la 5.6 : un
 seul mot, et rien à choisir d'autre.
 
-`rythme targets` peut arriver dès la 4.x : une liste des cibles avec leur état réel (« prête »,
-« demande un téléchargement », « pas encore »). Elle doit lire la même table que `rythme build`, pour ne
-jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporte rien de plus que
-`rythme targets`.
+`rythme targets`, depuis la 5.11, montre ces systèmes et ce qu'il faut écrire pour chacun. Elle lit la même table que
+`rythme build`, pour ne jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporterait rien de plus.
 
 ## Ordre de travail
 
@@ -142,7 +140,7 @@ jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporte rie
 2. ~~Android, puis iOS, avec la machine virtuelle~~ : fait en 5.8.
 3. ~~WASI, puis Windows ARM64~~ : fait en 5.10.
 4. ~~La suite de compatibilité dans WebAssembly pour le navigateur~~ : fait en 5.10.
-5. Le code machine sous Windows ARM64.
+5. ~~Le code machine sous Windows ARM64~~ : fait en 5.11.
 6. HTTP sans `curl`, derrière une option de construction.
 7. Le compilateur natif, cible par cible, chacune testée avant d'être annoncée.
 

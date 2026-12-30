@@ -53,9 +53,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --no-fail-fast
-      # (There is no machine code for Windows on Arm yet.)
       - name: rythme-native, test
-        if: matrix.os != 'windows-11-arm'
         run: |
           cargo build --release --no-default-features
           cd crates/rythme-native

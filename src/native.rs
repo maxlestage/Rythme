@@ -18,6 +18,7 @@ pub const SYSTEMS: &[(&str, &str)] = &[
     ("macos-arm64", "rythme-native-macos-arm64.tar.gz"),
     ("macos-x86_64", "rythme-native-macos-x86_64.tar.gz"),
     ("windows-x86_64", "rythme-native-windows-x86_64.zip"),
+    ("windows-arm64", "rythme-native-windows-arm64.zip"),
 ];
 
 /// Makes the program `output` from the file `path`. `Err`: what to say, or

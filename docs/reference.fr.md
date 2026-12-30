@@ -5324,8 +5324,10 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMANDE] [ARGUMENTS...]
 | `update [NOM...]` | `mettre-a-jour` | la version la plus récente de l'intervalle de chaque dépendance, dans `rythme.lock` (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `publish [--dry-run] [--verify FICHIER...]` | `publier` | vérifie un paquet, puis l'envoie au registre ; `--dry-run` montre seulement ce qu'il envoie (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `yank NOM@VERSION [--undo]` | `retirer` | retire une version du registre, ou la rétablit (voir [7.11](#711-les-paquets-et-le-registre)) |
+| `audit` | `controler` | vérifie que les paquets installés sont ceux que leurs auteurs ont signés (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `login`, `logout` | | garde le jeton d'API du registre, lu sur l'entrée standard, ou l'oublie (voir [7.11](#711-les-paquets-et-le-registre)) |
 | `build [FICHIER] [-o SORTIE] [--for SYSTÈME]` | `construire` | fait un exécutable qui lance le programme sur un ordinateur sans Rythme (voir [7.12](#712-un-programme-à-donner--rythme-build)) |
+| `targets` | `cibles` | les systèmes pour lesquels `build` fait des programmes, et quoi écrire pour chacun (voir [7.12](#712-un-programme-à-donner--rythme-build)) |
 | `exercise [list \| start NOM \| check FICHIER]` | `exercises`, `exercice`, `exercices` | les exercices intégrés (voir plus bas) |
 | `steps FICHIER [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | montre l'évaluation étape par étape (voir [7.8](#78-étape-par-étape--rythme-etapes)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | exécute le code donné en argument, et affiche la valeur de sa dernière expression sauf si c'est `()` ; `ARGS` est donné à `args()` |
@@ -6594,6 +6596,7 @@ Ajouté `mathlib = { version = "^1.2.0" }` à rythme.toml (1.2.0)
 | `logout` | oublie le jeton d'API du registre |
 | `publish [--dry-run]` | vérifie le paquet du dossier courant, fait son archive, montre ses fichiers, puis l'envoie ; `--dry-run` n'envoie rien |
 | `yank NOM@VERSION [--undo]` | retire une version (`--undo` la rétablit) ; propriétaires seulement |
+| `audit` | vérifie que les paquets installés ici sont ceux que leurs auteurs ont signés |
 
 `rythme install` et `rythme update` marchent comme en
 [7.7](#77-projets-et-paquets) ; une dépendance du registre est affichée
@@ -6904,6 +6907,7 @@ Bonjour, Ada !
   pas) ; `RYTHME_DOWNLOAD_URL` remplace ce dossier. Un `rythme` plus ancien
   que `rythme build` est refusé : il lirait les arguments du programme comme
   ses commandes. Sans `--for`, le programme est pour cet ordinateur.
+  `rythme targets` montre ces systèmes, et quoi écrire pour chacun.
 - `--native` fait du **code machine**, pour cet ordinateur seulement (pas avec `--for`). Le programme affiche exactement la
   même chose et s'arrête avec les mêmes erreurs ; il est 3 à 9 fois plus
   rapide quand il calcule, et pas plus rapide quand il travaille sur des

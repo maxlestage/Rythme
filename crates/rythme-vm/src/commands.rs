@@ -150,6 +150,7 @@ pub const COMMANDS: &[Command] = &[
         usage: Usage::Anywhere,
         topic: Some("projects"),
     },
+    Command { name: "targets", aliases: &["cibles"], synopsis: "rythme targets", options: &[], usage: Usage::Anywhere, topic: None },
     Command {
         name: "search",
         aliases: &["chercher", "rechercher"],
@@ -298,6 +299,10 @@ pub fn about(name: &str) -> String {
         "install" => t!(
             "download the dependencies of the project; rythme install facile installs Facile, the web framework",
             "télécharger les dépendances du projet ; rythme install facile installe Facile, le framework web"
+        ),
+        "targets" => t!(
+            "the systems for which rythme build makes programs, and what to write",
+            "les systèmes pour lesquels rythme build fait des programmes, et quoi écrire"
         ),
         "build" => t!("make one program to give away, which runs without Rythme", "faire un programme à donner, qui se lance sans Rythme"),
         "search" => t!("search the registry of packages", "chercher dans le registre des paquets"),

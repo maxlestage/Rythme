@@ -13802,5 +13802,10 @@ Per sapere perché un programma è lento: rythme help profile."#),
         ("not signed", "non firmato"),
         ("check that the installed packages are those that their authors signed", "controllare che i pacchetti installati siano quelli firmati alla pubblicazione"),
         ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  Per ogni pacchetto di rythme.lock: è firmato con la chiave giusta, e un file\n  è cambiato da allora? Niente viene scaricato, niente viene eseguito. Il codice\n  del comando è 1 quando un pacchetto non è quello che dice rythme.lock."),
+        // src/standalone.rs: rythme targets
+        ("`rythme targets` takes no argument (not `{a}`)", "`rythme targets` non prende argomenti (non `{a}`)"),
+        ("this computer: rythme build", "questo computer: rythme build"),
+        ("in machine code: rythme build --native", "in codice macchina: rythme build --native"),
+        ("the systems for which rythme build makes programs, and what to write", "i sistemi per cui rythme build crea programmi, e cosa scrivere"),
     ],
 }

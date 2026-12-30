@@ -1,7 +1,7 @@
 # Le code natif
 
 `rythme build --native fichier.ry` fait d'un programme un vrai programme de **code machine**, pour l'ordinateur où il est
-construit : Linux et macOS, x86_64 et ARM64, et Windows x86_64. Les 675 programmes de référence que `rythme` accepte donnent
+construit : Linux, macOS et Windows, x86_64 et ARM64. Les 675 programmes de référence que `rythme` accepte donnent
 **exactement la même chose**, à l'octet près.
 
 **La réponse normale reste la machine virtuelle** : `rythme fichier.ry` et `rythme build` ne changent pas. `--native` est une
@@ -233,7 +233,7 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 | les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 ; 56 000 pour la 5.9 | 0 différent, une fois les défauts trouvés corrigés |
 | `tests/command.rs` : refus, sortie, aucun outil sur la machine, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
-Tous passent dans la CI, à chaque envoi, sur Linux x86_64 et ARM64, macOS ARM64 et x86_64, Windows x86_64.
+Tous passent dans la CI, à chaque envoi, sur Linux, macOS et Windows, x86_64 et ARM64.
 
 Les programmes au hasard ont trouvé des défauts avant chaque publication, tous corrigés, chacun avec un programme qui le
 garde. C'est `TESTED`, pas `PROVED` : rien ne dit qu'il n'en reste aucun.
@@ -289,7 +289,7 @@ L'état complet, avec la VM, est dans [PLATFORMS.md](../PLATFORMS.md). Chaque sy
 |---|---|---|
 | **Linux x86_64, Linux ARM64** | **publié**, testé dans la CI | |
 | **macOS ARM64, macOS x86_64** | **publié**, testé dans la CI | |
-| **Windows x86_64** | **publié**, testé dans la CI | |
+| **Windows x86_64, Windows ARM64** | **publié**, testé dans la CI | |
 | iOS ARM64, Android ARM64 | seulement un fichier objet (`object`), jamais lancé | tout ce qui suit |
 | Android ARMv7 | **impossible** avec Cranelift ; la VM, elle, est acceptée | la VM seulement |
 | WebAssembly | à part : Cranelift n'en produit pas ; la VM, elle, est publiée (site) | rester sur la VM en WebAssembly |

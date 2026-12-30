@@ -67,7 +67,7 @@ fn command(mut args: Vec<String>) -> Done {
     let [command, file] = &args[..] else { return Err(usage("")) };
     match (command.as_str(), target) {
         ("build", None) => {
-            if !cfg!(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"), all(windows, target_arch = "x86_64"))) {
+            if !cfg!(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"), windows)) {
                 return Err((
                     1,
                     "`build` only makes programs on Linux, macOS and Windows today; `object` makes the machine code for other systems"

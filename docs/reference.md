@@ -5108,8 +5108,10 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `update [NAME...]` | `mettre-a-jour` | the newest version in the range of each dependency, in `rythme.lock` (see [7.11](#711-packages-and-the-registry)) |
 | `publish [--dry-run] [--verify FILE...]` | `publier` | checks a package, then sends it to the registry; `--dry-run` only shows what it sends (see [7.11](#711-packages-and-the-registry)) |
 | `yank NAME@VERSION [--undo]` | `retirer` | withdraws a version from the registry, or brings it back (see [7.11](#711-packages-and-the-registry)) |
+| `audit` | `controler` | checks that the packages installed are those that their authors signed (see [7.11](#711-packages-and-the-registry)) |
 | `login`, `logout` | | keeps the API token of the registry, read from the standard input, or forgets it (see [7.11](#711-packages-and-the-registry)) |
 | `build [FILE] [-o OUTPUT] [--for SYSTEM]` | `construire` | makes one executable that runs the program on a computer without Rythme (see [7.12](#712-one-program-to-give-away-rythme-build)) |
+| `targets` | `cibles` | the systems for which `build` makes programs, and what to write for each (see [7.12](#712-one-program-to-give-away-rythme-build)) |
 | `exercise [list \| start NAME \| check FILE]` | `exercises`, `exercice`, `exercices` | the built-in exercises (see below) |
 | `steps FILE [EXPRESSION] [--max N] [--width N]` | `etapes`, `étapes` | shows the evaluation step by step (see [7.8](#78-step-by-step-rythme-steps)) |
 | `-e CODE [ARGS...]` | `eval CODE [ARGS...]` | runs the code given as an argument, and shows the value of its last expression unless it is `()`; `ARGS` are given to `args()` |
@@ -6326,6 +6328,7 @@ Added `mathlib = { version = "^1.2.0" }` to rythme.toml (1.2.0)
 | `logout` | forgets the API token of the registry |
 | `publish [--dry-run]` | checks the package of the current folder, makes its archive, shows its files, then sends it; `--dry-run` sends nothing |
 | `yank NAME@VERSION [--undo]` | withdraws a version (`--undo` brings it back); owners only |
+| `audit` | checks that the packages installed here are those that their authors signed |
 
 `rythme install` and `rythme update` work as in
 [7.7](#77-projects-and-packages); a dependency from the registry is shown as
@@ -6628,7 +6631,8 @@ Hello, Ada!
   `tar` (`unzip` for Windows when `tar` cannot); `RYTHME_DOWNLOAD_URL`
   replaces that folder. A `rythme` made before `rythme build` existed is
   refused: it would read the arguments of the program as its commands.
-  Without `--for`, the program is for this computer.
+  Without `--for`, the program is for this computer. `rythme targets` shows
+  these systems, and what to write for each.
 - `--native` makes **machine code**, for this computer only (not with
   `--for`). The program prints exactly the same and stops with
   the same errors; it is 3 to 9 times as fast when it calculates, and not

@@ -384,7 +384,7 @@ Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.
 | Linux et macOS (x86-64 et ARM64), Windows x86-64 | existe | la VM ; Linux ARM64 et macOS Intel testés depuis la 5.1 | la CI, à chaque changement |
 | Navigateur | existe | la VM en WebAssembly, pour le playground ; depuis la 5.10, la suite de référence y est lancée | `tests/browser/compare.mjs`, dans la CI : 739 programmes sur 781 donnent la même chose, les autres demandent ce qu'une page n'a pas |
 | WASI | existe | depuis la 5.10 : `rythme.wasm`, et `rythme build --for wasm` ; ni réseau, ni fils | `tests/wasi/compare.mjs`, dans la CI |
-| Windows ARM64 | existe | depuis la 5.10, avec la VM ; pas encore `--native` | la CI, à chaque changement |
+| Windows ARM64 | existe | depuis la 5.10, avec la VM ; en code machine depuis la 5.11 | la CI, à chaque changement |
 | iOS, Android, Swift, Kotlin | existe | depuis la 5.8 : une bibliothèque à mettre dans une application ([embed.fr.md](docs/embed.fr.md)) ; la VM, sans JIT | la CI, sur un Android émulé et un iPhone simulé ; reste un vrai appareil de chaque, pour la vitesse et la mise en veille |
 | RISC-V | à faire | expérimental dans le texte ; après tout le reste | |
 
@@ -458,7 +458,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 | Commande demandée | Recommandation |
 |---|---|
-| `targets`, `migrate` (`profile` : fait en 5.3 ; `bench` : fait en 5.9 ; `audit` : fait en 5.11) | à ajouter, chacune quand elle fait vraiment quelque chose |
+| `migrate` | à ajouter quand elle fait vraiment quelque chose : la 5.x n'enlève rien, il n'y a donc rien à migrer (`profile` : fait en 5.3 ; `bench` : en 5.9 ; `audit` et `targets` : en 5.11) |
 | `verify` | les contrats d'un programme, comme dans le second texte (phase 7). La vérification des signatures des paquets, que le premier texte mettait là, est dans `install` et `audit` |
 | `compile` | non : ce serait un deuxième nom pour `build` |
 | `lint` | non : `check` donne déjà les avertissements ; plutôt une option de `check` |
@@ -468,7 +468,7 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 ## Les prochains pas
 
 1. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-2. Une boucle dont rien ne borne les nombres, sans quitter les registres ; les textes et les dictionnaires plus rapides ; puis le code
+2. Une boucle dont rien ne borne les nombres, sans quitter les registres ; les textes et les dictionnaires plus rapides : fait en 5.11, avec le code
    machine sous Windows ARM64.
 
 ---

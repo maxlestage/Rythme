@@ -112,6 +112,22 @@ fn an_error_while_running_is_shown_as_rythme_run_shows_it() {
     let _ = std::fs::remove_dir_all(&work);
 }
 
+/// Each system that `rythme targets` shows is one that `--for` knows, and each one is there.
+#[test]
+fn targets_says_what_to_write_for_each_system() {
+    let work = temp_dir("targets");
+    let (code, stdout, stderr) = rythme(&work, &["targets"]);
+    assert_eq!(code, 0, "{stderr}");
+    let host = rythme::standalone::host_system();
+    assert!(stdout.starts_with(&format!("  {host:<16}this computer: rythme build\n")), "{stdout}");
+    for (system, _) in rythme::standalone::SYSTEMS {
+        assert_eq!(stdout.contains(&format!("  {system:<16}rythme build --for {system}\n")), *system != host, "{system}: {stdout}");
+    }
+    assert_eq!(stdout.contains("--native"), rythme::native::SYSTEMS.iter().any(|s| s.0 == host), "{stdout}");
+    assert_eq!(rythme(&work, &["targets", "all"]).0, 2);
+    let _ = std::fs::remove_dir_all(&work);
+}
+
 #[test]
 fn a_program_with_errors_is_not_built() {
     let work = temp_dir("errors");

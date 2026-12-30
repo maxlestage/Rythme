@@ -38,9 +38,9 @@ libraries="$(path "${CARGO_HOME:-$HOME/.cargo}")"
 separator=$'\x1f'
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$libraries=/cargo$separator--remap-path-prefix=$(path "$PWD")=/rythme"
 
-# The machine code does not exist for these systems yet.
+# There is no machine code for WebAssembly.
 parts=(. crates/rythme-native)
-case "$target" in *wasm32* | aarch64-pc-windows-*) parts=(.) ;; esac
+case "$target" in *wasm32*) parts=(.) ;; esac
 
 for part in "${parts[@]}"; do
     (cd "$part" && cargo build --locked --release --target "$target")
