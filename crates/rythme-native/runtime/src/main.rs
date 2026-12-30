@@ -195,7 +195,7 @@ fn main() {
         }
     };
     // (It also writes what is left of the output.)
-    std::process::exit(code)
+    io::quit(code)
 }
 
 /// The address of the table of the program in memory, its code when it has

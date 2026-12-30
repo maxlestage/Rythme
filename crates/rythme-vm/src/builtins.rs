@@ -2521,7 +2521,7 @@ fn exit(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     }
     crate::io::before_exit(code as i32);
     let _ = std::io::stdout().flush();
-    std::process::exit(code as i32);
+    crate::io::quit(code as i32);
 }
 
 fn time(_: &mut Interp, _: &[Value], _: Span) -> Fallible<Value> {

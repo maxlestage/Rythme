@@ -91,7 +91,7 @@ pub enum Seen {
 }
 
 /// Waits for the end of a program that this test started, or stops it.
-fn wait(mut c: Command, limit: Duration) -> Option<Output> {
+pub fn wait(mut c: Command, limit: Duration) -> Option<Output> {
     let out = Temp::new();
     let file = |name| std::fs::File::create(out.join(name)).expect("a new file");
     let mut child = c.stdout(file("out")).stderr(file("err")).spawn().expect("the program runs");

@@ -25,6 +25,30 @@ fn refused(dir: &Path, args: &[&str], code: i32, what: &str, files: &[&str]) {
     assert_eq!(left, files, "{args:?}");
 }
 
+/// It ends at once, with its own exit code, whatever its tasks are doing.
+#[test]
+fn a_program_that_stops_while_its_tasks_run() {
+    let dir = Temp::new();
+    let tasks = "async fn t(n) = sum(map((1..n) fn(x) = len(\"{x}\")))\nfor i in 1..12 do _ = t(200000)\n";
+    for (name, end) in [("error", "[1][5]"), ("exit", "exit(1)")] {
+        std::fs::write(dir.join(&format!("{name}.ry")), format!("{tasks}{end}\n")).unwrap();
+        assert!(native(dir.path(), &["build", &format!("{name}.ry")]).status.success());
+    }
+    let times: Vec<usize> = (0..200).collect();
+    common::each(&times, |i| {
+        let name = if i % 2 == 0 { "error" } else { "exit" };
+        let vm = {
+            let mut c = command(&common::vm(), dir.path());
+            c.arg(format!("{name}.ry"));
+            c
+        };
+        for (what, c) in [("rythme", vm), ("machine code", command(&dir.program(name), dir.path()))] {
+            let out = common::wait(c, std::time::Duration::from_secs(60)).unwrap_or_else(|| panic!("{what}, {name}: it does not end"));
+            assert_eq!(out.status.code(), Some(1), "{what}, {name}: {}", text(&out.stderr));
+        }
+    });
+}
+
 /// `serve` answers the requests, and stops at the first error of the program.
 #[test]
 fn a_program_that_serves() {

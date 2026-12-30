@@ -28,6 +28,7 @@ Machine code two to five times as fast on whole numbers and lists, and `rythme b
 ### Fixed
 
 - `rythme build --native`: `for a b in xs`, when `xs` is a list, gives the error E004 as `rythme` does, not E006.
+- On Windows, a program that stopped while its tasks were still running could, rarely, never end.
 
 ## [5.8.0] - 2026-12-30
 

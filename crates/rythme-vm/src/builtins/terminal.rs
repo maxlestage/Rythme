@@ -874,6 +874,7 @@ mod sys {
 
     pub fn watch_exit() {
         WATCH.call_once(|| {
+            crate::io::at_quit(super::restore);
             // SAFETY: both handlers only call functions of the console.
             unsafe {
                 atexit(at_exit);
