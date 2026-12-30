@@ -11939,6 +11939,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -11987,6 +11988,7 @@ rythme.toml に `index = "..."`、または RYTHME_INDEX。
   rythme update              # 各依存関係の範囲内で最新のバージョン
   rythme login               # 標準入力に貼り付けた API トークンを保管する
   rythme publish             # パッケージを確認してから送る（--dry-run：表示するだけ）
+  rythme audit               # インストールしたパッケージは作者が署名したものか
   rythme yank mathlib@1.2.0  # バージョンを取り下げる（--undo で元に戻す）
 
 レジストリからの依存関係はバージョンの範囲を指定します：
@@ -13700,5 +13702,22 @@ To know why a program is slow: rythme help profile."#, r#"プログラムの所�
         ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "このバージョンは使わず、作者に知らせてください。鍵を変えたと作者が言う場合は、`rythme.lock` の `{name}` の項目を削除して、もう一度 `rythme install` を実行してください"),
         ("  signed with your key: {public}", "  あなたの鍵で署名しました: {public}"),
         ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "あなたのパッケージに署名する鍵を作りました: {shown}\nこのファイルのコピーを安全な場所に保管してください: なくすと、あなたのパッケージを使うプロジェクトが次のバージョンを拒否します"),
+        // src/packages.rs: rythme audit
+        ("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` は引数を取りません（`{a}` は不要です）"),
+        ("1 package is not what `rythme.lock` says", "1 個のパッケージが `rythme.lock` の記録と違います"),
+        ("{bad} packages are not what `rythme.lock` says", "{bad} 個のパッケージが `rythme.lock` の記録と違います"),
+        ("delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it", "それぞれの下に示したフォルダーを削除して `rythme install` を実行してください：もう一度ダウンロードして確認します"),
+        ("there is no `rythme.toml` here", "ここには `rythme.toml` がありません"),
+        ("run `rythme audit` in the folder of a project", "プロジェクトのフォルダーで `rythme audit` を実行してください"),
+        ("This project uses no package that was downloaded.", "このプロジェクトはダウンロードしたパッケージを使っていません。"),
+        ("not installed: run `rythme install`", "インストールされていません：`rythme install` を実行してください"),
+        ("its files changed since they were downloaded", "ダウンロードしてからファイルが変わっています"),
+        ("the commit {} of {}", "コミット {}、{}"),
+        ("signed by its author, {found}", "作者の署名あり、{found}"),
+        ("signed with another key: {found} instead of {k}", "別の鍵で署名されています：{k} ではなく {found}"),
+        ("signed by {found}, which `rythme.lock` does not have yet", "{found} で署名済み、`rythme.lock` にはまだありません"),
+        ("not signed", "署名なし"),
+        ("check that the installed packages are those that their authors signed", "インストールしたパッケージが作者の署名したものか確かめる"),
+        ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  rythme.lock の各パッケージについて：作者の鍵で署名されているか、その後\n  ファイルが変わっていないか。何もダウンロードせず、何も実行しない。\n  rythme.lock の記録と違うパッケージがあると、コマンドのコードは 1。"),
     ],
 }

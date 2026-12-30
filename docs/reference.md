@@ -6483,6 +6483,19 @@ each one deletes the entry of the package in its `rythme.lock`. People who
 publish a package together share one key. A package without a signature
 installs as before.
 
+`rythme audit` looks at the packages already installed: is each one signed
+with the key of `rythme.lock`, and did a file change since? For a package from
+git, its files must be those of the commit. It downloads nothing and runs
+nothing; its code is 1 when a package is not what `rythme.lock` says, so it
+suits continuous integration.
+
+```text
+$ rythme audit
+✓ mathlib 1.2.0: signed by its author, ed25519:4b1f0c...
+✗ shapes 0.1.1: its files are not those that its author signed
+    /home/ada/.rythme/packages/shapes-1f2e/0.1.1
+```
+
 A published version never changes: to fix one, publish a new version. Every
 refusal of the registry is E025, with what the registry says and the way
 out:

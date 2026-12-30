@@ -1091,6 +1091,98 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
     Ok(0)
 }
 
+// ----- rythme audit ------------------------------------------------------------------------
+
+/// `rythme audit`: are the packages installed here still what `rythme.lock`
+/// says, and what their authors signed? Nothing is downloaded, nothing runs.
+pub fn audit_command(args: &[String]) -> i32 {
+    if let Some(code) = unknown_option(args, "audit") {
+        return code;
+    }
+    if let Some(a) = args.first() {
+        return usage(t!("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` ne prend pas d'argument (pas `{a}`)"));
+    }
+    match audit() {
+        Ok(0) => 0,
+        Ok(bad) => {
+            report(&bad_packages(bad));
+            1
+        }
+        Err(d) => {
+            report(&d);
+            1
+        }
+    }
+}
+
+fn bad_packages(bad: usize) -> Diagnostic {
+    let msg = if bad == 1 {
+        t!("1 package is not what `rythme.lock` says", "1 paquet n'est pas ce que dit `rythme.lock`")
+    } else {
+        t!("{bad} packages are not what `rythme.lock` says", "{bad} paquets ne sont pas ce que dit `rythme.lock`")
+    };
+    Diagnostic::error("E025", msg).help(t!(
+        "delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it",
+        "supprimez le dossier montré à côté de chacun, puis lancez `rythme install` : il télécharge à nouveau le paquet et le vérifie"
+    ))
+}
+
+/// Shows a line for each package; how many are wrong.
+fn audit() -> Result<usize, Box<Diagnostic>> {
+    let Some(root) = project::find_root(Path::new("")) else {
+        return Err(Diagnostic::error("E025", t!("there is no `rythme.toml` here", "il n'y a pas de `rythme.toml` ici"))
+            .help(t!("run `rythme audit` in the folder of a project", "lancez `rythme audit` dans le dossier d'un projet"))
+            .boxed());
+    };
+    let lock = manifest::load_lock(&root)?;
+    if lock.is_empty() {
+        out_line(&t!("This project uses no package that was downloaded.", "Ce projet n'utilise aucun paquet téléchargé."));
+        return Ok(0);
+    }
+    let mut bad = 0;
+    for l in &lock {
+        let dir = project::locked_dir(l)?;
+        let found = audit_one(l, &dir);
+        let mark = if found.is_ok() { "✓" } else { "✗" };
+        let version = l.version().map(str::to_string).unwrap_or_else(|| l.rev.to_string());
+        out_line(&format!("{mark} {} {version}: {}", l.name, clean(found.as_ref().unwrap_or_else(|why| why))));
+        if found.is_err() {
+            bad += 1;
+            if dir.is_dir() {
+                out_line(&format!("    {}", shown(&dir)));
+            }
+        }
+    }
+    Ok(bad)
+}
+
+/// What is right, or wrong, about a package of `rythme.lock`.
+fn audit_one(l: &manifest::Locked, dir: &Path) -> Result<String, String> {
+    if !dir.is_dir() {
+        return Err(t!("not installed: run `rythme install`", "pas installé : lancez `rythme install`"));
+    }
+    let Some(r) = &l.from_registry else {
+        let changed = || t!("its files changed since they were downloaded", "ses fichiers ont changé depuis leur téléchargement");
+        return match project::is_commit(dir, &l.commit) {
+            true => Ok(t!("the commit {} of {}", "le commit {} de {}", &l.commit[..l.commit.len().min(12)], l.url)),
+            false => Err(changed()),
+        };
+    };
+    let found = signing::signed_by(dir)?;
+    match (&r.key, found) {
+        (Some(k), Some(found)) if *k == found => Ok(t!("signed by its author, {found}", "signé par son auteur, {found}")),
+        (Some(k), found) => {
+            let found = found.unwrap_or_else(|| t!("no signature", "aucune signature"));
+            Err(t!("signed with another key: {found} instead of {k}", "signé avec une autre clé : {found} au lieu de {k}"))
+        }
+        // (Installed before 5.11, which did not write the key.)
+        (None, Some(found)) => {
+            Ok(t!("signed by {found}, which `rythme.lock` does not have yet", "signé par {found}, que `rythme.lock` n'a pas encore"))
+        }
+        (None, None) => Ok(t!("not signed", "pas signé")),
+    }
+}
+
 // ----- rythme yank, login, logout ----------------------------------------------------------
 
 /// `rythme yank NAME@VERSION [--undo]`: withdraws a version from the

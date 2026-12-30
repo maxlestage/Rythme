@@ -12297,6 +12297,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -12345,6 +12346,7 @@ Com um registro escolhido:
   rythme update              # a versão mais recente da faixa de cada dependência
   rythme login               # guarda um token de API, colado na entrada padrão
   rythme publish             # verifica o seu pacote, e depois o envia (--dry-run: só o mostra)
+  rythme audit               # os pacotes instalados são os que foram assinados?
   rythme yank mathlib@1.2.0  # retira uma versão (--undo a restabelece)
 
 Uma dependência do registro dá uma faixa de versões:
@@ -13896,5 +13898,22 @@ Para saber por que um programa é lento: rythme help profile."#),
         ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "não use esta versão e avise quem a publica. Se a pessoa confirmar que a chave mudou, apague a entrada de `{name}` em `rythme.lock` e execute `rythme install` de novo"),
         ("  signed with your key: {public}", "  assinado com a sua chave: {public}"),
         ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "A chave que assina seus pacotes foi criada: {shown}\nGuarde uma cópia deste arquivo em um lugar seguro: sem ela, os projetos que usam seus pacotes recusam suas próximas versões"),
+        // src/packages.rs: rythme audit
+        ("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` não recebe argumentos (não `{a}`)"),
+        ("1 package is not what `rythme.lock` says", "1 pacote não é o que diz `rythme.lock`"),
+        ("{bad} packages are not what `rythme.lock` says", "{bad} pacotes não são o que diz `rythme.lock`"),
+        ("delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it", "apague a pasta mostrada ao lado de cada um e execute `rythme install`: ele baixa o pacote de novo e o verifica"),
+        ("there is no `rythme.toml` here", "não há `rythme.toml` aqui"),
+        ("run `rythme audit` in the folder of a project", "execute `rythme audit` na pasta de um projeto"),
+        ("This project uses no package that was downloaded.", "Este projeto não usa nenhum pacote baixado."),
+        ("not installed: run `rythme install`", "não instalado: execute `rythme install`"),
+        ("its files changed since they were downloaded", "seus arquivos mudaram desde que foram baixados"),
+        ("the commit {} of {}", "o commit {} de {}"),
+        ("signed by its author, {found}", "assinado com a chave esperada, {found}"),
+        ("signed with another key: {found} instead of {k}", "assinado com outra chave: {found} em vez de {k}"),
+        ("signed by {found}, which `rythme.lock` does not have yet", "assinado com {found}, que `rythme.lock` ainda não tem"),
+        ("not signed", "não assinado"),
+        ("check that the installed packages are those that their authors signed", "verificar que os pacotes instalados são os que foram assinados na publicação"),
+        ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  Para cada pacote de rythme.lock: ele está assinado com a chave certa, e algum\n  arquivo mudou desde então? Nada é baixado, nada é executado. O código do\n  comando é 1 quando um pacote não é o que diz rythme.lock."),
     ],
 }

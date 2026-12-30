@@ -6755,6 +6755,19 @@ refusent vos prochaines versions, tant que chacun n'a pas supprimé l'entrée du
 paquet dans son `rythme.lock`. Les personnes qui publient un paquet ensemble
 partagent une clé. Un paquet sans signature s'installe comme avant.
 
+`rythme audit` regarde les paquets déjà installés : chacun est-il signé avec la
+clé de `rythme.lock`, et un fichier a-t-il changé depuis ? Pour un paquet venant
+de git, ses fichiers doivent être ceux du commit. La commande ne télécharge rien
+et ne lance rien ; son code est 1 quand un paquet n'est pas ce que dit
+`rythme.lock` : elle convient à l'intégration continue.
+
+```text
+$ rythme audit
+✓ mathlib 1.2.0 : signé par son auteur, ed25519:4b1f0c...
+✗ shapes 0.1.1 : ses fichiers ne sont pas ceux que son auteur a signés
+    /home/ada/.rythme/packages/shapes-1f2e/0.1.1
+```
+
 Une version publiée ne change jamais : pour en corriger une, publiez une
 nouvelle version. Chaque refus du registre est E025, avec ce que dit le
 registre et la façon d'en sortir :

@@ -169,6 +169,21 @@ fn dep_dir(m: &Manifest, dep: &Dep) -> Result<Option<PathBuf>, Box<Diagnostic>> 
     }
 }
 
+/// The folder of a package of `rythme.lock`, whether it is installed or not.
+pub(crate) fn locked_dir(l: &Locked) -> Result<PathBuf, Box<Diagnostic>> {
+    match &l.from_registry {
+        Some(r) => registry::install_dir(&l.name, &r.registry, &r.version, &r.checksum),
+        None if l.from_index.is_some() => git_dir(&l.name, &l.url, &Rev::Commit(l.commit.clone())),
+        None => git_dir(&l.name, &l.url, &l.rev),
+    }
+}
+
+/// Are the files of this folder those of this commit, without any change?
+pub(crate) fn is_commit(dir: &Path, commit: &str) -> bool {
+    git_safe(&["rev-parse", "HEAD"], dir).is_ok_and(|head| head == commit)
+        && git_safe(&["status", "--porcelain", "--ignored"], dir).is_ok_and(|changes| changes.is_empty())
+}
+
 /// How a dependency of `m` is written, for messages: `git https://..., tag v1.0.0`.
 fn origin(m: &Manifest, dep: &Dep) -> String {
     match &dep.source {

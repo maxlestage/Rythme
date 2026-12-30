@@ -12499,6 +12499,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -12547,6 +12548,7 @@ Mit einer gewählten Registry:
   rythme update              # die neueste Version im Bereich jeder Abhängigkeit
   rythme login               # bewahrt ein API-Token auf, eingefügt auf der Standardeingabe
   rythme publish             # prüft dein Paket und sendet es dann (--dry-run: zeigt es nur)
+  rythme audit               # sind die installierten Pakete die signierten?
   rythme yank mathlib@1.2.0  # zieht eine Version zurück (--undo stellt sie wieder her)
 
 Eine Abhängigkeit aus der Registry gibt einen Versionsbereich an:
@@ -13972,5 +13974,22 @@ Um zu wissen, warum ein Programm langsam ist: rythme help profile."#),
         ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "verwende diese Version nicht und gib der Person Bescheid, die sie veröffentlicht. Wenn sie bestätigt, dass der Schlüssel gewechselt hat, lösche den Eintrag von `{name}` in `rythme.lock` und führe `rythme install` erneut aus"),
         ("  signed with your key: {public}", "  signiert mit deinem Schlüssel: {public}"),
         ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "Der Schlüssel, der deine Pakete signiert, wurde erstellt: {shown}\nBewahre eine Kopie dieser Datei an einem sicheren Ort auf: ohne sie lehnen die Projekte, die deine Pakete verwenden, deine nächsten Versionen ab"),
+        // src/packages.rs: rythme audit
+        ("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` nimmt kein Argument (nicht `{a}`)"),
+        ("1 package is not what `rythme.lock` says", "1 Paket ist nicht das, was `rythme.lock` sagt"),
+        ("{bad} packages are not what `rythme.lock` says", "{bad} Pakete sind nicht das, was `rythme.lock` sagt"),
+        ("delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it", "lösche den Ordner, der bei jedem steht, und führe dann `rythme install` aus: es lädt das Paket erneut herunter und prüft es"),
+        ("there is no `rythme.toml` here", "hier gibt es keine `rythme.toml`"),
+        ("run `rythme audit` in the folder of a project", "führe `rythme audit` im Ordner eines Projekts aus"),
+        ("This project uses no package that was downloaded.", "Dieses Projekt verwendet kein heruntergeladenes Paket."),
+        ("not installed: run `rythme install`", "nicht installiert: führe `rythme install` aus"),
+        ("its files changed since they were downloaded", "seine Dateien haben sich seit dem Herunterladen geändert"),
+        ("the commit {} of {}", "der Commit {} von {}"),
+        ("signed by its author, {found}", "mit dem erwarteten Schlüssel signiert, {found}"),
+        ("signed with another key: {found} instead of {k}", "mit einem anderen Schlüssel signiert: {found} statt {k}"),
+        ("signed by {found}, which `rythme.lock` does not have yet", "signiert mit {found}, den `rythme.lock` noch nicht hat"),
+        ("not signed", "nicht signiert"),
+        ("check that the installed packages are those that their authors signed", "prüfen, ob die installierten Pakete die sind, die bei der Veröffentlichung signiert wurden"),
+        ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  Für jedes Paket in rythme.lock: ist es mit dem richtigen Schlüssel signiert,\n  und hat sich seither eine Datei geändert? Nichts wird heruntergeladen, nichts\n  läuft. Der Code des Befehls ist 1, wenn ein Paket nicht das ist, was\n  rythme.lock sagt."),
     ],
 }

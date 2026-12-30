@@ -63,7 +63,7 @@ défaut et limite la taille et la durée de chaque requête.
 | Audit des dépendances | existe : chaque semaine et à chaque changement, face à la liste des failles connues (`.github/workflows/weekly.yml`) |
 | SBOM (liste de ce que contient un programme) | existe pour `rythme` depuis la 5.9 : `rythme-sbom.json` ; à faire pour les programmes de `rythme build` |
 | Construction reproductible | existe sous Linux : `packaging/build.sh` refait `rythme` et `rythme-native` octet pour octet, vérifié chaque semaine ; deux `rythme build` de suite donnent aussi le même fichier. Pas vérifié sur Mac ni sous Windows |
-| Signature des paquets | existe depuis la 5.11 : Ed25519, la clé reste chez l'auteur, `rythme.lock` la garde et refuse une version signée par une autre. La première installation fait confiance au registre |
+| Signature des paquets | existe depuis la 5.11 : Ed25519, la clé reste chez l'auteur, `rythme.lock` la garde et refuse une version signée par une autre ; `rythme audit` vérifie ceux déjà installés. La première installation fait confiance au registre |
 | Signature de `rythme` lui-même, provenance, journal public | à faire |
 
 **L'installation de Rythme.** Les installeurs vérifient une somme SHA-256, mais elle vient du même

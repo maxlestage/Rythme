@@ -451,6 +451,7 @@ pub const TOPICS: &[(&str, &[&str])] = &[
             "パッケージ",
             "registre",
             "login",
+            "audit",
             "yank",
         ],
     ),
@@ -4163,6 +4164,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -4212,6 +4214,7 @@ Avec un registre choisi :
   rythme update              # la version la plus récente de l'intervalle de chaque dépendance
   rythme login               # garde un jeton d'API, collé sur l'entrée standard
   rythme publish             # vérifie votre paquet, puis l'envoie (--dry-run : le montre seulement)
+  rythme audit               # les paquets installés sont-ils ceux que leurs auteurs ont signés ?
   rythme yank mathlib@1.2.0  # retire une version (--undo la rétablit)
 
 Une dépendance venant du registre donne un intervalle de versions :

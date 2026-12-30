@@ -191,6 +191,14 @@ pub const COMMANDS: &[Command] = &[
         topic: Some("packages"),
     },
     Command {
+        name: "audit",
+        aliases: &["controler", "contrôler"],
+        synopsis: "rythme audit",
+        options: &[],
+        usage: Usage::Anywhere,
+        topic: Some("packages"),
+    },
+    Command {
         name: "yank",
         aliases: &["retirer"],
         synopsis: "rythme yank NAME@VERSION [--undo]",
@@ -308,6 +316,10 @@ pub fn about(name: &str) -> String {
             "check a package, then send it to the registry (--dry-run: only show what it sends)",
             "vérifier un paquet, puis l'envoyer au registre (--dry-run : montrer seulement ce qu'il envoie)"
         ),
+        "audit" => t!(
+            "check that the installed packages are those that their authors signed",
+            "vérifier que les paquets installés sont ceux que leurs auteurs ont signés"
+        ),
         "yank" => {
             t!("withdraw a version from the registry (--undo brings it back)", "retirer une version du registre (--undo la rétablit)")
         }
@@ -418,6 +430,10 @@ pub fn details(name: &str) -> String {
         "publish" => t!(
             "  Checks rythme.toml, rythme check and rythme test, makes the archive\n  (rythme.toml, the .ry files, README, LICENSE, CHANGELOG), shows its files,\n  then sends it with the token of rythme login (or RYTHME_TOKEN).\n  --dry-run         check and show, send nothing\n  --verify FILE...  with a package index of git: its check of its entries",
             "  Vérifie rythme.toml, rythme check et rythme test, fait l'archive\n  (rythme.toml, les fichiers .ry, README, LICENSE, CHANGELOG), montre ses\n  fichiers, puis l'envoie avec le jeton de rythme login (ou RYTHME_TOKEN).\n  --dry-run         vérifier et montrer, ne rien envoyer\n  --verify FICHIER...  avec un index des paquets de git : la vérification de ses entrées"
+        ),
+        "audit" => t!(
+            "  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.",
+            "  Pour chaque paquet de rythme.lock : est-il signé avec la clé de son auteur,\n  et un fichier a-t-il changé depuis ? Rien n'est téléchargé, rien n'est lancé.\n  Le code de la commande est 1 quand un paquet n'est pas ce que dit rythme.lock."
         ),
         "yank" => t!(
             "  A withdrawn version is never chosen again, but the projects whose\n  rythme.lock has it still install it. --undo brings it back. Owners only.",

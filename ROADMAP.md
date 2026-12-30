@@ -458,8 +458,8 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 
 | Commande demandée | Recommandation |
 |---|---|
-| `targets`, `audit`, `migrate` (`profile` : fait en 5.3 ; `bench` : fait en 5.9) | à ajouter, chacune quand elle fait vraiment quelque chose |
-| `verify` | les contrats d'un programme, comme dans le second texte (phase 7). La vérification des signatures des paquets, que le premier texte mettait là, va dans `install` et `audit` ; **à confirmer** |
+| `targets`, `migrate` (`profile` : fait en 5.3 ; `bench` : fait en 5.9 ; `audit` : fait en 5.11) | à ajouter, chacune quand elle fait vraiment quelque chose |
+| `verify` | les contrats d'un programme, comme dans le second texte (phase 7). La vérification des signatures des paquets, que le premier texte mettait là, est dans `install` et `audit` |
 | `compile` | non : ce serait un deuxième nom pour `build` |
 | `lint` | non : `check` donne déjà les avertissements ; plutôt une option de `check` |
 | `package`, `registry` | non : `add`, `install`, `search`, `publish` et les autres font déjà ce travail, et la 4.x promet de les garder |

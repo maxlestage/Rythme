@@ -12180,6 +12180,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -12227,6 +12228,7 @@ of the file, and show it to nobody."#,
   rythme update              # 每个依赖在其范围内的最新版本
   rythme login               # 保存一个 API 令牌，从标准输入粘贴
   rythme publish             # 检查你的包，然后发送它（--dry-run：只显示它）
+  rythme audit               # 安装的包是作者签名的那些吗？
   rythme yank mathlib@1.2.0  # 撤回一个版本（--undo 恢复它）
 
 来自注册表的依赖给出一个版本范围：
@@ -13630,5 +13632,22 @@ To know why a program is slow: rythme help profile."#, r#"程序需要多少时�
         ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "不要使用这个版本，并告诉作者。如果作者说密钥换了，请删除 `rythme.lock` 中 `{name}` 的条目，然后重新运行 `rythme install`"),
         ("  signed with your key: {public}", "  已用你的密钥签名：{public}"),
         ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "已生成给你的包签名的密钥：{shown}\n请把这个文件的副本保存在安全的地方：没有它，使用你的包的项目会拒绝你的下一个版本"),
+        // src/packages.rs: rythme audit
+        ("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` 不接受参数（不要写 `{a}`）"),
+        ("1 package is not what `rythme.lock` says", "1 个包与 `rythme.lock` 所写的不同"),
+        ("{bad} packages are not what `rythme.lock` says", "{bad} 个包与 `rythme.lock` 所写的不同"),
+        ("delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it", "删除每个包旁边显示的文件夹，然后运行 `rythme install`：它会重新下载并检查这个包"),
+        ("there is no `rythme.toml` here", "这里没有 `rythme.toml`"),
+        ("run `rythme audit` in the folder of a project", "在项目的文件夹中运行 `rythme audit`"),
+        ("This project uses no package that was downloaded.", "这个项目没有使用任何下载的包。"),
+        ("not installed: run `rythme install`", "未安装：请运行 `rythme install`"),
+        ("its files changed since they were downloaded", "它的文件在下载之后发生了变化"),
+        ("the commit {} of {}", "提交 {}，来自 {}"),
+        ("signed by its author, {found}", "由作者签名，{found}"),
+        ("signed with another key: {found} instead of {k}", "使用了另一个密钥签名：是 {found}，而不是 {k}"),
+        ("signed by {found}, which `rythme.lock` does not have yet", "由 {found} 签名，`rythme.lock` 中还没有它"),
+        ("not signed", "未签名"),
+        ("check that the installed packages are those that their authors signed", "检查安装的包是否就是作者签名的那些"),
+        ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  对 rythme.lock 中的每个包：它是否由作者的密钥签名，之后文件是否有变化？\n  不下载任何东西，也不运行任何东西。当某个包与 rythme.lock 所写的不同时，\n  命令的代码为 1。"),
     ],
 }

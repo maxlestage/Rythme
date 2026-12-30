@@ -723,6 +723,40 @@ fn only_the_author_makes_the_next_version() {
     ok(&t.rythme("user", &["update"]));
     assert!(t.read("user/rythme.lock").contains("version = \"0.1.1\""));
 
+    // `rythme audit`: right, then a file of the package changed, then it is no longer there.
+    let r = t.rythme("user", &["audit"]);
+    ok(&r);
+    assert_eq!(r.stdout, format!("✓ shapes 0.1.1: signed by its author, {key}\n"));
+    let home = t.path("home/packages");
+    let mut dirs = vec![home.clone()];
+    let mut circles = Vec::new();
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(d).unwrap().flatten() {
+            if e.path().is_dir() {
+                dirs.push(e.path());
+            } else if e.path().ends_with("src/circle.ry") && e.path().display().to_string().contains("0.1.1") {
+                circles.push(e.path());
+            }
+        }
+    }
+    let [circle] = circles.as_slice() else { panic!("{circles:?}") };
+    let kept = std::fs::read(circle).unwrap();
+    std::fs::write(circle, "print(\"changed\")\n").unwrap();
+    let r = t.rythme("user", &["audit"]);
+    assert_eq!(r.code, 1);
+    assert!(r.stdout.starts_with("✗ shapes 0.1.1: its files are not those that its author signed\n    "), "{}", r.stdout);
+    assert!(r.stderr.contains("1 package is not what `rythme.lock` says"), "{}", r.stderr);
+    std::fs::write(circle, kept).unwrap();
+    ok(&t.rythme("user", &["audit"]));
+    let lock = t.read("user/rythme.lock");
+    t.write(&[("user/rythme.lock", &lock.replace("version = \"0.1.1\"", "version = \"0.1.9\""))]);
+    let r = t.rythme("user", &["audit"]);
+    assert!(r.code == 1 && r.stdout == "✗ shapes 0.1.9: not installed: run `rythme install`\n", "{}", r.stdout);
+    t.write(&[("user/rythme.lock", &lock)]);
+    ok(&t.rythme("", &["new", "alone"]));
+    assert_eq!(t.rythme("alone", &["audit"]).stdout, "This project uses no package that was downloaded.\n");
+    assert_eq!(t.rythme("alone", &["audit", "shapes"]).code, 2);
+
     // Someone else with the token (or the registry itself): refused, and the project stays as it was.
     let other = publish("someone", "0.1.2");
     assert!(!other.contains(&key), "{other}");

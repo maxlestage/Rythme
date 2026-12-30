@@ -12458,6 +12458,7 @@ With a registry chosen:
   rythme update              # the newest version in the range of each dependency
   rythme login               # keeps an API token, pasted on the standard input
   rythme publish             # checks your package, then sends it (--dry-run: only shows it)
+  rythme audit               # are the installed packages those that their authors signed?
   rythme yank mathlib@1.2.0  # withdraws a version (--undo brings it back)
 
 A dependency from the registry gives a range of versions:
@@ -12506,6 +12507,7 @@ Con un registro elegido:
   rythme update              # la versión más reciente del rango de cada dependencia
   rythme login               # guarda un token de API, pegado en la entrada estándar
   rythme publish             # comprueba tu paquete, y luego lo envía (--dry-run: solo lo muestra)
+  rythme audit               # ¿son los paquetes instalados los que se firmaron?
   rythme yank mathlib@1.2.0  # retira una versión (--undo la restablece)
 
 Una dependencia del registro da un rango de versiones:
@@ -13925,5 +13927,22 @@ Para saber por qué un programa es lento: rythme help profile."#),
         ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "no uses esta versión y avisa a quien la publica. Si te confirma que la clave ha cambiado, borra la entrada de `{name}` en `rythme.lock` y vuelve a ejecutar `rythme install`"),
         ("  signed with your key: {public}", "  firmado con tu clave: {public}"),
         ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "Se ha creado la clave que firma tus paquetes: {shown}\nGuarda una copia de este archivo en un lugar seguro: sin ella, los proyectos que usan tus paquetes rechazan tus próximas versiones"),
+        // src/packages.rs: rythme audit
+        ("`rythme audit` takes no argument (not `{a}`)", "`rythme audit` no recibe argumentos (no `{a}`)"),
+        ("1 package is not what `rythme.lock` says", "1 paquete no es lo que dice `rythme.lock`"),
+        ("{bad} packages are not what `rythme.lock` says", "{bad} paquetes no son lo que dice `rythme.lock`"),
+        ("delete the folder shown beside each one, then run `rythme install`: it downloads the package again and checks it", "borra la carpeta que se muestra junto a cada uno y ejecuta `rythme install`: vuelve a descargar el paquete y lo comprueba"),
+        ("there is no `rythme.toml` here", "aquí no hay ningún `rythme.toml`"),
+        ("run `rythme audit` in the folder of a project", "ejecuta `rythme audit` en la carpeta de un proyecto"),
+        ("This project uses no package that was downloaded.", "Este proyecto no usa ningún paquete descargado."),
+        ("not installed: run `rythme install`", "no está instalado: ejecuta `rythme install`"),
+        ("its files changed since they were downloaded", "sus archivos han cambiado desde que se descargaron"),
+        ("the commit {} of {}", "el commit {} de {}"),
+        ("signed by its author, {found}", "firmado por su autoría, {found}"),
+        ("signed with another key: {found} instead of {k}", "firmado con otra clave: {found} en vez de {k}"),
+        ("signed by {found}, which `rythme.lock` does not have yet", "firmado por {found}, que `rythme.lock` aún no tiene"),
+        ("not signed", "sin firmar"),
+        ("check that the installed packages are those that their authors signed", "comprobar que los paquetes instalados son los que se firmaron al publicarlos"),
+        ("  For each package of rythme.lock: is it signed with the key of its author,\n  and did a file change since? Nothing is downloaded, nothing runs. The code\n  of the command is 1 when a package is not what rythme.lock says.", "  Para cada paquete de rythme.lock: ¿está firmado con la clave de su autoría\n  y ha cambiado algún archivo desde entonces? No se descarga ni se ejecuta nada.\n  El código del comando es 1 cuando un paquete no es lo que dice rythme.lock."),
     ],
 }
