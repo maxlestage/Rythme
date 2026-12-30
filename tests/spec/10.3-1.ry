@@ -1,0 +1,5 @@
+fn add(a b)
+  x = parse_int(a)?
+  Ok(x + parse_int(b)?)
+end
+print(add("1" "2") is_err(add("1" "x")))

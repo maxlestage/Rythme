@@ -1,0 +1,14 @@
+type Shape = Rect(w h) | Dot
+fn kind(x) = match x
+  [] -> "vide"
+  [a] -> "un {a}"
+  [a ..rest] -> "{a} puis {len(rest)}"
+  Rect(w _) if w > 9 -> "large"
+  Rect(1 | 2 h) -> "étroit {h}"
+  Dot -> "point"
+  {name: "Ada" age} -> "Ada {age}"
+  {name} -> name
+  _ -> "autre"
+end
+print(map([[] [1] [1 2 3] Rect(10 1) Rect(2 7) Rect(5 5) Dot] kind))
+print(map([{age: 36 name: "Ada"} {name: "Bob"} {}] kind))

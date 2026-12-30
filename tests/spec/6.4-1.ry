@@ -1,0 +1,1 @@
+fn same([a a]) = true

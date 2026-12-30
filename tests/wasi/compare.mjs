@@ -1,4 +1,4 @@
-// Every program of tests/compat/programs and examples/, run by `rythme` and by rythme.wasm: what
+// Every program of tests/compat/programs, tests/spec and examples/, run by `rythme` and by rythme.wasm: what
 // comes out must be the same. The differences that are wanted, and why, are in different.txt.
 //
 //   node tests/wasi/compare.mjs target/release/rythme target/wasm32-wasip1/release/rythme.wasm [PART]
@@ -19,7 +19,7 @@ const [rythme, wasm, part = ""] = [resolve(process.argv[2]), resolve(process.arg
 // (Node 22 sometimes crashes in these faster calls, once a module has a lot of memory.)
 const node = ["--no-turbo-fast-api-calls", join(here, "rythme.mjs")];
 
-const files = ["tests/compat/programs", "examples"]
+const files = ["tests/compat/programs", "tests/spec", "examples"]
   .flatMap((d) => readdirSync(join(root, d), { recursive: true }).map((f) => `${d}/${f}`))
   .filter((f) => f.endsWith(".ry") && f.includes(part))
   .sort();

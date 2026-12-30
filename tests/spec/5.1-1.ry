@@ -1,0 +1,8 @@
+[a ..rest] = [1 2 3]
+{name born: year} = {name: "Ada" born: 1815}
+print(a rest name year)
+fn two(xs)
+  [x y] = xs
+  x + y
+end
+print(two([1]))

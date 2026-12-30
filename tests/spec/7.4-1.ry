@@ -1,0 +1,3 @@
+fn depth(0) = 0
+fn depth(n) = 1 + depth(n - 1)
+print(depth(500))

@@ -35,7 +35,7 @@ découper le code en plusieurs crates (des paquets Rust) sans les réécrire.
 
 | Sujet | Fichiers de `tests/` |
 |---|---|
-| Le langage | `language`, `simple`, `ruby`, `dicts`, `tasks`, `dates`, `regex`, `csv`, `ml`, `interp`, `regressions` |
+| Le langage | `spec` ([la spécification](language/SPECIFICATION.md)), `language`, `simple`, `ruby`, `dicts`, `tasks`, `dates`, `regex`, `csv`, `ml`, `interp`, `regressions` |
 | La vérification et les types | `checker`, `types`, `written_types`, `type_parameters`, `warnings` |
 | Les messages et les langues | `mistakes`, `hints`, `names`, `kinds`, `i18n`, `catalogs` |
 | Les promesses et leurs preuves | `promises`, `verify` (des programmes au hasard cherchent une preuve fausse) |

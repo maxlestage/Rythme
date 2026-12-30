@@ -1,0 +1,5 @@
+score = 0
+fn add() = do
+  score = score + 1
+end
+add()

@@ -1,0 +1,3 @@
+async fn square(n) = n * n
+tasks = map(1..4 fn(n) = square(n))
+print(await_all(tasks) await tasks[0])

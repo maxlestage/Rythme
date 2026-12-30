@@ -1,0 +1,2 @@
+r = {type: 1 let: 2}
+print(r.type r.let)

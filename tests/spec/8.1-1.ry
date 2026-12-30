@@ -1,0 +1,8 @@
+xs = [1 2]
+for x in xs do xs += [x * 10]
+print(xs)
+for k v in dict([["b" 1] ["a" 2]]) do print(k v)
+for [i x] in enumerate(["u" "v"]) do
+  x += "!"
+  print(i x)
+end

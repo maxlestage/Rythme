@@ -1,0 +1,3 @@
+z = 0.0
+print("avant")
+print(1.0 / z)

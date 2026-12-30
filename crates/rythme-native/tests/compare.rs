@@ -50,10 +50,11 @@ fn all(files: &[String], lang: &str) -> (usize, usize, Vec<String>) {
 #[test]
 fn the_programs_of_tests_compat_and_bench() {
     let mut files = programs("tests/compat/programs");
+    files.extend(programs("tests/spec"));
     files.extend(programs("bench"));
     let (ran, errors, refused) = all(&files, "en");
     // (Fewer would mean that something supported is not anymore.)
-    assert!(ran >= 535 && errors >= 55, "only {ran} programs run, {errors} with an error");
+    assert!(ran >= 610 && errors >= 85, "only {ran} programs run, {errors} with an error");
     assert!(refused.is_empty(), "refused: {refused:#?}");
 }
 

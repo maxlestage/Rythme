@@ -1,0 +1,8 @@
+type Age = Age(n) where n >= 0
+fn half(n)
+  requires n % 2 == 0
+  ensures result * 2 == n
+  n // 2
+end
+print(half(4) Age(3))
+print(half(3))

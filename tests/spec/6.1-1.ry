@@ -1,0 +1,7 @@
+fn say(n) = match n
+  0 -> "zéro"
+  n if n < 0 -> "moins"
+  1..9 -> "chiffre"
+end
+print(say(0) say(-3) say(9))
+print(say(10))

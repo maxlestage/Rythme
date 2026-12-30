@@ -1,0 +1,6 @@
+fn counter(n)
+  add = fn(x) = x + n
+  n = 100
+  [add(1) n]
+end
+print(counter(10) map([1 2] fn(x) = x * x))

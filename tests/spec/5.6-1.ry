@@ -1,0 +1,5 @@
+fn show() = print(n)
+n = 1
+show()
+n = 2
+show()

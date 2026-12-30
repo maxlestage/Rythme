@@ -1,0 +1,5 @@
+print(double(4))
+fn double(x) = x * 2
+fn show() = print(late)
+show()
+late = 1

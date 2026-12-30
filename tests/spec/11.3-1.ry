@@ -1,0 +1,10 @@
+async fn numbers(out)
+  for n in 1..3 do send(out n)
+  close(out)
+end
+c = channel()
+task = numbers(c)
+total = 0
+for n in c do total += n
+await task
+print(total receive(c))

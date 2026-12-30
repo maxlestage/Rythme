@@ -1,0 +1,2 @@
+fn bad() = 3?
+print(bad())

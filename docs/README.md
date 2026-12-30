@@ -36,7 +36,9 @@
 - **Towards Rythme 5** (in French): the owner's two specifications, the
   [first](RYTHME_5_SPEC.md) and the [second](RYTHME_5_SPEC_2.md); the one
   [roadmap](../ROADMAP.md) for both and what exists today; the
-  [architecture](architecture/OVERVIEW.md); [contracts](language/CONTRACTS.md);
+  [architecture](architecture/OVERVIEW.md); the
+  [specification of the language](language/SPECIFICATION.md), each rule with the
+  program that checks it; [contracts](language/CONTRACTS.md);
   [what is really verified](VERIFICATION.md); the
   [compatibility tests](COMPATIBILITY.md); and the
   [speed next to Rust, C and Go](BENCHMARKS.md).
@@ -80,8 +82,9 @@
 - **Vers Rythme 5** : les deux cahiers des charges du propriétaire, le
   [premier](RYTHME_5_SPEC.md) et le [second](RYTHME_5_SPEC_2.md) ; la
   [feuille de route](../ROADMAP.md), une seule pour les deux, et ce qui existe
-  aujourd'hui ; l'[architecture](architecture/OVERVIEW.md) ; les
-  [contrats](language/CONTRACTS.md) ; [ce qui est vraiment
+  aujourd'hui ; l'[architecture](architecture/OVERVIEW.md) ; la
+  [spécification du langage](language/SPECIFICATION.md), chaque règle avec le
+  programme qui la vérifie ; les [contrats](language/CONTRACTS.md) ; [ce qui est vraiment
   vérifié](VERIFICATION.md) ; les [tests de compatibilité](COMPATIBILITY.md) ;
   la [vitesse face à Rust, C et Go](BENCHMARKS.md).
 - [**Exemples**](../examples) : de petits programmes complets, chacun avec ce

@@ -43,3 +43,4 @@ tests/compat/programs/since-5.1/02-cancelled.ry  a task without an end, cancelle
 tests/compat/programs/since-5.1/04-failed.ry  an error in a task
 tests/compat/programs/since-5.2/01-channels.ry  two tasks that wait for each other
 tests/compat/programs/since-5.3/02-deep.ry  more than 600 calls
+tests/spec/12.1-1.ry  files

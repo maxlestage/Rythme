@@ -12,6 +12,10 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+### Added
+
+- [The specification of the language](docs/language/SPECIFICATION.md) (in French): what every program that runs Rythme must do, in short numbered rules. Each rule has a program, which the tests run with the virtual machine, in machine code, with WASI and in the module of the browser.
+
 ## [5.10.0] - 2026-12-30
 
 Rythme in WebAssembly outside of a browser, on Windows with an ARM processor, and faster loops in machine code. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.

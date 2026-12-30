@@ -1,0 +1,2 @@
+test "jamais ici" = fail("non")
+print("ici")

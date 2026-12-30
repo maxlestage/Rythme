@@ -1,0 +1,11 @@
+game = {player: {hp: 3} grid: [[0 0] [0 0]]}
+old = game
+game.player.hp -= 1
+game.grid[1][0] = 5
+game.over = false
+ages = dict()
+ages["Ada"] = 36
+print(game ages)
+print(old)
+xs = [1]
+xs[1] = 2

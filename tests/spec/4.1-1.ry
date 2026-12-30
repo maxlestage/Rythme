@@ -1,0 +1,6 @@
+fn say(x)
+  print(x)
+  x
+end
+r = {b: say(1) a: [say(2) say(3)]}
+print(say(4) + say(5) * say(6))

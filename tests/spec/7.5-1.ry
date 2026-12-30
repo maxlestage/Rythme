@@ -1,0 +1,8 @@
+fn outer(limit)
+  fn even(0) = true
+  fn even(n) = odd(n - 1)
+  fn odd(0) = false
+  fn odd(n) = even(n - 1)
+  filter(1..limit even)
+end
+print(outer(6))

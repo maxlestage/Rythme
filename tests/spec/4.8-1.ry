@@ -1,0 +1,2 @@
+fn no() = fail("jamais")
+print(false and no() true or no() not false)

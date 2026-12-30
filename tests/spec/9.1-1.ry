@@ -1,0 +1,5 @@
+type Tree = Leaf | Node(left value right)
+t = Node(Leaf 5 Node(Leaf 7 Leaf))
+print(t.value t.right.value t.left == Leaf)
+print(map([1] Some))
+print(t)

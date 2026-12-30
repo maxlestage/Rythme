@@ -1,4 +1,4 @@
-// Every program of tests/compat/programs and examples/, run by `rythme` and by the module of the
+// Every program of tests/compat/programs, tests/spec and examples/, run by `rythme` and by the module of the
 // playground, as a browser runs it: what comes out must be the same. The differences that are
 // wanted, and why, are in different.txt.
 //
@@ -70,7 +70,7 @@ async function compare() {
   const root = resolve(here, "..", "..");
   const [rythme, wasm, part = ""] = [resolve(process.argv[2]), resolve(process.argv[3]), process.argv[4]];
   const module = await WebAssembly.compile(readFileSync(wasm));
-  const files = ["tests/compat/programs", "examples"]
+  const files = ["tests/compat/programs", "tests/spec", "examples"]
     .flatMap((d) => readdirSync(join(root, d), { recursive: true }).map((f) => `${d}/${f}`))
     .filter((f) => f.endsWith(".ry") && f.includes(part))
     .sort();

@@ -1,0 +1,3 @@
+each([1] fn(x)
+  break
+end)

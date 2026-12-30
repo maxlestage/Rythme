@@ -1,0 +1,4 @@
+xs = [1 2]
+ys = xs
+xs[0] = 9
+print(xs ys push(xs 3) xs)

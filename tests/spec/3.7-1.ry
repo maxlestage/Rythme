@@ -1,0 +1,3 @@
+p = {b: 2 a: 1 "deux mots": 3}
+print(p p == {a: 1 "deux mots": 3 b: 2})
+print({..p b: 9 c: 4})

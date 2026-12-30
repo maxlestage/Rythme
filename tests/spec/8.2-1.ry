@@ -1,0 +1,4 @@
+n = 1
+while n < 50 do n *= 3
+print(n)
+while n > 100 do print("jamais") end

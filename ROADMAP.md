@@ -252,7 +252,7 @@ Livrable : Rythme 4.x figé comme référence de compatibilité.
 | Inventaire des fonctions | existe | 319 en 4.0.2, 329 en 4.1, 332 en 5.1, 336 en 5.2, rangées dans [STDLIB.md](docs/STDLIB.md) | `rythme help --format json` |
 | Suite de conformité `.ry` | existe | 708 programmes et 7 projets comparés à la 4.0.2 : [COMPATIBILITY.md](docs/COMPATIBILITY.md) | `cargo test --release --test compat` ; lancé aussi sous Windows et macOS par la CI |
 | Mesures de départ | existe | [15 programmes](bench/reference-4.0.2.md), et [face à Rust, C et Go](docs/BENCHMARKS.md) | `bench/run.sh`, `bench/lab/lab.py` |
-| Spécification du langage | partiel | le [manuel](docs/reference.fr.md) et sa grammaire (annexe A) ; pas écrit comme une norme | ses exemples sont lancés par `tests/manual.rs` |
+| Spécification du langage | existe | [SPECIFICATION.md](docs/language/SPECIFICATION.md), depuis la 5.11 : des règles numérotées, chacune avec ses programmes ; le [manuel](docs/reference.fr.md) et sa grammaire (annexe A) | `tests/spec.rs`, et les mêmes programmes en code machine, WASI et dans le navigateur |
 | Plan du workspace | existe | [MIGRATION.md](docs/architecture/MIGRATION.md) | la première étape a été essayée sur une copie |
 
 ## Phase 1 — Workspace Rust
@@ -438,7 +438,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | Bureau | Linux, Windows, macOS | partiel : 3 cibles testées sur 5 publiées | rien : les 5 sont testées depuis la 5.1 |
 | Mémoire | Propriétés de sécurité établies | partiel : Miri passe sur la VM, lancé à la main | dans la CI depuis la 5.1 ; Miri sur le reste |
 | Documentation | Référence complète | partiel : manuel en 2 langues, aide et messages en 8 | le manuel en 8 langues |
-| Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
+| Langage | Spécification publiée | existe : [SPECIFICATION.md](docs/language/SPECIFICATION.md), chaque règle lancée par les tests | rien |
 | Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
 | Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières : faites en 5.9 |
 | WASM | Playground et runtime | existe : playground et site, WASI depuis la 5.10 ; la suite de référence passe dans les deux | rien |

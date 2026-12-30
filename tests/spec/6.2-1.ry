@@ -1,0 +1,10 @@
+fn kind(x) = match x
+  0 -> "zéro"
+  1.5..2 -> "entre"
+  "Mr " + name -> name
+  "x" | "y" -> "lettre"
+  :ok -> "symbole"
+  () -> "rien"
+  _ -> "autre"
+end
+print(map([0.0 2 1.7 "Mr Bean" "y" :ok () [0]] kind))

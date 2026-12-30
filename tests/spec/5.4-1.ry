@@ -1,0 +1,7 @@
+total = 0
+for x in 1..3 do
+  double = x * 2
+  total += double
+end
+print(total)
+print(double)

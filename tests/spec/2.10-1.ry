@@ -1,0 +1,3 @@
+print("a\tb\\\"\{\u{e9}")
+print("un
+deux")
