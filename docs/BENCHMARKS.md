@@ -57,6 +57,28 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
+## Les nombres du 30 décembre 2026 : la 5.11
+
+Même machine, mêmes outils, mêmes programmes ; charge de 1,1 à 1,5. Toutes les réponses étaient égales. Chaque temps est dans
+[`resultats/2026-12-30-5.11.json`](../bench/lab/resultats/2026-12-30-5.11.json).
+
+| Programme | rythme-vm | rythme-natif | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|---:|
+| `vide` | 3,2 (2,9 à 3,7) ×2,00 | 2,9 (2,6 à 3,4) ×1,80 | 1,6 (1,4 à 1,8) | 1,6 (1,5 à 1,6) ≈ | 1,3 (1,2 à 1,4) ×0,82 | 1,6 (1,4 à 1,8) ≈ |
+| `appels` | 1086 (1078 à 1137) ×9,54 | 149 (148 à 157) ×1,31 | 114 (112 à 116) | 64,0 (63,2 à 65,6) ×0,56 | 34,9 (34,6 à 40,8) ×0,31 | 102 (101 à 112) ×0,90 |
+| `entiers` | 456 (453 à 465) ×6,58 | 69,8 (69,2 à 72,7) ≈ | 69,3 (68,7 à 70,5) | 41,1 (40,8 à 42,9) ×0,59 | 56,4 (55,7 à 60,1) ×0,81 | 63,8 (63,6 à 70,9) ≈ |
+| `crible` | 573 (550 à 646) ×20 | 44,5 (43,4 à 46,0) ×1,56 | 28,5 (28,0 à 31,3) | 25,1 (24,5 à 26,0) ×0,88 | 28,0 (27,3 à 30,5) ≈ | 27,6 (27,0 à 28,7) ≈ |
+| `matrices` | 702 (697 à 751) ×12 | 70,3 (69,6 à 74,2) ≈ | 57,9 (57,0 à 69,9) | 57,7 (57,0 à 63,7) ≈ | 15,0 (14,7 à 18,2) ×0,26 | 28,3 (27,3 à 34,8) ×0,49 |
+| `mots` | 221 (216 à 226) ×3,67 | 102 (101 à 106) ×1,70 | 60,2 (59,6 à 66,5) | 60,2 (59,3 à 74,8) ≈ | 54,9 (51,8 à 62,3) ≈ | 64,6 (63,6 à 72,0) ≈ |
+
+Ce que cela dit :
+
+- **`mots` prend la moitié du temps de la 5.10** en code machine (102 ms au lieu de 198), et un sixième de moins dans la VM : les
+  dictionnaires sont un autre arbre, plus large et moins haut, et `update` calcule sur place. Plus aucun des cinq programmes n'est à
+  plus de 1,7 fois le temps de Rust.
+- **`matrices` est touché par l'intervalle de Rust**, qui a eu quelques tours lents : sa médiane reste 1,2 fois celle de Rust.
+- **Le reste n'a pas changé**, et n'avait pas de raison de changer.
+
 ## Les nombres du 30 décembre 2026 : la 5.10
 
 Même machine, mêmes outils, mêmes programmes ; charge de 1,0 à 1,1. Toutes les réponses étaient égales. Chaque temps est dans

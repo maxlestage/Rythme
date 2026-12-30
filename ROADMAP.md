@@ -242,6 +242,13 @@ Elle ajoute, et n'enlève rien : Rythme **en WebAssembly hors du navigateur** et
 Le code machine garde un entier dans un registre tant qu'il y tient, et lit deux à quatre fois plus vite une liste de nombres dans une
 boucle.
 
+## Ce qu'apporte la 5.11
+
+Elle ajoute, et n'enlève rien : les paquets sont **signés par leur auteur**, et `rythme audit` vérifie ceux qui sont installés ; le
+langage a sa **[spécification](docs/language/SPECIFICATION.md)**, dont chaque règle est un programme lancé par les tests ; les
+**dictionnaires** vont deux fois plus vite ; le code machine existe **sous Windows ARM64**. `rythme targets` dit pour quels systèmes
+un programme peut être construit.
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -396,7 +403,7 @@ Livrable : un rapport public. Détails : [TESTING.md](docs/TESTING.md), [BENCHMA
 |---|---|---|---|
 | Programmes au hasard | existe | à chaque test, avec une graine fixe ; et 320 000 programmes chaque semaine, avec une graine nouvelle, depuis la 5.9 | `.github/workflows/weekly.yml` |
 | Conformité | existe | la suite de la phase 0 ; une ligne de plus par façon d'exécuter | |
-| Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est 5 à 21 fois plus lente que Rust, le code machine 1,5 à 4 fois | `bench/lab/lab.py` |
+| Mesures face à d'autres langages | partiel | Rust, C et Go, 5 programmes : la VM est 4 à 20 fois plus lente que Rust, le code machine a le même temps ou jusqu'à 1,7 fois | `bench/lab/lab.py` |
 | Mesures face à Blood | à faire | possible depuis la 5.6 : le code machine sait lancer le laboratoire | la même ligne du même tableau |
 | Rien ne ralentit sans qu'on le sache | existe | la CI échoue si un programme de `bench/` demande 5 % d'instructions de plus que la version publiée | `bench/instructions.sh` |
 | Profileur | existe | `rythme profile` : appels comptés, temps par fonction et par ligne ; ne suit pas les tâches | `tests/machine.rs` : même affichage qu'avec `run`, sur des exemples |

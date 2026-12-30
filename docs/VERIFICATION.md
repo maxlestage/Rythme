@@ -159,7 +159,7 @@ print(half(x))
 le texte est :
 
 ```text
-rythme verify half.ry        rythme 5.10.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.11.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED
@@ -188,7 +188,7 @@ format est dans [le schéma](rythme-output.schema.json) (`verify`). Ici, les deu
 
 ```json
 {
-  "version": 1, "command": "verify", "rythme": "5.10.0", "language": "en",
+  "version": 1, "command": "verify", "rythme": "5.11.0", "language": "en",
   "files": [{"path": "half.ry", "sha256": "6033...", "termination": "NOT PROVED", "overall": "NOT FULLY VERIFIED"}],
   "promises": [
     {

@@ -1,6 +1,6 @@
 [package]
 name = "rythme-embed"
-version = "5.10.0"
+version = "5.11.0"
 edition = "2021"
 description = "Rythme inside an application: a C library, for Android, iOS and the others."
 license-file = "../LICENSE"

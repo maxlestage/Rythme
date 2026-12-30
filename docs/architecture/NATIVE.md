@@ -242,7 +242,7 @@ Règle gardée : aucune différence sur `+ - * /` et la comparaison des `Float`.
 
 ## La vitesse
 
-Mesures du 30 décembre 2026, démarrage compris, face à `rythme` 5.10.0 construit sur la même machine : 4 processeurs Intel
+Mesures du 30 décembre 2026, démarrage compris, face à `rythme` 5.11.0 construit sur la même machine : 4 processeurs Intel
 Xeon à 2,3 GHz, 15 Go, Linux, Rust 1.101. Machine partagée : regarder l'ordre de grandeur. Face à Rust, C et Go :
 [BENCHMARKS.md](../BENCHMARKS.md).
 

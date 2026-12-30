@@ -12,6 +12,10 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.11.0] - 2026-12-30
+
+Packages signed by their author, dictionaries twice as fast, a written specification of the language, and machine code on Windows with an ARM processor. Rythme 5.11 adds to 5.10 and removes nothing: a program that runs with 5.10 gives the same result.
+
 ### Added
 
 - [The specification of the language](docs/language/SPECIFICATION.md) (in French): what every program that runs Rythme must do, in short numbered rules. Each rule has a program, which the tests run with the virtual machine, in machine code, with WASI and in the module of the browser.
@@ -22,7 +26,7 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ### Changed
 
-- **Dictionaries and sets are faster**, above all the large ones: filling, reading and going through one of 200,000 keys takes half the time in the virtual machine, and counting words in machine code takes half the time too (3.3 times the time of Rust before, 1.6 now). A program that keeps every old version of a large dictionary uses more memory than before.
+- **Dictionaries and sets are faster**, above all the large ones: filling, reading and going through one of 200,000 keys takes half the time in the virtual machine, and counting words in machine code takes half the time too (3.3 times the time of Rust before, 1.7 now). A program that keeps every old version of a large dictionary uses more memory than before.
 - In machine code, `update(d key x f)` calculates in the dictionary itself when `f` only calculates, and the functions on texts and numbers (`len`, `upper`, `sqrt`...) are called without a detour.
 
 ## [5.10.0] - 2026-12-30

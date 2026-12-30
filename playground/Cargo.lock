@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "rythme"
-version = "5.10.0"
+version = "5.11.0"
 dependencies = [
  "ed25519-compact",
  "rustyline",
@@ -493,32 +493,32 @@ dependencies = [
 
 [[package]]
 name = "rythme-base"
-version = "5.10.0"
+version = "5.11.0"
 dependencies = [
  "rythme-macros",
 ]
 
 [[package]]
 name = "rythme-macros"
-version = "5.10.0"
+version = "5.11.0"
 
 [[package]]
 name = "rythme-playground"
-version = "5.10.0"
+version = "5.11.0"
 dependencies = [
  "rythme",
 ]
 
 [[package]]
 name = "rythme-syntax"
-version = "5.10.0"
+version = "5.11.0"
 dependencies = [
  "rythme-base",
 ]
 
 [[package]]
 name = "rythme-vm"
-version = "5.10.0"
+version = "5.11.0"
 dependencies = [
  "minifb",
  "rythme-base",
