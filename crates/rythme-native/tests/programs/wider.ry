@@ -1,0 +1,9 @@
+# A function that calls itself last, with kinds that grow while the compiler
+# looks at this very call: its first version must exist all the same.
+limit = 7
+fn swap(n a b) if n <= 0 = b
+fn swap(n a b)
+  swap(n - 1 b ** 1 a)
+end
+print(-swap(3 1 -2) 100 - 2.5)
+if not (-7 < limit and 4611686018427387904 != -9223372036854775807 - 1) then print("never") end

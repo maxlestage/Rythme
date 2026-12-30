@@ -116,6 +116,10 @@ Reste `i += 1` dans une boucle dont rien ne borne le nombre de tours. Ajouter 1 
 demande des mois de calcul avant de dépasser 64 bits. Ces nombres gardent donc un seul registre, et l'addition vérifie quand
 même : au bout de ces mois, le programme s'arrêterait avec un message, jamais avec un nombre faux.
 
+**Une fonction en deux versions.** Rien ne dit que `fib(int(args()[0]))` reçoit un petit nombre. La fonction est alors faite
+deux fois : une pour toute valeur, une pour les entiers de 64 bits. L'appel regarde ce qu'il donne, et choisit. Dans la seconde,
+tout ce qui précède s'applique : `fib(n - 1)` y va tout droit.
+
 Les grands entiers, les textes, `print` et **tous les messages d'erreur** sont le code de `rythme` lui-même. Rien n'est
 récrit.
 
@@ -292,6 +296,6 @@ la même dans les deux cas : c'est par elle qu'il faut commencer.
 
 ## La suite
 
-1. Faire deux versions d'une fonction, dont une pour les nombres de 64 bits, quand rien ne dit ce qu'elle recevra.
+1. Faire de même pour une boucle : y garder dans un seul registre un nombre que rien ne borne, et n'en sortir que s'il déborde.
 2. Les fonctions du langage qui copient encore ce qu'elles reçoivent.
 3. Mobile, après l'essai avec la VM seule.

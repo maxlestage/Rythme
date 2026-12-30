@@ -884,6 +884,8 @@ impl Finder<'_> {
                 self.gives(id, k);
                 let kinds: Vec<Kind> = args.iter().map(|a| self.kind(id, *a)).collect();
                 let called = if let Callee::Fn(g) = f { Some(self.facts.which(id, *g, &kinds)) } else { None };
+                // (A function that calls itself has just given these arguments new kinds, maybe.)
+                called.into_iter().flat_map(Which::all).for_each(|f| self.reach(f));
                 let own = called.map_or(k, |f| f.all().fold(Kind::Never, |k, f| k.join(self.facts.codes[&f].own)));
                 self.gives_itself(id, own);
                 if *test {

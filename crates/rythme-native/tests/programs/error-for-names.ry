@@ -1,0 +1,7 @@
+# Two names are for a dict, even when the list holds pairs.
+fn pairs(0) = {a: 1}
+fn pairs(n) = [[n n + 1]]
+for k v in dict([["a" 1]]) do print(k v) end
+for a b in pairs(len(args()) + 1) do
+  print(a b)
+end

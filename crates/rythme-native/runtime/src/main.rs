@@ -850,7 +850,6 @@ pub fn rythme_items(out: *mut Raw, names: i64, site: i64, fp: usize, kept: i64, 
     let items = match (kind, names) {
         (abi::SET, 1) => list::make_of(map::tree(x).len(), map::tree(x).keys().map(|k| list::dup(k.raw()))),
         (abi::DICT, 2) => list::make(map::tree(x).iter().map(|(k, v)| made(2, [k.raw(), v.raw()].into_iter()))),
-        (_, 2) if list::is_list(x) => return put(out, x),
         (abi::OBJECT, 1) if rythme::tasks::is_channel(&seen(x)) => return put(out, x),
         _ => {
             let here = here(site, fp, kept);
