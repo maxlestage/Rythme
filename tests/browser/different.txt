@@ -1,0 +1,45 @@
+# The programs that the module of the playground runs differently, then two spaces, then why.
+# A page has no files, no folders, no network, no windows and nothing to type; the calls are limited
+# to 600 one inside another; a task runs to its end when it is called.
+examples/python/main.ry  it runs another program
+examples/modules/main.ry  files
+examples/tidy.ry  files
+examples/window/pong.ry  a window
+examples/window/todo.ry  a window
+tests/compat/programs/builtins/append_file.ry  files
+tests/compat/programs/builtins/create_folder.ry  files
+tests/compat/programs/builtins/delete_file.ry  files
+tests/compat/programs/builtins/env.ry  the environment
+tests/compat/programs/builtins/exit.ry  the page says that the program stopped
+tests/compat/programs/builtins/file_exists.ry  files
+tests/compat/programs/builtins/file_info.ry  files
+tests/compat/programs/builtins/input.ry  nothing is typed
+tests/compat/programs/builtins/input_lines.ry  nothing is typed
+tests/compat/programs/builtins/list_folder.ry  files
+tests/compat/programs/builtins/read.ry  files
+tests/compat/programs/builtins/read_file.ry  files
+tests/compat/programs/builtins/save_png.ry  files
+tests/compat/programs/builtins/write_file.ry  files
+tests/compat/programs/errors/E014-too-deep.ry  more than 600 calls
+tests/compat/programs/errors/E017-input.ry  nothing is typed
+tests/compat/programs/errors/E017-use.ry  files
+tests/compat/programs/examples/modules/main.ry  files
+tests/compat/programs/examples/window/pong.ry  a window
+tests/compat/programs/examples/window/todo.ry  a window
+tests/compat/programs/language/04-tail-calls.ry  more than 600 calls
+tests/compat/programs/language/07-input.ry  nothing is typed
+tests/compat/programs/library/files.ry  files
+tests/compat/programs/manual/04-06-1.ry  more than 600 calls
+tests/compat/programs/manual/06-19.ry  files
+tests/compat/programs/manual/06-2.ry  files
+tests/compat/programs/manual/06-20.ry  files
+tests/compat/programs/manual/06-25.ry  nothing is typed
+tests/compat/programs/manual/06-7.ry  it asks the network
+tests/compat/programs/real/stock.ry  files
+tests/compat/programs/since-4.1/04-files.ry  files
+tests/compat/programs/since-5.0/06-tasks.ry  an error in a task
+tests/compat/programs/since-5.1/01-limits.ry  a task without an end, given up after a while
+tests/compat/programs/since-5.1/02-cancelled.ry  a task without an end, cancelled
+tests/compat/programs/since-5.1/04-failed.ry  an error in a task
+tests/compat/programs/since-5.2/01-channels.ry  two tasks that wait for each other
+tests/compat/programs/since-5.3/02-deep.ry  more than 600 calls

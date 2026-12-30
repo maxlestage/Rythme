@@ -382,7 +382,7 @@ Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.
 | Livrable | État | Aujourd'hui | Comment le vérifier |
 |---|---|---|---|
 | Linux et macOS (x86-64 et ARM64), Windows x86-64 | existe | la VM ; Linux ARM64 et macOS Intel testés depuis la 5.1 | la CI, à chaque changement |
-| Navigateur | partiel | la VM en WebAssembly, pour le playground | la suite de référence dans le module lui-même |
+| Navigateur | existe | la VM en WebAssembly, pour le playground ; depuis la 5.10, la suite de référence y est lancée | `tests/browser/compare.mjs`, dans la CI : 739 programmes sur 781 donnent la même chose, les autres demandent ce qu'une page n'a pas |
 | WASI | existe | depuis la 5.10 : `rythme.wasm`, et `rythme build --for wasm` ; ni réseau, ni fils | `tests/wasi/compare.mjs`, dans la CI |
 | Windows ARM64 | existe | depuis la 5.10, avec la VM ; pas encore `--native` | la CI, à chaque changement |
 | iOS, Android, Swift, Kotlin | existe | depuis la 5.8 : une bibliothèque à mettre dans une application ([embed.fr.md](docs/embed.fr.md)) ; la VM, sans JIT | la CI, sur un Android émulé et un iPhone simulé ; reste un vrai appareil de chaque, pour la vitesse et la mise en veille |
@@ -441,7 +441,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
 | Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
 | Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières : faites en 5.9 |
-| WASM | Playground et runtime | partiel : playground et site ; WASI depuis la 5.10 | la suite dans le navigateur |
+| WASM | Playground et runtime | existe : playground et site, WASI depuis la 5.10 ; la suite de référence passe dans les deux | rien |
 | Tests | Matrice CI validée | partiel : 3 lignes sur 9 | les autres systèmes |
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
 | Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** ; fait en 5.6 pour Linux et macOS | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |

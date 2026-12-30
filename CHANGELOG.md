@@ -30,6 +30,7 @@ Rythme in WebAssembly outside of a browser, on Windows with an ARM processor, an
 ### Fixed
 
 - `rythme build --native`: a list that received a record, an `Option` or another value holding this same list could keep its memory until the end of the program.
+- The playground said an unknown function after a dot twice, as a warning (W005) and as an error (E003).
 
 ## [5.9.0] - 2026-12-30
 

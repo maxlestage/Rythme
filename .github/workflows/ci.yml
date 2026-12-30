@@ -269,6 +269,9 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Build
         run: playground/build.sh
+      - run: cargo build --release
+      - name: Compare every program with rythme on Linux
+        run: node --no-turbo-fast-api-calls tests/browser/compare.mjs target/release/rythme playground/web/rythme.wasm
 
   website:
     name: Website

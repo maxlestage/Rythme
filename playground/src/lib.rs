@@ -133,7 +133,9 @@ fn run_mode(code: &str, mode: u32) -> String {
     io::capture();
     let mut driver = new_driver(mode == 2);
     driver.shows_values = mode == 4;
-    let module = driver.load_source("main.ry", code, None, Path::new("."));
+    // (Like `rythme run`: the same mistake is said once.)
+    driver.hold_warnings = mode == 0;
+    let module = driver.load_source("main.ry", code, None, Path::new(""));
     match (module, mode) {
         (Some(_), 1) => {
             let n = driver.warnings;
@@ -152,7 +154,9 @@ fn run_mode(code: &str, mode: u32) -> String {
             let _ = rythme::steps::run_module(&mut driver, &m, rythme::steps::Options::default(), None);
         }
         (Some(m), _) => {
-            if let Ok(Some(v)) = driver.execute(&m, Mode::Run) {
+            let result = driver.execute(&m, Mode::Run);
+            io::show_held();
+            if let Ok(Some(v)) = result {
                 if !matches!(v, Value::Unit) {
                     io::out_line(&v.repr());
                 }
@@ -174,7 +178,7 @@ fn steps_of_one(program: &str, expr: &str) -> String {
     let mut driver = new_driver(false);
     let expr = expr.trim();
     let whole = if expr.is_empty() { program.to_string() } else { format!("{}\n{expr}\n", program.trim_end()) };
-    if let Some(m) = driver.load_source("main.ry", &whole, None, Path::new(".")) {
+    if let Some(m) = driver.load_source("main.ry", &whole, None, Path::new("")) {
         let last = m.items.iter().rposition(|item| matches!(item, Item::Stmt(Stmt::Let(..) | Stmt::Expr(_))));
         match last {
             Some(i) => {

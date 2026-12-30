@@ -335,8 +335,9 @@ pub(super) fn sleep(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
         return Err(invalid(t!("`sleep({secs})` would wait too long", "`sleep({secs})` attendrait trop longtemps"), span));
     };
     if cfg!(target_os = "unknown") {
-        let end = crate::io::now() + wait.as_secs_f64();
-        while crate::io::now() < end {
+        // (Compared as a program would: `time() - start >= 0.02`.)
+        let start = crate::io::now();
+        while crate::io::now() - start < wait.as_secs_f64() {
             std::hint::spin_loop();
         }
     } else {

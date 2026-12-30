@@ -1,7 +1,11 @@
 # The programs that rythme.wasm runs differently, then two spaces, then why.
-# It has files, but no network, no other programs and no threads: a task runs to its end when it is
+# It has files, but no network, no windows, no other programs and no threads: a task runs to its end when it is
 # called, so an error of a task also shows the calls that led to it.
 examples/python/main.ry  it runs another program
+examples/window/pong.ry  a window
+examples/window/todo.ry  a window
+tests/compat/programs/examples/window/pong.ry  a window
+tests/compat/programs/examples/window/todo.ry  a window
 tests/compat/programs/manual/06-7.ry  it asks the network
 tests/compat/programs/since-5.0/06-tasks.ry  an error in a task
 tests/compat/programs/since-5.1/01-limits.ry  a task without an end, given up after a while

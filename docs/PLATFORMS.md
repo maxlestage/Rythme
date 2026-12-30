@@ -22,7 +22,7 @@ Trois mots, à ne pas confondre :
 | Linux ARM64 | oui | **oui** | oui | `ubuntu-24.04-arm` dans `ci.yml`, depuis la 5.1 ; `release.yml` le fabrique depuis x86_64 |
 | macOS x86_64 (Intel) | oui | **oui** | oui | `macos-15-intel` dans `ci.yml`, depuis la 5.1 ; `release.yml` |
 | Windows ARM64 | oui | **oui** | oui | `windows-11-arm` dans `ci.yml`, depuis la 5.10 ; `release.yml` le fabrique depuis x86_64 ; pas encore de `--native` |
-| WebAssembly, navigateur | oui | partiel | oui (le site) | construit par `ci.yml` ; des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`), mais pas la suite des tests |
+| WebAssembly, navigateur | oui | **oui** | oui (le site) | construit par `ci.yml` ; il y compare chaque programme de référence avec Linux, dans le module du playground, et des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`) |
 | WebAssembly, WASI | oui | **oui** | oui | `rythme.wasm`, et `rythme build --for wasm`, depuis la 5.10 ; `ci.yml` y compare chaque programme de référence avec Linux |
 | Android ARM64, x86_64 | oui | **oui**, x86_64 | oui | une bibliothèque pour une application, depuis la 5.8 ([embed.fr.md](embed.fr.md)) ; `ci.yml` l'essaie sur un Android émulé |
 | iOS et macOS, en Swift | oui | **oui**, simulateur | oui | la même bibliothèque ; `ci.yml` l'essaie sur le Mac et sur un iPhone simulé |
@@ -70,9 +70,10 @@ les règles d'appel de Windows et ses fichiers objets sur ce processeur sont à 
 
 ### WebAssembly : navigateur
 
-Existe et sert au playground. Manque : lancer la suite de compatibilité avec le module lui-même, sans
-navigateur (Node suffit), pour comparer chaque programme à la version Linux. Différences voulues : ni
-fichiers, ni réseau, ni fils ; 600 appels imbriqués au lieu de plus de 600 000.
+Fait en 5.10 : `tests/browser/compare.mjs` lance chaque programme de référence dans le module du playground, avec Node, comme le
+fait la page, et le compare à la version Linux. 739 programmes sur 781 donnent la même chose. Les 42 autres demandent ce qu'une page
+n'a pas (fichiers, réseau, fenêtre, clavier, plus de 600 appels) ; ils sont écrits un par un, avec la raison, dans
+`tests/browser/different.txt`.
 
 ### WebAssembly : WASI
 
@@ -140,7 +141,7 @@ jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporte rie
 1. ~~Tester Linux ARM64 et macOS Intel~~ : fait en 5.1.
 2. ~~Android, puis iOS, avec la machine virtuelle~~ : fait en 5.8.
 3. ~~WASI, puis Windows ARM64~~ : fait en 5.10.
-4. La suite de compatibilité dans WebAssembly pour le navigateur.
+4. ~~La suite de compatibilité dans WebAssembly pour le navigateur~~ : fait en 5.10.
 5. Le code machine sous Windows ARM64.
 6. HTTP sans `curl`, derrière une option de construction.
 7. Le compilateur natif, cible par cible, chacune testée avant d'être annoncée.
