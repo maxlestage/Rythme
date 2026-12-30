@@ -50,7 +50,7 @@ pub fn catching<T>(f: impl FnOnce() -> T) -> T {
 /// A mistake of the runtime itself, already shown.
 fn wrong(why: Box<dyn Any + Send>) -> ! {
     drop(why);
-    std::process::exit(101)
+    io::quit(101)
 }
 
 /// The end of a function of the runtime that the machine code called.
@@ -148,5 +148,5 @@ fn show(d: &Diagnostic) -> ! {
     if counts() {
         show_count();
     }
-    std::process::exit(1)
+    io::quit(1)
 }

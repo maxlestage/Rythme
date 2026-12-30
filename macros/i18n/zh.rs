@@ -12251,7 +12251,9 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
   --native        machine code: the same program, often several times faster
                   (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
-                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+                  macos-x86_64, windows-x86_64, windows-arm64, or wasm
+                  (WebAssembly: one file for all of them); downloads
+                  the rythme of that system
   The program is checked first, and holds every file it uses. Its arguments
   are all for args() and options(). At the root of a project, `rythme build`
   makes its program. Built for macOS on another system, it may need
@@ -12260,7 +12262,9 @@ LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
   --native        机器码：同样的程序，常常快好几倍
                   （第一次会下载它的编译器）
   --for SYSTEM    为另一个系统构建：linux-x86_64、linux-arm64、macos-arm64、
-                  macos-x86_64 或 windows-x86_64（会下载该系统的 rythme）
+                  macos-x86_64、windows-x86_64、windows-arm64，或 wasm
+                  （WebAssembly：一个文件，所有系统通用）；
+                  会下载该系统的 rythme
   程序会先被检查，并包含它用到的每个文件。它的参数全部交给
   args() 和 options()。在项目根目录下，`rythme build` 构建项目的程序。
   在其他系统上为 macOS 构建的程序，可能需要在 Mac 上运行
@@ -12320,6 +12324,7 @@ It runs without Rythme: {start}
         ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` 读取终端的按键，但这个程序不在终端中运行（它的输入或输出是文件、另一个程序或测试）：请在终端中运行它，或用 `input` 读取行"),
         ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` 在这个系统上无法逐个读取按键：请用 `input` 读取行"),
         ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` 在浏览器中不可用：playground 没有终端也没有网络。请在你的电脑上运行程序：rythme file.ry"),
+        ("`{f}` is not available in `rythme.wasm`: a program in WebAssembly has files, but no network, no keys and no other programs. Run it with the Rythme of your computer: rythme file.ry", "`{f}` 在 `rythme.wasm` 中不可用：WebAssembly 程序可以使用文件，但不能使用网络、按键和其他程序。请用你电脑上的 Rythme 运行：rythme file.ry"),
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` 在沙箱中不可用：由工具运行的程序（`--sandbox`）没有键盘也没有网络。请自己运行它：rythme file.ry"),
         ("the keyboard input was closed: no more keys to read", "键盘输入已关闭：没有更多按键可读"),
         ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` 等待的毫秒数范围是 0 到 86400000（一天），不能是 {ms}"),

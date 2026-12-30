@@ -46,14 +46,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, macos-15-intel]
+        os: [ubuntu-24.04-arm, macos-15-intel, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --no-fail-fast
+      # (There is no machine code for Windows on Arm yet.)
       - name: rythme-native, test
+        if: matrix.os != 'windows-11-arm'
         run: |
           cargo build --release --no-default-features
           cd crates/rythme-native
@@ -76,6 +78,24 @@ jobs:
           cargo build --release --no-default-features
           cd crates/rythme-native
           cargo test --locked --release --no-fail-fast
+
+  # `rythme.wasm`, outside of a browser: every program gives what it gives on Linux.
+  wasi:
+    name: WebAssembly outside of a browser (WASI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+          components: clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cargo clippy --target wasm32-wasip1 -- -D warnings
+      - run: cargo build --release
+      - run: cargo build --release --target wasm32-wasip1
+      - run: node tests/wasi/compare.mjs target/release/rythme target/wasm32-wasip1/release/rythme.wasm
 
   # The `unsafe` blocks of the virtual machine, watched by Miri (docs/architecture/VM.md).
   miri:

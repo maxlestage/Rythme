@@ -63,6 +63,13 @@ jobs:
             target: x86_64-pc-windows-msvc
             archive: rythme-windows-x86_64.zip
             native: rythme-native-windows-x86_64.zip
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            archive: rythme-windows-arm64.zip
+          - os: ubuntu-22.04
+            target: wasm32-wasip1
+            archive: rythme-wasm.tar.gz
+            program: rythme.wasm
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +98,7 @@ jobs:
           if-no-files-found: error
       - name: Package (Linux, macOS)
         if: runner.os != 'Windows'
-        run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release rythme -C "$PWD" LICENSE
+        run: tar -czf ${{ matrix.archive }} -C target/${{ matrix.target }}/release ${{ matrix.program || 'rythme' }} -C "$PWD" LICENSE
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

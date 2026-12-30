@@ -52,6 +52,35 @@ pub fn before_exit(code: i32) {
     }
 }
 
+/// What [`quit`] does last: the terminal back as it was.
+static LAST: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+pub fn at_quit(last: fn()) {
+    let _ = LAST.set(last);
+}
+
+/// Ends the process now, tasks that still run included.
+///
+/// On Windows, `ExitProcess` stops the other threads, wherever they are, then runs the last code
+/// of the libraries: when one of them waits for a lock of a thread stopped so, it never ends.
+/// `TerminateProcess` stops everything at once.
+pub fn quit(code: i32) -> ! {
+    #[cfg(windows)]
+    {
+        extern "system" {
+            fn GetCurrentProcess() -> *mut std::ffi::c_void;
+            fn TerminateProcess(process: *mut std::ffi::c_void, code: u32) -> i32;
+        }
+        let _ = std::io::stdout().flush();
+        if let Some(last) = LAST.get() {
+            last();
+        }
+        // SAFETY: the handle is that of this process.
+        unsafe { TerminateProcess(GetCurrentProcess(), code as u32) };
+    }
+    std::process::exit(code)
+}
+
 /// From now on, output goes to `sink` (the debugger of an editor, whose
 /// standard output carries its protocol).
 pub fn set_sink(sink: Sink) {
@@ -164,7 +193,7 @@ fn captured(f: impl FnOnce(&mut String)) -> bool {
 fn stop_if_closed(result: std::io::Result<()>) {
     if let Err(e) = result {
         if e.kind() == std::io::ErrorKind::BrokenPipe {
-            std::process::exit(0);
+            quit(0);
         }
     }
 }

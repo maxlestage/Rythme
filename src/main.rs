@@ -31,7 +31,7 @@ fn main() {
         Err(bad) => {
             lang::set(lang::detect());
             let shown = bad.to_string_lossy();
-            std::process::exit(usage_error(t!(
+            rythme::io::quit(usage_error(t!(
                 "the argument `{shown}` is not valid UTF-8: Rythme reads only names and words written in UTF-8; rename the file, or give the program its input another way",
                 "l'argument `{shown}` n'est pas de l'UTF-8 valide : Rythme ne lit que des noms et des mots écrits en UTF-8 ; renommez le fichier, ou donnez son entrée au programme autrement"
             )));
@@ -48,7 +48,7 @@ fn main() {
             )
         );
     }));
-    std::process::exit(go(program, args));
+    rythme::io::quit(go(program, args));
 }
 
 /// In WebAssembly, there is no other thread, and what runs it gives a small stack: wasmtime,

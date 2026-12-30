@@ -3,7 +3,7 @@
 *[Version française →](reference.fr.md)*
 
 This manual describes the Rythme language and its tools, as implemented by
-the `rythme` interpreter, version 5.9.0. It is meant to be complete and
+the `rythme` interpreter, version 5.10.0. It is meant to be complete and
 precise: someone who wants to write a second implementation of Rythme should
 find every rule here. It is also meant to be read by students: each rule
 comes with a short program and the exact output it gives.
@@ -5121,7 +5121,7 @@ rythme [--lang en|fr|es|de|pt|zh|it|ja] [--no-color] [COMMAND] [ARGUMENTS...]
 | `help [NAME] [--all]` | `aide`, `--help`, `-h` | a short help for a newcomer (the commands and topics to start with), with `--all` every command and topic, or the help of a topic, a built-in function or an error code |
 | `explain [CODE]` | `expliquer` | the explanation of an error or warning code; without a code, the list of codes |
 | `learn [LESSON]` | `apprendre`, `tutorial`, `tutoriel` | the course, 14 short lessons: each one shows a few lines, then asks for a few more, runs them and corrects them at once (`rythme learn 5` starts at lesson 5); without a terminal, it prints the lessons with their answers |
-| `version` | `--version`, `-V` | prints `rythme 5.9.0` |
+| `version` | `--version`, `-V` | prints `rythme 5.10.0` |
 | `version --verbose` | | also the system, the languages, the numbers of built-in functions and of codes, and the version of the JSON output |
 | `completions SHELL` | | a completion script for `bash`, `zsh`, `fish` or `powershell` (see below) |
 | `man` | | the manual page of the command, in roff: `rythme man > rythme.1` |
@@ -5269,7 +5269,7 @@ warning messages and `debug` go to the error output.
 
 ```text
 $ rythme version
-rythme 5.9.0
+rythme 5.10.0
 $ rythme -e '[1 2 3] |> map(fn(x) = x * x)'
 [1 4 9]
 $ rythme -e 'print("hello")'
@@ -5335,7 +5335,7 @@ the help of the REPL; `exit`, `quit` (or `quitter`) leaves.
 A session (the inputs are shown after the prompts):
 
 ```text
-Rythme 5.9.0 — :help for help, :quit to leave
+Rythme 5.10.0 — :help for help, :quit to leave
 ry> 1 + 2
 3
 ry> name = "Ada"
@@ -6124,7 +6124,7 @@ $ rythme check --format json sum.ry
 ```
 
 ```json
-{"version": 1, "command": "check", "rythme": "5.9.0", "language": "en",
+{"version": 1, "command": "check", "rythme": "5.10.0", "language": "en",
  "ok": false, "exit_code": 1,
  "files": [{"file": "sum.ry", "ok": false, "errors": 1, "warnings": 0}],
  "summary": {"files": 1, "errors": 1, "warnings": 0, "fixable": 0},
@@ -6587,7 +6587,8 @@ Hello, Ada!
   without `.ry`, in the current folder (with `.exe` for Windows). A folder, a
   pipe or a device is refused, never replaced.
 - `--for SYSTEM` builds for another system: `linux-x86_64`, `linux-arm64`,
-  `macos-arm64`, `macos-x86_64` or `windows-x86_64`. Rythme downloads the
+  `macos-arm64`, `macos-x86_64`, `windows-x86_64`, `windows-arm64`, or
+  `wasm` (see below). Rythme downloads the
   ready-made `rythme` of that system, of its own version, from the folder
   that the installers use, checks its SHA-256 checksum and extracts it with
   `tar` (`unzip` for Windows when `tar` cannot); `RYTHME_DOWNLOAD_URL`
@@ -6604,6 +6605,15 @@ Hello, Ada!
   large function that calls itself may be refused, with its line, and then
   nothing is written: without `--native`, `rythme build` makes a program of
   it too.
+- `--for wasm` makes a single `.wasm` file, for every system. What
+  runs it gives it the folders it may use, and nothing else: with
+  [wasmtime](https://wasmtime.dev), `wasmtime --dir . greet.wasm Ada` gives
+  the current folder. The program calculates, prints, reads its input and its
+  files as elsewhere. It has no network, no `run`, no window and no keys one
+  by one (these functions give an `Err`, or an error, that says so), and no
+  threads: a task (`async fn`) runs to its end when it is called, so one that
+  never ends blocks the program, even with `await_for`. The functions that
+  the language calls (`map`...) nest about 200 times, not thousands of times.
 - For macOS, the program is signed again (ad hoc, `codesign --force -s -`)
   when `codesign` is there, that is when it is built on a Mac. Built on
   another system, it may need that command on the Mac before it starts:
@@ -6635,7 +6645,7 @@ print(half(x))
 `rythme verify half.ry`:
 
 ```text
-rythme verify half.ry        rythme 5.9.0 · sha256:60335868678a
+rythme verify half.ry        rythme 5.10.0 · sha256:60335868678a
 
 Contracts           PARTIAL      2 PROVED, 1 CHECKED
 Division by zero    PROVED       2 PROVED

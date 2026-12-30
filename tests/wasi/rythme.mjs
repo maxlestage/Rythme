@@ -1,4 +1,5 @@
-// Runs rythme.wasm with the WASI of Node: node tests/wasi/rythme.mjs rythme.wasm FILE ARGS...
+// Runs rythme.wasm with the WASI of Node:
+// node --no-turbo-fast-api-calls tests/wasi/rythme.mjs rythme.wasm FILE ARGS...
 import { readFileSync } from "node:fs";
 import { WASI } from "node:wasi";
 

@@ -195,9 +195,14 @@ fichier téléchargé : `.\install.ps1 -Dir C:\Outils -Version v1.1.0 -NoModifyP
 [`rythme-linux-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-linux-arm64.tar.gz),
 [`rythme-macos-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-arm64.tar.gz),
 [`rythme-macos-x86_64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-x86_64.tar.gz),
-[`rythme-windows-x86_64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-x86_64.zip).
+[`rythme-windows-x86_64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-x86_64.zip),
+[`rythme-windows-arm64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-arm64.zip).
 Extrayez `rythme` (`rythme.exe` sous Windows) et placez-le dans un dossier de
 votre `PATH`.
+
+**En WebAssembly**, hors du navigateur : [`rythme-wasm.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-wasm.tar.gz) contient `rythme.wasm`, que
+[wasmtime](https://wasmtime.dev) lance : `wasmtime --dir . rythme.wasm bonjour.ry`. Et `rythme build --for wasm bonjour.ry` fait un seul
+fichier de votre programme, pour tous les systèmes.
 
 **Dans une application** Android, iPhone ou Mac : [`rythme-android.aar`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-android.aar) et
 [`rythme-swift.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-swift.zip) lancent des programmes Rythme depuis Kotlin, Java ou Swift. [Comment](docs/embed.fr.md).
@@ -528,7 +533,7 @@ Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
 `ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
 n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7,
-5.8, 5.9...) :
+5.9, 5.10...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

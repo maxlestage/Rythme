@@ -12,6 +12,16 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.10.0] - 2026-12-30
+
+Rythme in WebAssembly outside of a browser, and on Windows with an ARM processor. Rythme 5.10 adds to 5.9 and removes nothing: a program that runs with 5.9 gives the same result.
+
+### Added
+
+- **`rythme build --for wasm hello.ry` makes one `.wasm` file that every system runs**, with [wasmtime](https://wasmtime.dev) or any other program that knows WASI: `wasmtime --dir . hello.wasm`. It calculates, prints and reads files as elsewhere; it has no network, no windows and no threads ([manual](docs/reference.md#712-a-program-to-give-away-rythme-build)).
+- `rythme.wasm` (`rythme-wasm.tar.gz`): the command `rythme` itself in WebAssembly.
+- Windows on ARM has its own program, faster than the emulated one: `install.ps1` chooses it, and `rythme build --for windows-arm64` makes programs for it.
+
 ## [5.9.0] - 2026-12-30
 
 Machine code two to five times as fast on whole numbers and lists, and `rythme bench` to measure it. Rythme 5.9 adds to 5.8 and removes nothing: a program that runs with 5.8 gives the same result.
@@ -28,6 +38,7 @@ Machine code two to five times as fast on whole numbers and lists, and `rythme b
 ### Fixed
 
 - `rythme build --native`: `for a b in xs`, when `xs` is a list, gives the error E004 as `rythme` does, not E006.
+- On Windows, a program that stopped while its tasks were still running could, rarely, never end.
 
 ## [5.8.0] - 2026-12-30
 

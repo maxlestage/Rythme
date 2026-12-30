@@ -235,6 +235,11 @@ range les listes de nombres deux fois plus serré. Un calcul d'entiers va 9 fois
 fois, au lieu de 3 ; face à Rust, c'est 1,5 à 1,7 fois son temps sur les calculs. **`rythme bench`** dit combien de temps prennent des programmes, et lequel est le plus rapide. Autour du langage :
 chaque semaine, 280 000 programmes au hasard, les failles connues des dépendances, et une construction refaite à l'identique.
 
+## Ce qu'apporte la 5.10
+
+Elle ajoute, et n'enlève rien : Rythme **en WebAssembly hors du navigateur** et **sous Windows ARM64**.
+`rythme build --for wasm programme.ry` fait un seul fichier, que tous les systèmes lancent ([PLATFORMS.md](docs/PLATFORMS.md#webassembly--wasi)).
+
 ## Phase 0 — Audit et gel des fondations
 
 Livrable : Rythme 4.x figé comme référence de compatibilité.
@@ -376,8 +381,8 @@ Livrable : Rythme sur six plateformes. Détails : [PLATFORMS.md](docs/PLATFORMS.
 |---|---|---|---|
 | Linux et macOS (x86-64 et ARM64), Windows x86-64 | existe | la VM ; Linux ARM64 et macOS Intel testés depuis la 5.1 | la CI, à chaque changement |
 | Navigateur | partiel | la VM en WebAssembly, pour le playground | la suite de référence dans le module lui-même |
-| WASI | à faire | la bibliothèque est acceptée, la commande non | |
-| Windows ARM64 | à faire | l'installeur donne le programme x86-64 | |
+| WASI | existe | depuis la 5.10 : `rythme.wasm`, et `rythme build --for wasm` ; ni réseau, ni fils | `tests/wasi/compare.mjs`, dans la CI |
+| Windows ARM64 | existe | depuis la 5.10, avec la VM ; pas encore `--native` | la CI, à chaque changement |
 | iOS, Android, Swift, Kotlin | existe | depuis la 5.8 : une bibliothèque à mettre dans une application ([embed.fr.md](docs/embed.fr.md)) ; la VM, sans JIT | la CI, sur un Android émulé et un iPhone simulé ; reste un vrai appareil de chaque, pour la vitesse et la mise en veille |
 | RISC-V | à faire | expérimental dans le texte ; après tout le reste | |
 
@@ -434,7 +439,7 @@ version publiée. Tout le reste passe dans des versions 5.x, avec ce qui manque.
 | Langage | Spécification publiée | partiel : manuel complet, chaque exemple lancé par les tests | un document normatif |
 | Sécurité | Audit et sandbox | partiel : audit interne, un test par fonction refusée | un audit externe |
 | Hasard | Aucun plantage inexpliqué | partiel : à chaque passage des tests, avec des graines fixes | de longues recherches régulières : faites en 5.9 |
-| WASM | Playground et runtime | partiel : playground et site | la suite dans le navigateur, WASI |
+| WASM | Playground et runtime | partiel : playground et site ; WASI depuis la 5.10 | la suite dans le navigateur |
 | Tests | Matrice CI validée | partiel : 3 lignes sur 9 | les autres systèmes |
 | IA | MCP et assistant facultatif | partiel : `rythme mcp` ; tout marche sans IA | l'assistant |
 | Natif | Compilation AOT sur toutes les cibles annoncées | **pas en 5.0** ; fait en 5.6 pour Linux et macOS | [ce qu'il refuse](docs/architecture/NATIVE.md#ce-qui-est-refusé) |
@@ -461,8 +466,8 @@ Des 21 commandes de la section 11 du premier texte, **9 existent** : `run`, `che
 ## Les prochains pas
 
 1. Tirer de `crates/rythme-ir` les instructions de la VM (phase 3).
-2. Une boucle dont rien ne borne les nombres, sans quitter les registres ; puis `rythme` hors du navigateur en WebAssembly (WASI) et
-   Windows ARM64.
+2. Une boucle dont rien ne borne les nombres, sans quitter les registres ; les textes et les dictionnaires plus rapides ; puis le code
+   machine sous Windows ARM64.
 
 ---
 

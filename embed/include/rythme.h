@@ -56,7 +56,7 @@ void rythme_close(RythmeProgram *program);
 /* Gives back an answer. */
 void rythme_free(char *answer);
 
-/* The version of Rythme: "5.9.0". */
+/* The version of Rythme: "5.10.0". */
 const char *rythme_version(void);
 
 #ifdef __cplusplus

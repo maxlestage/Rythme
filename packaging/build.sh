@@ -4,7 +4,7 @@
 # files, byte for byte, whatever the folder and the computer.
 #
 #   packaging/build.sh            for this computer
-#   packaging/build.sh TARGET     for another one, like aarch64-unknown-linux-gnu
+#   packaging/build.sh TARGET     for another one, like aarch64-unknown-linux-gnu or wasm32-wasip1
 #
 # rythme-build.txt, beside each published version, gives its commit, its Rust
 # and its system. The programs are then in target/TARGET/release and in
@@ -38,7 +38,11 @@ libraries="$(path "${CARGO_HOME:-$HOME/.cargo}")"
 separator=$'\x1f'
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$libraries=/cargo$separator--remap-path-prefix=$(path "$PWD")=/rythme"
 
-for part in . crates/rythme-native; do
+# The machine code does not exist for these systems yet.
+parts=(. crates/rythme-native)
+case "$target" in *wasm32* | aarch64-pc-windows-*) parts=(.) ;; esac
+
+for part in "${parts[@]}"; do
     (cd "$part" && cargo build --locked --release --target "$target")
     if [ "$PWD" != "$root" ]; then
         mkdir -p "$root/$part/target/$target/release"

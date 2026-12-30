@@ -184,9 +184,14 @@ file: `.\install.ps1 -Dir C:\Tools -Version v1.1.0 -NoModifyPath`.
 [`rythme-linux-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-linux-arm64.tar.gz),
 [`rythme-macos-arm64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-arm64.tar.gz),
 [`rythme-macos-x86_64.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-macos-x86_64.tar.gz),
-[`rythme-windows-x86_64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-x86_64.zip).
+[`rythme-windows-x86_64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-x86_64.zip),
+[`rythme-windows-arm64.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-windows-arm64.zip).
 Extract `rythme` (`rythme.exe` on Windows) and put it in a folder of your
 `PATH`.
+
+**In WebAssembly**, outside of a browser: [`rythme-wasm.tar.gz`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-wasm.tar.gz) holds `rythme.wasm`, which
+[wasmtime](https://wasmtime.dev) runs: `wasmtime --dir . rythme.wasm hello.ry`. And `rythme build --for wasm hello.ry` makes one
+file of your own program, for every system.
 
 **In an application** for Android, iPhone or Mac: [`rythme-android.aar`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-android.aar) and
 [`rythme-swift.zip`](https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases/latest/rythme-swift.zip) run Rythme programs from Kotlin, Java or Swift. [How](docs/embed.md).
@@ -541,7 +546,7 @@ with other programs, more functions for files. Rythme 5.0 only adds too:
 promises (`requires`, `ensures`, `invariant`, `where`) and `rythme verify`.
 No program of 4.x has to change. From 5.0 on, for every 5.x version (5.0,
 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7,
-5.8, 5.9...):
+5.9, 5.10...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),

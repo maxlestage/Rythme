@@ -45,22 +45,18 @@ function Install-Rythme {
 
     function T([string]$en, [string]$fr) { if (Test-RythmeFrench) { $fr } else { $en } }
 
+    $asset = 'rythme-windows-x86_64.zip'
     $isWin = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
     if ($isWin) {
         switch ($env:PROCESSOR_ARCHITECTURE) {
             'AMD64' { }
-            'ARM64' {
-                # Windows on Arm runs the x86_64 program through its emulation.
-                Write-Host (T 'Windows on Arm: installing the x86_64 program (it runs through emulation).' `
-                        'Windows sur Arm : installation du programme x86_64 (il fonctionne par émulation).')
-            }
+            'ARM64' { $asset = 'rythme-windows-arm64.zip' }
             default {
                 throw (T "no ready-to-use program for the processor $($env:PROCESSOR_ARCHITECTURE); install with Rust: cargo install rythme" `
                         "pas de programme prêt à l'emploi pour le processeur $($env:PROCESSOR_ARCHITECTURE) ; installez avec Rust : cargo install rythme")
             }
         }
     }
-    $asset = 'rythme-windows-x86_64.zip'
 
     if (-not $Dir) {
         $root = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.local' }
@@ -84,18 +80,21 @@ function Install-Rythme {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("rythme-" + [System.Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
+        $sums = Join-Path $tmp 'SHA256SUMS'
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$url/SHA256SUMS" -OutFile $sums
+        } catch {
+            throw (T "could not download $url/SHA256SUMS ($($_.Exception.Message))" "impossible de télécharger $url/SHA256SUMS ($($_.Exception.Message))")
+        }
+        # Before Rythme 5.10, Windows on Arm ran the x86_64 program through its emulation.
+        if (-not (Select-String -Quiet -SimpleMatch $asset $sums)) { $asset = 'rythme-windows-x86_64.zip' }
+
         Write-Host (T "Downloading $asset ($Version)..." "Téléchargement de $asset ($Version)...")
         $zip = Join-Path $tmp $asset
-        $sums = Join-Path $tmp 'SHA256SUMS'
         try {
             Invoke-WebRequest -UseBasicParsing -Uri "$url/$asset" -OutFile $zip
         } catch {
             throw (T "could not download $url/$asset ($($_.Exception.Message))" "impossible de télécharger $url/$asset ($($_.Exception.Message))")
-        }
-        try {
-            Invoke-WebRequest -UseBasicParsing -Uri "$url/SHA256SUMS" -OutFile $sums
-        } catch {
-            throw (T "could not download the checksums $url/SHA256SUMS" "impossible de télécharger les sommes de contrôle $url/SHA256SUMS")
         }
 
         $expected = $null

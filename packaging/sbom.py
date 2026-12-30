@@ -20,6 +20,8 @@ TARGETS = [
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
     "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "wasm32-wasip1",
 ]
 PROGRAMS = {"rythme": ROOT, "rythme-native": ROOT / "crates" / "rythme-native"}
 

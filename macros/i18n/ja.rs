@@ -12014,7 +12014,9 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
   --native        machine code: the same program, often several times faster
                   (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
-                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+                  macos-x86_64, windows-x86_64, windows-arm64, or wasm
+                  (WebAssembly: one file for all of them); downloads
+                  the rythme of that system
   The program is checked first, and holds every file it uses. Its arguments
   are all for args() and options(). At the root of a project, `rythme build`
   makes its program. Built for macOS on another system, it may need
@@ -12023,7 +12025,9 @@ CHANGELOG を送ります。公開したバージョンは決して変わりま�
   --native        機械語：同じプログラムが、しばしば数倍速くなります
                   （初回にコンパイラーをダウンロードします）
   --for SYSTEM    別のシステム用：linux-x86_64、linux-arm64、macos-arm64、
-                  macos-x86_64、windows-x86_64（そのシステムの rythme をダウンロード）
+                  macos-x86_64、windows-x86_64、windows-arm64、または wasm
+                  （WebAssembly：どのシステムでも動く 1 つのファイル）。
+                  そのシステムの rythme をダウンロードします
   プログラムはまずチェックされ、使うファイルをすべて含みます。引数はすべて
   args() と options() に渡ります。プロジェクトのルートでは、`rythme build`
   はそのプログラムを作ります。別のシステムで macOS 用に作ったものは、Mac で
@@ -12083,6 +12087,7 @@ Rythme なしで動きます：{start}
         ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` は端末のキーを読むが、このプログラムは端末で動いていない（入力か出力がファイル、別のプログラム、またはテスト）：端末で実行するか、`input` で行を読む"),
         ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` はこのシステムではキーを 1 つずつ読めない：`input` で行を読む"),
         ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` はブラウザーでは使えない：playground には端末もネットワークもない。自分のコンピューターで実行する：rythme file.ry"),
+        ("`{f}` is not available in `rythme.wasm`: a program in WebAssembly has files, but no network, no keys and no other programs. Run it with the Rythme of your computer: rythme file.ry", "`{f}` は `rythme.wasm` では使えません。WebAssembly のプログラムはファイルを使えますが、ネットワーク、キー入力、ほかのプログラムは使えません。コンピューターの Rythme で実行してください：rythme file.ry"),
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` はサンドボックスでは使えない：ツールが実行するプログラム（`--sandbox`）にはキーボードもネットワークもない。自分で実行する：rythme file.ry"),
         ("the keyboard input was closed: no more keys to read", "キーボード入力が閉じられた：読むキーはもうない"),
         ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` が待つミリ秒数は 0 から 86400000（1 日）までで、{ms} は範囲外"),

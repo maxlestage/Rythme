@@ -174,3 +174,42 @@ fn history_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
     Some(PathBuf::from(home).join(".rythme_history"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::colorize;
+
+    fn strip(s: &str) -> String {
+        let mut out = String::new();
+        let mut chars = s.chars();
+        while let Some(c) = chars.next() {
+            if c == '\x1b' {
+                for c in chars.by_ref() {
+                    if c == 'm' {
+                        break;
+                    }
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn colorize_keeps_the_text_unchanged() {
+        for line in [
+            "",
+            "fn f(x) = x * 2",
+            "print(\"été {x}\") # comment",
+            "\"unclosed",
+            "\"ends with \\",
+            "1.5e3 + 0xff",
+            "Some(élément)",
+            "日本 = 1",
+        ] {
+            assert_eq!(strip(&colorize(line)), line);
+        }
+        assert!(colorize("fn").contains("\x1b[35m"));
+    }
+}

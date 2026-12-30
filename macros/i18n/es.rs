@@ -12532,7 +12532,9 @@ publicada no cambia nunca."#,
   --native        machine code: the same program, often several times faster
                   (downloads its compiler the first time)
   --for SYSTEM    for another system: linux-x86_64, linux-arm64, macos-arm64,
-                  macos-x86_64 or windows-x86_64 (downloads its rythme)
+                  macos-x86_64, windows-x86_64, windows-arm64, or wasm
+                  (WebAssembly: one file for all of them); downloads
+                  the rythme of that system
   The program is checked first, and holds every file it uses. Its arguments
   are all for args() and options(). At the root of a project, `rythme build`
   makes its program. Built for macOS on another system, it may need
@@ -12541,7 +12543,9 @@ publicada no cambia nunca."#,
   --native        código máquina: el mismo programa, a menudo varias veces más
                   rápido (descarga su compilador la primera vez)
   --for SISTEMA   para otro sistema: linux-x86_64, linux-arm64, macos-arm64,
-                  macos-x86_64 o windows-x86_64 (descarga su rythme)
+                  macos-x86_64, windows-x86_64, windows-arm64, o wasm
+                  (WebAssembly: un solo archivo para todos); descarga
+                  el rythme de ese sistema
   El programa se comprueba primero, y contiene cada archivo que usa. Sus
   argumentos son todos para args() y options(). En la raíz de un proyecto,
   `rythme build` hace su programa. Hecho para macOS en otro sistema, puede
@@ -12601,6 +12605,7 @@ Funciona sin Rythme: {start}
         ("`{f}` reads the keys of a terminal, but this program does not run in one (its input or its output is a file, another program or a test): run it in a terminal, or read lines with `input`", "`{f}` lee las teclas de una terminal, pero este programa no se ejecuta en una (su entrada o su salida es un archivo, otro programa o una prueba): ejecútalo en una terminal, o lee líneas con `input`"),
         ("`{f}` cannot read the keys one by one on this system: read lines with `input`", "`{f}` no puede leer las teclas una por una en este sistema: lee líneas con `input`"),
         ("`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry", "`{f}` no está disponible en el navegador: el playground no tiene terminal ni red. Ejecuta el programa en tu ordenador: rythme archivo.ry"),
+        ("`{f}` is not available in `rythme.wasm`: a program in WebAssembly has files, but no network, no keys and no other programs. Run it with the Rythme of your computer: rythme file.ry", "`{f}` no está disponible en `rythme.wasm`: un programa en WebAssembly tiene archivos, pero ni red, ni teclas, ni otros programas. Ejecútalo con el Rythme de tu ordenador: rythme archivo.ry"),
         ("`{f}` is not available in the sandbox: a program run by a tool (`--sandbox`) has no keyboard and no network. Run it yourself: rythme file.ry", "`{f}` no está disponible en el entorno aislado: un programa lanzado por una herramienta (`--sandbox`) no tiene teclado ni red. Ejecútalo tú mismo: rythme archivo.ry"),
         ("the keyboard input was closed: no more keys to read", "la entrada del teclado se cerró: no quedan teclas por leer"),
         ("`read_key_timeout` waits a number of milliseconds from 0 to 86400000 (a day), not {ms}", "`read_key_timeout` espera un número de milisegundos de 0 a 86400000 (un día), no {ms}"),

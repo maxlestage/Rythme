@@ -50,10 +50,23 @@ fn every_release_asset_is_known_to_the_installers() {
     // install.sh builds the name rythme-{linux,macos}-{x86_64,arm64}.tar.gz.
     assert_eq!(
         tarballs,
-        ["rythme-linux-arm64.tar.gz", "rythme-linux-x86_64.tar.gz", "rythme-macos-arm64.tar.gz", "rythme-macos-x86_64.tar.gz"]
+        [
+            "rythme-linux-arm64.tar.gz",
+            "rythme-linux-x86_64.tar.gz",
+            "rythme-macos-arm64.tar.gz",
+            "rythme-macos-x86_64.tar.gz",
+            // (Only for `rythme build --for wasm`.)
+            "rythme-wasm.tar.gz"
+        ]
     );
-    assert!(assets.iter().any(|a| a == "rythme-windows-x86_64.zip"));
-    assert!(read("install.ps1").contains("'rythme-windows-x86_64.zip'"));
+    for zip in ["rythme-windows-x86_64.zip", "rythme-windows-arm64.zip"] {
+        assert!(assets.iter().any(|a| a == zip), "{zip}");
+        assert!(read("install.ps1").contains(&format!("'{zip}'")), "{zip}");
+    }
+    // And those that `rythme build --for` downloads.
+    for (system, archive) in rythme::standalone::SYSTEMS {
+        assert!(assets.iter().any(|a| a == archive), "{system}");
+    }
     let workflow = read(".github/workflows/release.yml");
     assert!(workflow.contains("SHA256SUMS") && workflow.contains("releases/latest") && workflow.contains("R2_BUCKET: rythme"));
     // The installers download from that bucket.
@@ -436,6 +449,7 @@ fn install_ps1_installs_after_checking_the_checksum() {
         return;
     };
     let work = temp_dir("ps1");
+    let ours = if cfg!(all(windows, target_arch = "aarch64")) { "rythme-windows-arm64.zip" } else { "rythme-windows-x86_64.zip" };
     // The zip of the release workflow: rythme.exe at the root.
     let stage = work.join("stage");
     std::fs::create_dir_all(&stage).unwrap();
@@ -448,15 +462,13 @@ fn install_ps1_installs_after_checking_the_checksum() {
     )));
     assert_eq!(code, 0, "{err}");
     let real = std::fs::read(&zip).unwrap();
-    let files: Vec<(String, Vec<u8>)> = release_assets()
-        .into_iter()
-        .map(|a| if a == "rythme-windows-x86_64.zip" { (a, real.clone()) } else { (a.clone(), a.into_bytes()) })
-        .collect();
+    let files: Vec<(String, Vec<u8>)> =
+        release_assets().into_iter().map(|a| if a == ours { (a, real.clone()) } else { (a.clone(), a.into_bytes()) }).collect();
 
     let good = work.join("good");
     publish(&good, "v9.9.9", &files, None);
     let bad = work.join("bad");
-    publish(&bad, "v9.9.9", &files, Some("rythme-windows-x86_64.zip"));
+    publish(&bad, "v9.9.9", &files, Some(ours));
     let (good, bad) = (serve(good), serve(bad));
 
     let install = |base: &str, lang: &str, dir: &Path, version: Option<&str>| {
@@ -481,7 +493,7 @@ fn install_ps1_installs_after_checking_the_checksum() {
     let dir = work.join("bin");
     let (code, out, err) = install(&good, "en", &dir, None);
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains("Downloading rythme-windows-x86_64.zip (latest)") && out.contains("Checksum verified (SHA-256)."), "{out}");
+    assert!(out.contains(&format!("Downloading {ours} (latest)")) && out.contains("Checksum verified (SHA-256)."), "{out}");
     assert!(out.contains(&format!("Installed {}", version_line())), "{out}");
     let exe = dir.join("rythme.exe");
     let o = Command::new(&exe).arg("--version").output().unwrap();
@@ -490,18 +502,17 @@ fn install_ps1_installs_after_checking_the_checksum() {
     // Again over itself, a given version, in French.
     let (code, out, err) = install(&good, "fr", &dir, Some("9.9.9"));
     assert_eq!(code, 0, "{out}{err}");
-    assert!(out.contains("Téléchargement de rythme-windows-x86_64.zip (v9.9.9)") && out.contains("installé dans"), "{out}");
+    assert!(out.contains(&format!("Téléchargement de {ours} (v9.9.9)")) && out.contains("installé dans"), "{out}");
     assert!(!dir.join("rythme.exe.old").exists());
 
     // A wrong checksum: refused, nothing installed.
     let other = work.join("other");
-    for (lang, message) in [
-        ("en", "the SHA-256 checksum of rythme-windows-x86_64.zip is wrong"),
-        ("fr", "la somme SHA-256 de rythme-windows-x86_64.zip est fausse"),
-    ] {
+    for (lang, message) in
+        [("en", format!("the SHA-256 checksum of {ours} is wrong")), ("fr", format!("la somme SHA-256 de {ours} est fausse"))]
+    {
         let (code, out, err) = install(&bad, lang, &other, None);
         assert_ne!(code, 0, "{out}{err}");
-        assert!(err.contains(message), "{out}{err}");
+        assert!(err.contains(&message), "{out}{err}");
         assert!(!other.join("rythme.exe").exists());
     }
 

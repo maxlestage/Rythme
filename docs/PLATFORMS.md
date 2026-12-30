@@ -1,6 +1,6 @@
 # Les plateformes : aujourd'hui, et vers Rythme 5
 
-État de Rythme 4.0.2, lu dans `.github/workflows/`. La cible est la section 8 du
+État de Rythme 5.10, lu dans `.github/workflows/`. La cible est la section 8 du
 [cahier des charges](RYTHME_5_SPEC.md#8-plateformes-et-compilation-universelle).
 
 L'**intégration continue** (CI) est ce qui construit et teste Rythme à chaque changement, sur des
@@ -21,14 +21,14 @@ Trois mots, à ne pas confondre :
 | macOS ARM64 (puces Apple) | oui | **oui** | oui | `macos-15` dans `ci.yml` ; `release.yml` |
 | Linux ARM64 | oui | **oui** | oui | `ubuntu-24.04-arm` dans `ci.yml`, depuis la 5.1 ; `release.yml` le fabrique depuis x86_64 |
 | macOS x86_64 (Intel) | oui | **oui** | oui | `macos-15-intel` dans `ci.yml`, depuis la 5.1 ; `release.yml` |
-| Windows ARM64 | non | non | non | l'installeur donne le programme x86_64, que Windows émule (`install.ps1`) |
+| Windows ARM64 | oui | **oui** | oui | `windows-11-arm` dans `ci.yml`, depuis la 5.10 ; `release.yml` le fabrique depuis x86_64 ; pas encore de `--native` |
 | WebAssembly, navigateur | oui | partiel | oui (le site) | construit par `ci.yml` ; des programmes tournent dans un vrai Chromium (`site/tests/pwa/check.js`), mais pas la suite des tests |
-| WebAssembly, WASI | non | non | non | voir plus bas |
+| WebAssembly, WASI | oui | **oui** | oui | `rythme.wasm`, et `rythme build --for wasm`, depuis la 5.10 ; `ci.yml` y compare chaque programme de référence avec Linux |
 | Android ARM64, x86_64 | oui | **oui**, x86_64 | oui | une bibliothèque pour une application, depuis la 5.8 ([embed.fr.md](embed.fr.md)) ; `ci.yml` l'essaie sur un Android émulé |
 | iOS et macOS, en Swift | oui | **oui**, simulateur | oui | la même bibliothèque ; `ci.yml` l'essaie sur le Mac et sur un iPhone simulé |
 | Android ARMv7 | non | non | non | un processeur 32 bits ancien |
 
-Les cinq programmes publiés sont donc testés à chaque changement. Les programmes exacts que `release.yml` fabrique
+Les sept programmes publiés sont donc testés à chaque changement. Les programmes exacts que `release.yml` fabrique
 ne sont lancés avant la publication que pour Linux x86_64 : les autres viennent du même code, déjà testé.
 
 **La réponse normale est la machine virtuelle.** `rythme build` fait un seul fichier à donner : une copie de `rythme` suivie du
@@ -51,7 +51,7 @@ depuis Linux avec Rust 1.97 :
 | `aarch64-apple-darwin` | accepté | demande un compilateur C pour cette cible |
 | `aarch64-linux-android`, `armv7-linux-androideabi` | accepté | demande un compilateur C pour cette cible |
 | `aarch64-apple-ios` | accepté | refusé : la bibliothèque de fenêtres `minifb` prend iOS pour un Linux |
-| `wasm32-wasip1` | la bibliothèque : accepté ; la commande `rythme` : 26 erreurs, car la ligne de commande est retirée | sans objet |
+| `wasm32-wasip1` | accepté depuis la 5.10 (26 erreurs avant : la ligne de commande était retirée) | sans objet |
 
 C'est une bonne nouvelle, et une seule : **le code Rust n'est pas l'obstacle.** « Accepté » ne veut dire
 ni construit, ni testé.
@@ -65,8 +65,8 @@ propose ; quand elles disparaîtront, cette ligne redeviendra « publié, pas te
 
 ### Windows ARM64
 
-Le code est accepté. Il faut une ligne dans `release.yml`, un nom d'archive, `SYSTEMS` dans
-`src/standalone.rs`, `install.ps1`, et une machine ARM64 pour les tests.
+Fait en 5.10, avec la machine virtuelle. Il manque le code machine (`--native`) : le compilateur sait déjà écrire pour ARM64, mais
+les règles d'appel de Windows et ses fichiers objets sur ce processeur sont à essayer.
 
 ### WebAssembly : navigateur
 
@@ -76,15 +76,19 @@ fichiers, ni réseau, ni fils ; 600 appels imbriqués au lieu de plus de 600 000
 
 ### WebAssembly : WASI
 
-WASI donne à un module WebAssembly des fichiers et une horloge, hors du navigateur. Le code confond
-aujourd'hui « WebAssembly » et « navigateur » : 53 endroits, dans 17 fichiers de `src/`, se décident
-sur `target_arch = "wasm32"`. La ligne de commande y est retirée, et l'heure est demandée à la page (`crates/rythme-base/src/io.rs`,
-`rythme_now`). **Le premier pas est de séparer les deux questions** (« suis-je dans un navigateur ? »,
-« ai-je des fichiers ? »), au même endroit que les permissions de [SECURITY.md](SECURITY.md).
+Fait en 5.10, pour `wasm32-wasip1`, la version la plus répandue. Dans le code, deux questions sont maintenant séparées :
+`target_os = "unknown"` veut dire « dans un navigateur », `target_arch = "wasm32"` veut dire « ni fils, ni autres programmes ».
 
-Version à viser : `wasm32-wasip1` d'abord, la plus répandue. Sans processus, donc sans `curl` ni `git` :
-ni HTTP, ni `rythme install`. À décider par le propriétaire : passer plus tard à WASI 0.2, qui a le
-réseau.
+- `tests/wasi/compare.mjs` lance les 781 programmes de référence avec Linux et avec `rythme.wasm` : 774 donnent la même chose, et
+  `tests/wasi/different.txt` dit pourquoi pour les 7 autres (le réseau, un autre programme, les fils).
+- Un programme fait par `rythme build --for wasm` est une copie de `rythme.wasm` avec les fichiers Rythme dans sa mémoire
+  (`src/standalone/wasm.rs`) : un module ne peut pas lire son propre fichier.
+- La pile : wasmtime en donne 512 Ko. Les appels du programme n'en prennent pas ; ceux que fait le langage (`map`...) s'y emboîtent
+  environ 200 fois, puis donnent l'erreur E014.
+- Node 22 s'arrête parfois tout seul quand un module a beaucoup de mémoire : c'est un défaut de Node, que
+  `--no-turbo-fast-api-calls` évite. wasmtime ne l'a pas.
+
+Il manque les fils (une tâche va jusqu'au bout quand on l'appelle) et le réseau, que WASI 0.2 donne.
 
 ### Android et iOS
 
@@ -133,15 +137,13 @@ jamais annoncer une cible qui ne marche pas. `rythme targets list` n'apporte rie
 
 ## Ordre de travail
 
-1. Tester Linux ARM64 et macOS Intel avant de les publier.
-2. `cargo check` pour Android, iOS, Windows ARM64 et la bibliothèque WASI dans la CI : quelques minutes,
-   et plus aucun recul silencieux.
-3. `rythme targets`.
-4. La suite de compatibilité dans WebAssembly, puis WASI.
-5. Windows ARM64.
+1. ~~Tester Linux ARM64 et macOS Intel~~ : fait en 5.1.
+2. ~~Android, puis iOS, avec la machine virtuelle~~ : fait en 5.8.
+3. ~~WASI, puis Windows ARM64~~ : fait en 5.10.
+4. La suite de compatibilité dans WebAssembly pour le navigateur.
+5. Le code machine sous Windows ARM64.
 6. HTTP sans `curl`, derrière une option de construction.
-7. Android, puis iOS, avec la machine virtuelle.
-8. Le compilateur natif, cible par cible, chacune testée avant d'être annoncée.
+7. Le compilateur natif, cible par cible, chacune testée avant d'être annoncée.
 
 ## Ce qu'a apporté la 4.1
 
