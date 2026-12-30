@@ -90,7 +90,10 @@ fn tasks_and_draws() {
     // A task has the limits of its program, and what it prints is in the answer.
     let source = "async fn say(n)\n  print(n)\n  n\nend\nfn both() = await_all([say(1) say(2)])\nasync fn stop() = exit(3)\nasync fn turn(n) = turn_on(n)\nfn turn_on(n) = turn_on(n + 1)\nasync fn read(p) = is_ok(read_file(p))";
     let q = open(source, r#"{"language": "en", "calls": 100000}"#);
-    assert_eq!(q.call("both", ""), r#"{"value":[1, 2],"output":"1\n2\n"}"#);
+    // (Two tasks at the same time: either may print first.)
+    let both = q.call("both", "");
+    let answer = |output: &str| format!(r#"{{"value":[1, 2],"output":"{output}"}}"#);
+    assert!([answer(r"1\n2\n"), answer(r"2\n1\n")].contains(&both), "{both}");
     assert!(q.call("stop", "").contains("E021"));
     assert!(q.call("turn", "[0]").contains("made more calls than allowed"), "{}", q.call("turn", "[0]"));
     assert_eq!(q.call("read", "[\"Cargo.toml\"]"), r#"{"value":false,"output":""}"#);
