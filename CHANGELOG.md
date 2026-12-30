@@ -12,9 +12,26 @@ dit ce qu'une version 5.x peut changer ou non.*
 
 ## [Unreleased]
 
+## [5.9.0] - 2026-12-30
+
+Machine code two to five times as fast on whole numbers and lists, and `rythme bench` to measure it. Rythme 5.9 adds to 5.8 and removes nothing: a program that runs with 5.8 gives the same result.
+
+### Added
+
+- **`rythme bench a.ry b.ry` says how long programs take, and which one is faster.** It runs each one several times, gives the median and where 8 runs in 10 are, and speaks of a difference only when it is clear. `--native` measures the machine code too, and `--against old.json` compares with a report kept before (exit code 1 when a program got slower).
+- Beside each version: `rythme-sbom.json`, the list of every library in the published programs, and `rythme-build.txt`, how they were built. On Linux, `packaging/build.sh` makes the same files again, byte for byte.
+
+### Changed
+
+- **`rythme build --native` is faster when a program calculates**: it knows between which bounds whole numbers stay, keeps lists of numbers and of `true`/`false` in half the memory or less, and makes a second version of a function for ordinary whole numbers. Against `rythme file.ry`, a loop on whole numbers is 9 times as fast (3 in 5.8), a sieve 16 times (3), a merge sort 11 times (9).
+
+### Fixed
+
+- `rythme build --native`: `for a b in xs`, when `xs` is a list, gives the error E004 as `rythme` does, not E006.
+
 ## [5.8.0] - 2026-12-30
 
-Rythme inside an application: Android, iPhone, Mac, C. Rythme 5.8 adds to 5.7 and removes nothing: a program that runs with 5.7 gives the same result.
+Not published on its own: it is in 5.9.0. Rythme inside an application: Android, iPhone, Mac, C. Rythme 5.8 adds to 5.7 and removes nothing: a program that runs with 5.7 gives the same result.
 
 ### Added
 

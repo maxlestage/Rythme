@@ -57,6 +57,27 @@ Trois règles de plus :
    entiers n'ont pas de limite : c'est à `rust` qu'il faut le comparer.
 3. **Une défaite se publie** comme une victoire.
 
+## Les nombres du 30 décembre 2026 : la 5.9
+
+Même machine, mêmes outils, mêmes programmes ; charge de 1,1 à 1,3. Toutes les réponses étaient égales. Chaque temps est dans
+[`resultats/2026-12-30-5.9.json`](../bench/lab/resultats/2026-12-30-5.9.json).
+
+| Programme | rythme-vm | rythme-natif | rust | rust-sans | c | go |
+|---|---:|---:|---:|---:|---:|---:|
+| `vide` | 3,4 (3,1 à 3,9) ×2,10 | 2,9 (2,7 à 3,2) ×1,78 | 1,6 (1,5 à 2,0) | 1,6 (1,5 à 1,9) ≈ | 1,4 (1,3 à 1,5) ≈ | 1,8 (1,5 à 1,9) ≈ |
+| `appels` | 1094 (1082 à 1188) ×12 | 151 (149 à 180) ×1,72 | 87,6 (86,3 à 105) | 48,9 (48,3 à 68,9) ×0,56 | 35,6 (35,1 à 43,2) ×0,41 | 103 (102 à 118) ≈ |
+| `entiers` | 441 (434 à 499) ×6,85 | 98,5 (97,1 à 122) ×1,53 | 64,4 (63,4 à 74,7) | 42,2 (41,5 à 45,2) ×0,65 | 56,6 (56,0 à 59,3) ×0,88 | 64,7 (63,9 à 76,4) ≈ |
+| `crible` | 616 (592 à 674) ×21 | 84,8 (83,5 à 87,7) ×2,86 | 29,6 (28,7 à 31,7) | 25,5 (24,7 à 28,4) ×0,86 | 28,2 (27,6 à 28,5) ×0,95 | 28,0 (27,3 à 34,1) ≈ |
+| `matrices` | 711 (700 à 781) ×12 | 94,8 (93,5 à 116) ×1,61 | 58,8 (57,2 à 71,1) | 57,7 (57,1 à 60,8) ≈ | 15,4 (15,0 à 19,3) ×0,26 | 28,9 (27,7 à 33,2) ×0,49 |
+| `mots` | 301 (296 à 348) ×4,95 | 257 (250 à 317) ×4,23 | 60,8 (59,8 à 74,5) | 61,4 (59,6 à 64,5) ≈ | 54,7 (53,2 à 59,2) ×0,90 | 66,3 (64,4 à 89,3) ≈ |
+
+Ce que cela dit :
+
+- **Le code machine est à moins de deux fois le temps de Rust sur les calculs** : ×1,53 à ×1,72 pour `entiers`, `matrices` et
+  `appels`, au lieu de ×2,1 à ×3,2 en 5.6. Les entiers de Rythme n'ont toujours pas de limite.
+- **`crible` passe de ×12 à ×2,86** : une liste de `Bool` prend maintenant un octet par élément.
+- **`mots` n'a pas bougé** : les textes et les dictionnaires restent le prochain gros morceau, dans la VM aussi.
+
 ## Les nombres du 29 décembre 2026 : la 5.6 et son code machine
 
 Même machine, mêmes outils, mêmes programmes ; charge de 1,3 à 2,3. Une colonne de plus : `rythme-natif`, le programme fait par
@@ -173,8 +194,8 @@ Une progression qu'on peut vérifier :
 | Étape | Se vérifie par | État |
 |---|---|---|
 | la MIR ne ralentit pas la VM | `bench/run.sh`, avant et après | à faire |
-| le natif bat nettement la VM sur `appels` et `entiers` | ce laboratoire | **fait en 5.6** : 6 fois et 3 fois |
-| le natif à moins de deux fois le temps de `rust` sur les programmes aux types certains | le même tableau | presque : ×2,1 et ×2,3 |
+| le natif bat nettement la VM sur `appels` et `entiers` | ce laboratoire | **fait en 5.6** : 6 fois et 3 fois ; 7 et 4 en 5.9 |
+| le natif à moins de deux fois le temps de `rust` sur les programmes aux types certains | le même tableau | **fait en 5.9** : ×1,5 à ×1,7 |
 | égaler `rust` quelque part | le même tableau, sans `≈` ambigu | à faire |
 
 Aucune publicité sur la vitesse avant la ligne correspondante. Et un programme aux types inconnus ira moins vite :

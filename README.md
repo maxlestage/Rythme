@@ -541,7 +541,7 @@ with other programs, more functions for files. Rythme 5.0 only adds too:
 promises (`requires`, `ensures`, `invariant`, `where`) and `rythme verify`.
 No program of 4.x has to change. From 5.0 on, for every 5.x version (5.0,
 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7,
-5.8...):
+5.8, 5.9...):
 
 - **A program that runs keeps running, with the same output.** The same
   program, given the same input (arguments, files, standard input, clock),

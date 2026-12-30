@@ -34,6 +34,12 @@ fn runtime(here: &Path, out: &Path, panic: &str) -> PathBuf {
     for name in ["RUSTC_WORKSPACE_WRAPPER", "RUSTC_WRAPPER", "CARGO_ENCODED_RUSTFLAGS", "RUSTFLAGS", "CLIPPY_ARGS"] {
         cargo.env_remove(name);
     }
+    // (But not where the files are: `packaging/build.sh` hides it, for the same bytes everywhere.)
+    let flags = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
+    let places: Vec<&str> = flags.split('\x1f').filter(|f| f.starts_with("--remap-path-prefix=")).collect();
+    if !places.is_empty() {
+        cargo.env("CARGO_ENCODED_RUSTFLAGS", places.join("\x1f"));
+    }
     cargo.args(["build", "--release", "--package", "rythme-runtime", "--quiet"]);
     if panic == "unwind" {
         cargo.args(["--features", "window"]);

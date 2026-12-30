@@ -528,7 +528,7 @@ Rythme 5.0 ne fait qu'ajouter, elle aussi : les promesses (`requires`,
 `ensures`, `invariant`, `where`) et `rythme verify`. Aucun programme de la 4.x
 n'a besoin de changer. À partir de la 5.0, pour toutes les versions 5.x (5.0,
 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7,
-5.8...) :
+5.8, 5.9...) :
 
 - **Un programme qui fonctionne continue de fonctionner, avec la même
   sortie.** Le même programme, avec les mêmes entrées (arguments, fichiers,

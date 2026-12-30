@@ -177,7 +177,8 @@ jobs:
   ios:
     name: Inside an application (iPhone and Mac)
     if: github.event_name == 'push'
-    runs-on: macos-15
+    # (Not `macos-15`: GitHub often gives none for hours.)
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

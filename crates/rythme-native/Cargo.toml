@@ -1,6 +1,6 @@
 [package]
 name = "rythme-native"
-version = "5.8.0"
+version = "5.9.0"
 edition = "2021"
 # What Cranelift 0.139 needs.
 rust-version = "1.98"

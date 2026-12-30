@@ -210,7 +210,7 @@ Sont comparés à l'octet près : la sortie, les messages (sauf le nombre d'appe
 | `tests/compare.rs` : `tests/compat/programs` et `bench/`, 761 programmes | 675 pareils, 0 différent ; 86 sont refusés par `rythme` lui-même, avec le même message |
 | `tests/compare.rs` : les programmes de la crate, 324 comparaisons en anglais et en français | 324 pareils, 0 différent |
 | `tests/random.rs`, `random_bounds.rs`, `random_deep.rs`, `random_lists.rs`, `random_records.rs`, `random_functions.rs`, `random_tasks.rs` : 400 programmes tirés au hasard chacun, toujours les mêmes | 0 différent |
-| les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 | 0 différent |
+| les mêmes, une fois, sur 12 000 autres programmes pour la 5.6, après 38 500 pour les versions d'avant ; 2 400 autres avec des tâches pour la 5.7 ; 56 000 pour la 5.9 | 0 différent, une fois les défauts trouvés corrigés |
 | `tests/command.rs` : refus, sortie, aucun outil sur la machine, mémoire, plans abîmés (plus de 800, tous vus) | tout passe |
 
 Tous passent dans la CI, à chaque envoi, sur Linux x86_64 et ARM64, macOS ARM64 et x86_64, Windows x86_64.
@@ -222,7 +222,7 @@ Règle gardée : aucune différence sur `+ - * /` et la comparaison des `Float`.
 
 ## La vitesse
 
-Mesures du 29 décembre 2026, démarrage compris, face à `rythme` 5.6.0 construit sur la même machine : 4 processeurs Intel
+Mesures du 30 décembre 2026, démarrage compris, face à `rythme` 5.9.0 construit sur la même machine : 4 processeurs Intel
 Xeon à 2,3 GHz, 15 Go, Linux, Rust 1.101. Machine partagée : regarder l'ordre de grandeur. Face à Rust, C et Go :
 [BENCHMARKS.md](../BENCHMARKS.md).
 
@@ -230,28 +230,29 @@ Meilleur de 7 lancements, à refaire avec `cargo run --release --example speed` 
 
 | Programme | `rythme` | Code machine | |
 |---|---|---|---|
-| `fib(38)` | 1,9 s | 0,32 s | **6 fois** |
-| `while`, 30 millions de tours, entiers | 267 ms | 86 ms | **3 fois** |
-| `for` de 20 millions, un nom du fichier | 0,86 s | 20 ms | **40 fois** |
-| appels terminaux, `Float` | 1,1 s | 77 ms | **14 fois** |
-| crible jusqu'à 5 000 000, `marks[j] = false` | 1,1 s | 0,36 s | **3 fois** |
-| tri fusion de 500 000 nombres, écrit en Rythme | 1,8 s | 0,20 s | **9 fois** |
-| somme d'une liste d'un million, 40 fois | 509 ms | 139 ms | **4 fois** |
-| un million de petits textes | 131 ms | 99 ms | 1,3 fois |
+| `fib(38)` | 1,7 s | 0,22 s | **8 fois** |
+| `while`, 30 millions de tours, entiers | 249 ms | 27 ms | **9 fois** |
+| `for` de 20 millions, un nom du fichier | 0,77 s | 18 ms | **42 fois** |
+| appels terminaux, `Float` | 1,0 s | 73 ms | **14 fois** |
+| crible jusqu'à 5 000 000, `marks[j] = false` | 0,80 s | 49 ms | **16 fois** |
+| tri fusion de 500 000 nombres, écrit en Rythme | 1,7 s | 0,16 s | **11 fois** |
+| somme d'une liste d'un million, 40 fois | 282 ms | 27 ms | **10 fois** |
+| un million de petits textes | 129 ms | 94 ms | 1,4 fois |
 
-Les programmes de `bench/`, plus proches de ce que l'on écrit (meilleur de 4) :
+Les programmes de `bench/`, plus proches de ce que l'on écrit (médiane de 9, avec `rythme bench --native`) :
 
 | Programme | Combien de fois plus rapide |
 |---|---|
-| `closures`, `sieve`, `append`, `local`, `match` | 4 à 5 |
-| `bst`, `fib` | 3 |
-| `count`, `sort`, `records`, `pipeline` | 2 |
-| `textbuild`, `regex`, `ml`, `text` | **la même vitesse** |
+| `count`, `local` | 10 à 12 |
+| `closures`, `append`, `sieve`, `match`, `fib` | 4 à 6 |
+| `bst`, `sort`, `pipeline` | 3 |
+| `records` | 2 |
+| `ml`, `textbuild`, `text`, `regex` | **la même vitesse**, ou presque |
 
 Ce que cela dit :
 
-- **Le calcul gagne 3 à 9 fois**, plus encore quand les genres sont certains (`Float`, compteur d'une boucle). Un entier
-  ordinaire garde deux mots et un test à chaque opération, parce que rien ne prouve qu'il reste petit.
+- **Le calcul gagne 8 à 16 fois**, plus encore dans une boucle `for` simple. Un entier que rien ne borne garde deux mots et un
+  test à chaque opération.
 - **Les textes ne gagnent rien** : ce travail est dans les fonctions du langage, déjà en code machine dans `rythme`.
 - **Une fonction rare sur une très grande valeur peut être plus lente** que dans la VM, à cause de la copie : jusqu'à 4 ou 5 fois
   pour `bytes` d'un long texte, `text`, `inspect` ou `map_keys` d'un grand dictionnaire. 708 appels, sur des listes de 5 000 éléments,
