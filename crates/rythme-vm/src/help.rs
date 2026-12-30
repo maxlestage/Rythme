@@ -4186,7 +4186,12 @@ to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
 you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 (description, license), `rythme check` and `rythme test`, and sends
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
-version never changes."#;
+version never changes.
+
+`rythme publish` signs the package with your key (RYTHME_HOME/signing.key,
+made the first time, or the variable RYTHME_SIGNING_KEY). rythme.lock keeps
+this key, and refuses a next version signed with another one: keep a copy
+of the file, and show it to nobody."#;
 
 const PACKAGES_FR: &str = r#"LES PAQUETS ET LE REGISTRE
 
@@ -4230,7 +4235,12 @@ Publier : créez un jeton d'API sur la page du compte du registre, donnez-le
 seul ; ou la variable RYTHME_TOKEN), puis `rythme publish` vérifie
 rythme.toml (description, licence), `rythme check` et `rythme test`, et
 envoie rythme.toml, les fichiers .ry, README, LICENSE et CHANGELOG. Une
-version publiée ne change jamais."#;
+version publiée ne change jamais.
+
+`rythme publish` signe le paquet avec votre clé (RYTHME_HOME/signing.key,
+faite la première fois, ou la variable RYTHME_SIGNING_KEY). rythme.lock garde
+cette clé, et refuse une version suivante signée avec une autre : gardez une
+copie du fichier, et ne le montrez à personne."#;
 
 const PROJECTS_FR: &str = r#"PROJETS ET PAQUETS
 

@@ -6734,6 +6734,27 @@ L'archive formes-0.1.0.tar.gz : 5 fichier(s), 646 octets
 Rien n'a été envoyé (--dry-run) : `rythme publish` l'envoie à https://packages.example.org
 ```
 
+**Votre signature.** `rythme publish` signe le paquet avec une clé qui reste
+chez vous : `RYTHME_HOME/signing.key` (`~/.rythme/signing.key`), faite la
+première fois, un fichier que seul son propriétaire peut lire, ou la variable
+`RYTHME_SIGNING_KEY`, avec le texte de ce fichier, pour l'intégration continue.
+La signature est un fichier de plus dans l'archive, `rythme.sig`, et porte sur
+tous les autres (`--dry-run` ne signe rien).
+
+```text
+  signée avec votre clé : ed25519:4b1f0c...
+```
+
+`rythme install` la vérifie, écrit `signé` sur la ligne du paquet, et
+`rythme.lock` garde la clé (`key = "ed25519:..."`) : une version suivante avec
+une autre clé, ou sans signature, est refusée (E025), qui que ce soit qui
+l'envoie, même le registre. La première installation fait confiance au
+registre ; les suivantes, seulement à l'auteur. **Gardez une copie de
+`signing.key` en lieu sûr** : sans elle, les projets qui utilisent vos paquets
+refusent vos prochaines versions, tant que chacun n'a pas supprimé l'entrée du
+paquet dans son `rythme.lock`. Les personnes qui publient un paquet ensemble
+partagent une clé. Un paquet sans signature s'installe comme avant.
+
 Une version publiée ne change jamais : pour en corriger une, publiez une
 nouvelle version. Chaque refus du registre est E025, avec ce que dit le
 registre et la façon d'en sortir :

@@ -61,6 +61,10 @@ default = ["window"]
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rustyline = "19"
 
+# The signature of packages (Ed25519), and the random bytes of a new key.
+[target.'cfg(not(target_os = "unknown"))'.dependencies]
+ed25519-compact = { version = "2.8", default-features = false, features = ["std", "random"] }
+
 # Without any optimization, a call of Rythme takes 17 KB of the stack: too much
 # for the deep programs of the tests. (The assertions stay, as in all of dev.)
 [profile.dev.package.rythme-vm]

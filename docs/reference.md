@@ -6462,6 +6462,27 @@ The archive shapes-0.1.0.tar.gz: 5 file(s), 640 bytes
 Nothing was sent (--dry-run): `rythme publish` sends it to https://packages.example.org
 ```
 
+**Your signature.** `rythme publish` signs the package with a key that stays
+with you: `RYTHME_HOME/signing.key` (`~/.rythme/signing.key`), made the first
+time, a file that only its owner can read, or the variable
+`RYTHME_SIGNING_KEY`, with the text of that file, for continuous integration.
+The signature is one more file of the archive, `rythme.sig`, and covers all
+the others (`--dry-run` signs nothing).
+
+```text
+  signed with your key: ed25519:4b1f0c...
+```
+
+`rythme install` checks it, shows `signed` on the line of the package, and
+`rythme.lock` keeps the key (`key = "ed25519:..."`): a next version with
+another key, or without a signature, is refused (E025), whoever sends it, even
+the registry. The first installation trusts the registry; the next ones only
+trust the author. **Keep a copy of `signing.key` in a safe place**: without
+it, the projects that use your packages refuse your next versions, until
+each one deletes the entry of the package in its `rythme.lock`. People who
+publish a package together share one key. A package without a signature
+installs as before.
+
 A published version never changes: to fix one, publish a new version. Every
 refusal of the registry is E025, with what the registry says and the way
 out:

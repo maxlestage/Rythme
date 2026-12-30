@@ -12320,7 +12320,12 @@ to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
 you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 (description, license), `rythme check` and `rythme test`, and sends
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
-version never changes."#,
+version never changes.
+
+`rythme publish` signs the package with your key (RYTHME_HOME/signing.key,
+made the first time, or the variable RYTHME_SIGNING_KEY). rythme.lock keeps
+this key, and refuses a next version signed with another one: keep a copy
+of the file, and show it to nobody."#,
             r#"PACOTES E O REGISTRO
 
 Por enquanto não há um registro público: um pacote vem do git ou de uma
@@ -12363,7 +12368,12 @@ Publicar: crie um token de API na página da conta do registro, dê-o a
 você; ou a variável RYTHME_TOKEN), e depois `rythme publish` verifica o
 rythme.toml (descrição, licença), `rythme check` e `rythme test`, e envia o
 rythme.toml, os arquivos .ry, README, LICENSE e CHANGELOG. Uma versão
-publicada nunca muda."#,
+publicada nunca muda.
+
+`rythme publish` assina o pacote com a sua chave (RYTHME_HOME/signing.key,
+criada na primeira vez, ou a variável RYTHME_SIGNING_KEY). O rythme.lock guarda
+esta chave e recusa uma próxima versão assinada com outra: guarde uma cópia do
+arquivo e não o mostre a ninguém."#,
         ),
         ("make one program to give away, which runs without Rythme", "fazer um programa para distribuir, que roda sem Rythme"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
@@ -13866,5 +13876,25 @@ antes e depois compare:
 
 O código de saída é então 1 quando um programa é mais lento do que antes.
 Para saber por que um programa é lento: rythme help profile."#),
+        // src/signing.rs, src/project.rs, src/packages.rs: the signature of packages
+        ("the variable RYTHME_SIGNING_KEY is not a key", "a variável RYTHME_SIGNING_KEY não é uma chave"),
+        ("it holds the text of the file `signing.key`: `{SECRET}` and 64 digits", "ela contém o texto do arquivo `signing.key`: `{SECRET}` e 64 dígitos"),
+        ("`{shown}` is not a key", "`{shown}` não é uma chave"),
+        ("take the copy that you kept: with another key, the projects that use your packages refuse your next versions", "use a cópia que você guardou: com outra chave, os projetos que usam seus pacotes recusam suas próximas versões"),
+        ("cannot read `{shown}`: {e}", "não é possível ler `{shown}`: {e}"),
+        ("cannot read `{f}`: {e}", "não é possível ler `{f}`: {e}"),
+        ("# The key that signs your packages. Keep this file private, and keep a copy of it.", "# A chave que assina seus pacotes. Mantenha este arquivo privado e guarde uma cópia."),
+        ("`{SIGNATURE}` cannot be read", "`{SIGNATURE}` não pode ser lido"),
+        ("its files are not those that its author signed", "seus arquivos não são os que foram assinados na publicação"),
+        ("{how}, signed", "{how}, assinado"),
+        ("the package `{name}` {version} is refused: {why}", "o pacote `{name}` {version} foi recusado: {why}"),
+        ("delete the folder `{shown_dir}`, then run `rythme install` again", "apague a pasta `{shown_dir}` e execute `rythme install` de novo"),
+        ("no signature", "nenhuma assinatura"),
+        ("`{name}` {version} is not signed by the author of the version in `rythme.lock`", "`{name}` {version} não está assinado com a chave da versão em `rythme.lock`"),
+        ("expected: {expected}\nfound:    {found}", "esperada:   {expected}\nencontrada: {found}"),
+        ("`rythme.lock` did not change, and nothing of the package ran", "`rythme.lock` não mudou, e nada do pacote foi executado"),
+        ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "não use esta versão e avise quem a publica. Se a pessoa confirmar que a chave mudou, apague a entrada de `{name}` em `rythme.lock` e execute `rythme install` de novo"),
+        ("  signed with your key: {public}", "  assinado com a sua chave: {public}"),
+        ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "A chave que assina seus pacotes foi criada: {shown}\nGuarde uma cópia deste arquivo em um lugar seguro: sem ela, os projetos que usam seus pacotes recusam suas próximas versões"),
     ],
 }

@@ -34,6 +34,7 @@ use crate::index::{self, clean, Entry, Index, Release};
 use crate::manifest::{self, Manifest, MANIFEST};
 use crate::project;
 use crate::semver::Version;
+use crate::signing;
 
 // The playground has no language server, and never reaches a registry: the
 // same small JSON reader, compiled here, keeps it building.
@@ -701,6 +702,7 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
         if !tmp.join(MANIFEST).is_file() {
             return Err(bad(t!("it has no `rythme.toml` at its root", "elle n'a pas de `rythme.toml` à sa racine")));
         }
+        signing::signed_by(&tmp).map_err(bad)?;
         crate::folders::remove_all(dir).map_err(|e| cannot_write(e, dir))?;
         std::fs::rename(&tmp, dir).map_err(|e| cannot_write(e, dir))
     })();
@@ -711,11 +713,16 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
 }
 
 /// Makes the `.tar.gz` of a package: these files (paths relative to `root`,
-/// with `/`), as `tar -czf` writes it.
-pub fn pack(root: &Path, files: &[String]) -> Result<Vec<u8>, Box<Diagnostic>> {
+/// with `/`), and `rythme.sig` from the folder `signature`, as `tar -czf` writes it.
+pub fn pack(root: &Path, files: &[String], signature: Option<&Path>) -> Result<Vec<u8>, Box<Diagnostic>> {
     // `./` first: a name that starts with `-` is not read as an option.
     let list: String = files.iter().map(|f| format!("./{f}\n")).collect();
-    tar(&["-c", "-z", "-f", "-", "-T", "-"], list.into_bytes(), root)
+    let from = signature.map(|s| s.display().to_string());
+    let mut args = vec!["-c", "-z", "-f", "-", "-T", "-"];
+    if let Some(from) = &from {
+        args.extend(["-C", from, "./rythme.sig"]);
+    }
+    tar(&args, list.into_bytes(), root)
 }
 
 /// The files that go into the archive of a package: `rythme.toml`, every

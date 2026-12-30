@@ -12522,7 +12522,12 @@ to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
 you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 (description, license), `rythme check` and `rythme test`, and sends
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
-version never changes."#,
+version never changes.
+
+`rythme publish` signs the package with your key (RYTHME_HOME/signing.key,
+made the first time, or the variable RYTHME_SIGNING_KEY). rythme.lock keeps
+this key, and refuses a next version signed with another one: keep a copy
+of the file, and show it to nobody."#,
             r#"PAKETE UND DIE REGISTRY
 
 Zurzeit gibt es keine öffentliche Registry: Ein Paket kommt aus git oder aus
@@ -12566,7 +12571,13 @@ es `rythme login` (aufbewahrt in RYTHME_HOME/credentials.toml, nur für dich
 lesbar; oder die Variable RYTHME_TOKEN), dann prüft `rythme publish`
 rythme.toml (Beschreibung, Lizenz), `rythme check` und `rythme test` und
 sendet rythme.toml, die .ry-Dateien, README, LICENSE und CHANGELOG. Eine
-veröffentlichte Version ändert sich nie."#,
+veröffentlichte Version ändert sich nie.
+
+`rythme publish` signiert das Paket mit deinem Schlüssel
+(RYTHME_HOME/signing.key, beim ersten Mal erstellt, oder die Variable
+RYTHME_SIGNING_KEY). rythme.lock behält diesen Schlüssel und lehnt eine
+nächste Version ab, die mit einem anderen signiert ist: bewahre eine Kopie
+der Datei auf und zeige sie niemandem."#,
         ),
         ("make one program to give away, which runs without Rythme", "ein Programm zum Weitergeben erstellen, das ohne Rythme läuft"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
@@ -13941,5 +13952,25 @@ Bericht von vorher auf und vergleichen Sie dann:
 
 Der Exit-Code ist dann 1, wenn ein Programm langsamer ist als vorher.
 Um zu wissen, warum ein Programm langsam ist: rythme help profile."#),
+        // src/signing.rs, src/project.rs, src/packages.rs: the signature of packages
+        ("the variable RYTHME_SIGNING_KEY is not a key", "die Variable RYTHME_SIGNING_KEY ist kein Schlüssel"),
+        ("it holds the text of the file `signing.key`: `{SECRET}` and 64 digits", "sie enthält den Text der Datei `signing.key`: `{SECRET}` und 64 Ziffern"),
+        ("`{shown}` is not a key", "`{shown}` ist kein Schlüssel"),
+        ("take the copy that you kept: with another key, the projects that use your packages refuse your next versions", "nimm die Kopie, die du aufbewahrt hast: mit einem anderen Schlüssel lehnen die Projekte, die deine Pakete verwenden, deine nächsten Versionen ab"),
+        ("cannot read `{shown}`: {e}", "`{shown}` kann nicht gelesen werden: {e}"),
+        ("cannot read `{f}`: {e}", "`{f}` kann nicht gelesen werden: {e}"),
+        ("# The key that signs your packages. Keep this file private, and keep a copy of it.", "# Der Schlüssel, der deine Pakete signiert. Halte diese Datei geheim und bewahre eine Kopie auf."),
+        ("`{SIGNATURE}` cannot be read", "`{SIGNATURE}` kann nicht gelesen werden"),
+        ("its files are not those that its author signed", "seine Dateien sind nicht die, die signiert wurden"),
+        ("{how}, signed", "{how}, signiert"),
+        ("the package `{name}` {version} is refused: {why}", "das Paket `{name}` {version} wird abgelehnt: {why}"),
+        ("delete the folder `{shown_dir}`, then run `rythme install` again", "lösche den Ordner `{shown_dir}` und führe `rythme install` erneut aus"),
+        ("no signature", "keine Signatur"),
+        ("`{name}` {version} is not signed by the author of the version in `rythme.lock`", "`{name}` {version} ist nicht mit dem Schlüssel der Version in `rythme.lock` signiert"),
+        ("expected: {expected}\nfound:    {found}", "erwartet: {expected}\ngefunden: {found}"),
+        ("`rythme.lock` did not change, and nothing of the package ran", "`rythme.lock` wurde nicht geändert, und nichts aus dem Paket wurde ausgeführt"),
+        ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "verwende diese Version nicht und gib der Person Bescheid, die sie veröffentlicht. Wenn sie bestätigt, dass der Schlüssel gewechselt hat, lösche den Eintrag von `{name}` in `rythme.lock` und führe `rythme install` erneut aus"),
+        ("  signed with your key: {public}", "  signiert mit deinem Schlüssel: {public}"),
+        ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "Der Schlüssel, der deine Pakete signiert, wurde erstellt: {shown}\nBewahre eine Kopie dieser Datei an einem sicheren Ort auf: ohne sie lehnen die Projekte, die deine Pakete verwenden, deine nächsten Versionen ab"),
     ],
 }

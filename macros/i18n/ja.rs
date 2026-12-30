@@ -11962,7 +11962,12 @@ to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
 you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 (description, license), `rythme check` and `rythme test`, and sends
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
-version never changes."#,
+version never changes.
+
+`rythme publish` signs the package with your key (RYTHME_HOME/signing.key,
+made the first time, or the variable RYTHME_SIGNING_KEY). rythme.lock keeps
+this key, and refuses a next version signed with another one: keep a copy
+of the file, and show it to nobody."#,
             r#"パッケージとレジストリ
 
 今のところ公開レジストリはありません。パッケージは git かフォルダーから
@@ -12006,7 +12011,12 @@ rythme.toml に `index = "..."`、または RYTHME_INDEX。
 あなただけが読めます。または環境変数 RYTHME_TOKEN）。その後
 `rythme publish` が rythme.toml（説明、ライセンス）、`rythme check`、
 `rythme test` を確認し、rythme.toml、.ry ファイル、README、LICENSE、
-CHANGELOG を送ります。公開したバージョンは決して変わりません。"#,
+CHANGELOG を送ります。公開したバージョンは決して変わりません。
+
+`rythme publish` はあなたの鍵（最初の一回で作られる RYTHME_HOME/signing.key、
+または変数 RYTHME_SIGNING_KEY）でパッケージに署名する。rythme.lock はこの鍵を
+覚え、別の鍵で署名された次のバージョンを拒否する。ファイルのコピーを保管し、
+だれにも見せないこと。"#,
         ),
         ("make one program to give away, which runs without Rythme", "配布できるプログラムを作る（Rythme なしで動く）"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
@@ -13670,5 +13680,25 @@ To know why a program is slow: rythme help profile."#, r#"プログラムの所�
 
 前より遅いプログラムがあると、終了コードは 1 になります。
 プログラムが遅い理由を知るには：rythme help profile。"#),
+        // src/signing.rs, src/project.rs, src/packages.rs: the signature of packages
+        ("the variable RYTHME_SIGNING_KEY is not a key", "変数 RYTHME_SIGNING_KEY は鍵ではありません"),
+        ("it holds the text of the file `signing.key`: `{SECRET}` and 64 digits", "ファイル `signing.key` の内容を入れます: `{SECRET}` と 64 桁"),
+        ("`{shown}` is not a key", "`{shown}` は鍵ではありません"),
+        ("take the copy that you kept: with another key, the projects that use your packages refuse your next versions", "保管しておいたコピーを使ってください: 別の鍵では、あなたのパッケージを使うプロジェクトが次のバージョンを拒否します"),
+        ("cannot read `{shown}`: {e}", "`{shown}` を読めません: {e}"),
+        ("cannot read `{f}`: {e}", "`{f}` を読めません: {e}"),
+        ("# The key that signs your packages. Keep this file private, and keep a copy of it.", "# あなたのパッケージに署名する鍵です。このファイルは人に見せず、コピーを保管してください。"),
+        ("`{SIGNATURE}` cannot be read", "`{SIGNATURE}` を読めません"),
+        ("its files are not those that its author signed", "ファイルが作者の署名したものと違います"),
+        ("{how}, signed", "{how}、署名付き"),
+        ("the package `{name}` {version} is refused: {why}", "パッケージ `{name}` {version} は拒否されました: {why}"),
+        ("delete the folder `{shown_dir}`, then run `rythme install` again", "フォルダー `{shown_dir}` を削除して、もう一度 `rythme install` を実行してください"),
+        ("no signature", "署名なし"),
+        ("`{name}` {version} is not signed by the author of the version in `rythme.lock`", "`{name}` {version} は `rythme.lock` にあるバージョンの作者の署名ではありません"),
+        ("expected: {expected}\nfound:    {found}", "期待: {expected}\n実際: {found}"),
+        ("`rythme.lock` did not change, and nothing of the package ran", "`rythme.lock` は変わっておらず、パッケージのものは何も実行されていません"),
+        ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "このバージョンは使わず、作者に知らせてください。鍵を変えたと作者が言う場合は、`rythme.lock` の `{name}` の項目を削除して、もう一度 `rythme install` を実行してください"),
+        ("  signed with your key: {public}", "  あなたの鍵で署名しました: {public}"),
+        ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "あなたのパッケージに署名する鍵を作りました: {shown}\nこのファイルのコピーを安全な場所に保管してください: なくすと、あなたのパッケージを使うプロジェクトが次のバージョンを拒否します"),
     ],
 }

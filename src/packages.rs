@@ -18,6 +18,7 @@ use crate::manifest::{self, Manifest, Source, MANIFEST};
 use crate::project::{self, shown};
 use crate::registry::{self, Place, Registry};
 use crate::semver::{Range, Version};
+use crate::signing;
 
 fn report(d: &Diagnostic) {
     crate::diagnostic::show(d, crate::diagnostic::use_color());
@@ -1014,7 +1015,22 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
     if problems.0 > 0 {
         return Ok(finish(problems.0));
     }
-    let bytes = registry::pack(root, &files)?;
+    let tmp = project::rythme_home()?.join("tmp").join(format!("{name}-{version}-{}", crate::io::process_id()));
+    // (A dry run sends nothing: it signs nothing, and makes no key.)
+    let key = token.as_ref().map(|_| signing::Key::own()).transpose()?;
+    let packed = match &key {
+        Some(key) => {
+            let made = |e: std::io::Error| {
+                Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())).boxed()
+            };
+            let text = key.sign(root, &files)?;
+            std::fs::create_dir_all(&tmp).map_err(made)?;
+            std::fs::write(tmp.join(signing::SIGNATURE), text).map_err(made)?;
+            registry::pack(root, &files, Some(&tmp))
+        }
+        None => registry::pack(root, &files, None),
+    };
+    let bytes = packed.inspect_err(|_| drop(std::fs::remove_dir_all(&tmp)))?;
     let checksum = format!("sha256:{}", crate::sha256::hex(&bytes));
     let (n, size) = (files.len(), bytes.len());
     out_line("");
@@ -1027,6 +1043,10 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
         out_line(&t!("  {f} ({bytes} bytes)", "  {f} ({bytes} octets)"));
     }
     out_line(&t!("  checksum: {checksum}", "  somme de contrôle : {checksum}"));
+    if let Some(key) = &key {
+        let public = key.public();
+        out_line(&t!("  signed with your key: {public}", "  signée avec votre clé : {public}"));
+    }
     if size > registry::MAX_SENT {
         let d = Diagnostic::error(
             "E025",
@@ -1037,6 +1057,7 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
         )
         .help(t!("at most 10 MB, and 64 MB once unpacked", "au plus 10 Mo, et 64 Mo une fois décompressée"));
         report(&d);
+        let _ = std::fs::remove_dir_all(&tmp);
         return Ok(finish(1));
     }
     let Some(token) = token else {
@@ -1046,17 +1067,13 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
         ));
         return Ok(0);
     };
-    let tmp = project::rythme_home()?.join("tmp");
-    std::fs::create_dir_all(&tmp).map_err(|e| {
-        Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())).boxed()
-    })?;
-    let file = tmp.join(format!("{name}-{version}-{}.tar.gz", crate::io::process_id()));
+    let file = tmp.join(format!("{name}-{version}.tar.gz"));
     std::fs::write(&file, &bytes).map_err(|e| {
         Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", file.display())).boxed()
     })?;
     out_line(&t!("Sending it to {url}", "Envoi à {url}"));
     let sent = reg.publish(name, version, &file, &token);
-    let _ = std::fs::remove_file(&file);
+    let _ = std::fs::remove_dir_all(&tmp);
     let answer = sent?;
     let page = answer.get("url").as_str().map(clean).unwrap_or_else(|| reg.page(name));
     out_line(&t!("✓ Published `{name}` {version} on {url}: {page}", "✓ `{name}` {version} est publié sur {url} : {page}"));
@@ -1064,6 +1081,13 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
         "Anyone can add it to a project with `rythme add {name}`; `rythme yank {name}@{version}` withdraws this version",
         "Chacun peut l'ajouter à un projet avec `rythme add {name}` ; `rythme yank {name}@{version}` retire cette version"
     ));
+    if let Some(path) = key.and_then(|k| k.made) {
+        let shown = path.display();
+        out_line(&t!(
+            "The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions",
+            "La clé qui signe vos paquets a été faite : {shown}\nGardez une copie de ce fichier en lieu sûr : sans elle, les projets qui utilisent vos paquets refusent vos prochaines versions"
+        ));
+    }
     Ok(0)
 }
 

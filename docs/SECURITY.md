@@ -63,7 +63,8 @@ défaut et limite la taille et la durée de chaque requête.
 | Audit des dépendances | existe : chaque semaine et à chaque changement, face à la liste des failles connues (`.github/workflows/weekly.yml`) |
 | SBOM (liste de ce que contient un programme) | existe pour `rythme` depuis la 5.9 : `rythme-sbom.json` ; à faire pour les programmes de `rythme build` |
 | Construction reproductible | existe sous Linux : `packaging/build.sh` refait `rythme` et `rythme-native` octet pour octet, vérifié chaque semaine ; deux `rythme build` de suite donnent aussi le même fichier. Pas vérifié sur Mac ni sous Windows |
-| Signature, provenance, journal public | à faire |
+| Signature des paquets | existe depuis la 5.11 : Ed25519, la clé reste chez l'auteur, `rythme.lock` la garde et refuse une version signée par une autre. La première installation fait confiance au registre |
+| Signature de `rythme` lui-même, provenance, journal public | à faire |
 
 **L'installation de Rythme.** Les installeurs vérifient une somme SHA-256, mais elle vient du même
 endroit que le programme. Elle protège d'un téléchargement abîmé, pas d'un serveur piraté. Il faut une
@@ -82,7 +83,7 @@ C'est le **modèle de menace** : qui pourrait nuire, par où, et qu'est-ce qui l
 |---|---|---|---|
 | Un débutant qui se trompe | son programme efface ou écrase un fichier | `delete_file` refuse les dossiers ; `write_file` écrase sans prévenir | permissions, si on les demande |
 | Un programme reçu d'un inconnu | fichiers, réseau, clés dans l'environnement | `--sandbox` (4.1), si on y pense | permissions, puis protection du système |
-| Un paquet piégé | il a tous les droits du programme qui l'utilise | rien ne s'exécute à l'installation, c'est tout | permissions, signature, audit |
+| Un paquet piégé | il a tous les droits du programme qui l'utilise | rien ne s'exécute à l'installation ; depuis la 5.11, la version suivante doit venir du même auteur | permissions, audit |
 | Un texte piégé lu par un assistant d'IA | `rythme mcp` | fichiers et réseau fermés (4.1) | la protection du système en plus |
 | Un élève dans le playground | boucle sans fin, mémoire | isolé par le navigateur | la même chose, avec quotas |
 | Un client du serveur `serve` | requêtes énormes, lentes, mal formées | limites et codes d'erreur | plusieurs requêtes à la fois |
@@ -173,7 +174,8 @@ d'accès.
 5. **La protection du système**, qui tient même si Rythme a un défaut : Landlock et seccomp sous Linux
    d'abord, puis des équivalents sous macOS et Windows. À appeler sans nouvelle dépendance, ou avec une
    seule, justifiée.
-6. **Les paquets** : signature des versions de Rythme, puis des paquets ; quarantaine.
+6. **Les paquets** : ~~leur signature~~ (fait en 5.11) ; celle des versions de Rythme, dont la clé doit rester chez
+   le propriétaire ; quarantaine.
 7. **Fait en 5.9** : l'audit des dépendances, chaque semaine.
 8. **Audit externe**, en phase 7, comme prévu. Il ne remplace aucune étape.
 

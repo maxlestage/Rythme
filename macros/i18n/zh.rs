@@ -12203,7 +12203,12 @@ to `rythme login` (kept in RYTHME_HOME/credentials.toml, readable only by
 you; or the variable RYTHME_TOKEN), then `rythme publish` checks rythme.toml
 (description, license), `rythme check` and `rythme test`, and sends
 rythme.toml, the .ry files, README, LICENSE and CHANGELOG. A published
-version never changes."#,
+version never changes.
+
+`rythme publish` signs the package with your key (RYTHME_HOME/signing.key,
+made the first time, or the variable RYTHME_SIGNING_KEY). rythme.lock keeps
+this key, and refuses a next version signed with another one: keep a copy
+of the file, and show it to nobody."#,
             r#"包和注册表
 
 目前没有公共注册表：包来自 git 或文件夹（`rythme help projects`），
@@ -12243,7 +12248,11 @@ version never changes."#,
 （保存在 RYTHME_HOME/credentials.toml 中，只有你能读取；或者使用变量
 RYTHME_TOKEN），然后 `rythme publish` 会检查 rythme.toml（描述、许可证）、
 `rythme check` 和 `rythme test`，并发送 rythme.toml、.ry 文件、README、
-LICENSE 和 CHANGELOG。已发布的版本永远不会改变。"#,
+LICENSE 和 CHANGELOG。已发布的版本永远不会改变。
+
+`rythme publish` 用你的密钥给包签名（第一次时生成的 RYTHME_HOME/signing.key，
+或变量 RYTHME_SIGNING_KEY）。rythme.lock 会记住这个密钥，并拒绝用另一个密钥签名的
+下一个版本：请保存这个文件的副本，不要给任何人看。"#,
         ),
         ("make one program to give away, which runs without Rythme", "制作一个可以分发的程序，无需 Rythme 即可运行"),
         (r#"  -o OUTPUT       the program to write (by default the name of the file
@@ -13601,5 +13610,25 @@ To know why a program is slow: rythme help profile."#, r#"程序需要多少时�
 
 如果某个程序比之前慢，退出码就是 1。
 想知道程序为什么慢：rythme help profile。"#),
+        // src/signing.rs, src/project.rs, src/packages.rs: the signature of packages
+        ("the variable RYTHME_SIGNING_KEY is not a key", "变量 RYTHME_SIGNING_KEY 不是密钥"),
+        ("it holds the text of the file `signing.key`: `{SECRET}` and 64 digits", "它的内容是文件 `signing.key` 的文本：`{SECRET}` 和 64 位数字"),
+        ("`{shown}` is not a key", "`{shown}` 不是密钥"),
+        ("take the copy that you kept: with another key, the projects that use your packages refuse your next versions", "请使用你保存的副本：换了密钥，使用你的包的项目会拒绝你的下一个版本"),
+        ("cannot read `{shown}`: {e}", "无法读取 `{shown}`：{e}"),
+        ("cannot read `{f}`: {e}", "无法读取 `{f}`：{e}"),
+        ("# The key that signs your packages. Keep this file private, and keep a copy of it.", "# 给你的包签名的密钥。请不要公开这个文件，并保存一份副本。"),
+        ("`{SIGNATURE}` cannot be read", "`{SIGNATURE}` 无法读取"),
+        ("its files are not those that its author signed", "它的文件不是作者签名的那些"),
+        ("{how}, signed", "{how}，已签名"),
+        ("the package `{name}` {version} is refused: {why}", "包 `{name}` {version} 被拒绝：{why}"),
+        ("delete the folder `{shown_dir}`, then run `rythme install` again", "删除文件夹 `{shown_dir}`，然后重新运行 `rythme install`"),
+        ("no signature", "没有签名"),
+        ("`{name}` {version} is not signed by the author of the version in `rythme.lock`", "`{name}` {version} 不是由 `rythme.lock` 中那个版本的作者签名的"),
+        ("expected: {expected}\nfound:    {found}", "预期：{expected}\n实际：{found}"),
+        ("`rythme.lock` did not change, and nothing of the package ran", "`rythme.lock` 没有改变，包里的任何内容都没有运行"),
+        ("do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again", "不要使用这个版本，并告诉作者。如果作者说密钥换了，请删除 `rythme.lock` 中 `{name}` 的条目，然后重新运行 `rythme install`"),
+        ("  signed with your key: {public}", "  已用你的密钥签名：{public}"),
+        ("The key that signs your packages was made: {shown}\nKeep a copy of this file in a safe place: without it, the projects that use your packages refuse your next versions", "已生成给你的包签名的密钥：{shown}\n请把这个文件的副本保存在安全的地方：没有它，使用你的包的项目会拒绝你的下一个版本"),
     ],
 }

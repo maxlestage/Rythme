@@ -29,6 +29,7 @@ use crate::io::RealPath;
 use crate::manifest::{self, Dep, IndexLock, Locked, Manifest, RegistryLock, Rev, Source, LOCK, MANIFEST};
 use crate::registry::{self, Place, Registry};
 use crate::semver::Version;
+use crate::signing;
 use crate::source::Span;
 
 /// A path as shown in messages: relative to the current folder when it is inside it.
@@ -883,6 +884,40 @@ fn pin_registry(
     Ok((release.version.to_string(), release.checksum.clone(), false))
 }
 
+/// The key that signed the package of a registry opened in `dir`. When `rythme.lock` has a
+/// version of it that was signed, it must be the same key: the registry may keep the package,
+/// but only its author makes its versions.
+fn same_author(name: &str, version: &str, dir: &Path, lock: &[Locked], url: &str) -> Result<Option<String>, Box<Diagnostic>> {
+    let key = signing::signed_by(dir).map_err(|why| {
+        let shown_dir = shown(dir);
+        Diagnostic::error("E025", t!("the package `{name}` {version} is refused: {why}", "le paquet `{name}` {version} est refusé : {why}"))
+            .help(t!(
+                "delete the folder `{shown_dir}`, then run `rythme install` again",
+                "supprimez le dossier `{shown_dir}`, puis relancez `rythme install`"
+            ))
+            .boxed()
+    })?;
+    let known =
+        lock.iter().filter(|l| l.name == name).filter_map(|l| l.from_registry.as_ref()).find(|r| r.registry == url && r.key.is_some());
+    let Some(expected) = known.and_then(|r| r.key.as_deref()).filter(|k| key.as_deref() != Some(k)) else { return Ok(key) };
+    let found = key.unwrap_or_else(|| t!("no signature", "aucune signature"));
+    let d = Diagnostic::error(
+        "E025",
+        t!(
+            "`{name}` {version} is not signed by the author of the version in `rythme.lock`",
+            "`{name}` {version} n'est pas signé par l'auteur de la version de `rythme.lock`"
+        ),
+    );
+    Err(d
+        .note(t!("expected: {expected}\nfound:    {found}", "attendue : {expected}\ntrouvée :  {found}"))
+        .note(t!("`rythme.lock` did not change, and nothing of the package ran", "`rythme.lock` n'a pas changé, et rien du paquet n'a été lancé"))
+        .help(t!(
+            "do not use this version, and tell the author. If the author says that the key changed, delete the entry of `{name}` in `rythme.lock`, then run `rythme install` again",
+            "n'utilisez pas cette version, et prévenez son auteur. Si l'auteur dit que sa clé a changé, supprimez l'entrée de `{name}` dans `rythme.lock`, puis relancez `rythme install`"
+        ))
+        .boxed())
+}
+
 /// Installs the dependencies of the project; `update`: the packages to take
 /// again without `rythme.lock` (every one when the list is empty).
 pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagnostic>> {
@@ -923,11 +958,13 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
                         pin_registry(&dep_name, range, &lock, reg, updating(&dep_name)).map_err(|d| at_dep(d, dep.span))?;
                     let downloaded = reg.fetch(&dep_name, &version, &checksum, locked_there).map_err(|d| at_dep(d, dep.span))?;
                     let how = if downloaded { t!("downloaded", "téléchargé") } else { t!("already there", "déjà là") };
-                    let entry = Locked::registry(&dep_name, &version, &reg.url, &checksum);
+                    let dir = registry::install_dir(&dep_name, &reg.url, &version, &checksum)?;
+                    let key = same_author(&dep_name, &version, &dir, &lock, &reg.url).map_err(|d| at_dep(d, dep.span))?;
+                    let how = if key.is_some() { t!("{how}, signed", "{how}, signé") } else { how };
+                    let entry = Locked::registry(&dep_name, &version, &reg.url, &checksum, key.as_deref());
                     if !locked.contains(&entry) {
                         locked.push(entry);
                     }
-                    let dir = registry::install_dir(&dep_name, &reg.url, &version, &checksum)?;
                     from_registry = Some(version);
                     (dir, t!("{range} from the registry ({how})", "{range} depuis le registre ({how})"))
                 }
@@ -1131,11 +1168,13 @@ fn changes(before: &[Locked], after: &[Locked]) -> Vec<String> {
         None => format!("{} ({})", l.rev, l.commit.chars().take(7).collect::<String>()),
     };
     let kind = |l: &Locked| (l.from_index.is_some(), l.from_registry.is_some());
+    // (Not its key: a lock written before 5.11 has none.)
+    let archive = |l: &Locked| l.from_registry.as_ref().map(|r| (r.version.clone(), r.registry.clone(), r.checksum.clone()));
     let mut out = Vec::new();
     for a in after {
         let same_kind = |b: &&Locked| b.name == a.name && kind(b) == kind(a);
         match before.iter().find(same_kind) {
-            Some(b) if b.commit == a.commit && b.from_registry == a.from_registry => {}
+            Some(b) if b.commit == a.commit && archive(b) == archive(a) => {}
             Some(b) => out.push(format!("{} {} → {}", a.name, what(b), what(a))),
             None => out.push(t!("{} {} (new)", "{} {} (nouveau)", a.name, what(a))),
         }

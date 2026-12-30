@@ -612,12 +612,15 @@ fn publish_sends_the_archive_with_the_token() {
     assert!(r.stdout.contains("✓ Published `shapes` 0.1.0 on") && r.stdout.contains("/en/packages/shapes"), "{}", r.stdout);
     assert!(t.log().contains(&"PUT /api/v1/packages/shapes/0.1.0 auth".to_string()), "{:?}", t.log());
     let sent = t.state.lock().unwrap().received[0].clone();
-    assert_eq!(tar_list(&sent), ["LICENSE", "README.md", "rythme.toml", "src/circle.ry", "src/main.ry", "tests/circle_test.ry"]);
+    assert_eq!(
+        tar_list(&sent),
+        ["LICENSE", "README.md", "rythme.sig", "rythme.toml", "src/circle.ry", "src/main.ry", "tests/circle_test.ry"]
+    );
     // And anyone can add it.
     ok(&t.rythme("", &["new", "user"]));
     let r = t.rythme("user", &["add", "shapes"]);
     ok(&r);
-    assert!(r.stdout.contains("✓ shapes 0.1.0: ^0.1.0 from the registry (downloaded)"), "{}", r.stdout);
+    assert!(r.stdout.contains("✓ shapes 0.1.0: ^0.1.0 from the registry (downloaded, signed)"), "{}", r.stdout);
 
     // Every refusal of the registry, with its message.
     let r = t.rythme("shapes", &["publish"]);
@@ -680,6 +683,90 @@ fn publish_sends_the_archive_with_the_token() {
     ok(&r);
     assert!(r.stdout.contains("Logged out of") && !file.exists(), "{}", r.stdout);
     assert!(t.rythme("", &["logout"]).stdout.contains("No token was kept for"));
+}
+
+/// The signature of `rythme publish`: made with a key that stays with the author, kept by
+/// `rythme.lock`, so that nobody else can give the next version.
+#[test]
+fn only_the_author_makes_the_next_version() {
+    let t = Temp::new("signed");
+    shapes(&t);
+    let token = [("RYTHME_TOKEN", TOKEN)];
+    let publish = |home: &str, version: &str| {
+        let toml = t.read("shapes/rythme.toml");
+        let lines: Vec<String> =
+            toml.lines().map(|l| if l.starts_with("version") { format!("version = \"{version}\"") } else { l.to_string() }).collect();
+        t.write(&[("shapes/rythme.toml", &format!("{}\n", lines.join("\n")))]);
+        let home = t.path(home).display().to_string();
+        let r = t.run_with("en", "shapes", &["publish"], &[token[0], ("RYTHME_HOME", &home)], None);
+        ok(&r);
+        r.stdout
+    };
+    // The first time, a key is made, for its owner only; then it is the same one.
+    let first = publish("author", "0.1.0");
+    assert!(first.contains("The key that signs your packages was made") && first.contains("author/signing.key"), "{first}");
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(std::fs::metadata(t.path("author/signing.key")).unwrap().permissions().mode() & 0o777, 0o600);
+    let key = first.split("signed with your key: ").nth(1).unwrap().lines().next().unwrap().to_string();
+    assert!(key.starts_with("ed25519:") && key.len() == 72, "{key}");
+    // The secret one is shown nowhere.
+    let secret = t.read("author/signing.key").lines().last().unwrap().trim_start_matches("ed25519-secret:").to_string();
+    assert!(secret.len() == 64 && !first.contains(&secret), "{first}");
+
+    ok(&t.rythme("", &["new", "user"]));
+    ok(&t.rythme("user", &["add", "shapes"]));
+    assert!(t.read("user/rythme.lock").contains(&format!("\nkey = \"{key}\"\n")), "{}", t.read("user/rythme.lock"));
+
+    // The same author: the next version is taken.
+    let second = publish("author", "0.1.1");
+    assert!(second.contains(&key) && !second.contains("was made"), "{second}");
+    ok(&t.rythme("user", &["update"]));
+    assert!(t.read("user/rythme.lock").contains("version = \"0.1.1\""));
+
+    // Someone else with the token (or the registry itself): refused, and the project stays as it was.
+    let other = publish("someone", "0.1.2");
+    assert!(!other.contains(&key), "{other}");
+    let before = t.read("user/rythme.lock");
+    let r = t.rythme("user", &["update"]);
+    assert_eq!(r.code, 1);
+    for wanted in ["`shapes` 0.1.2 is not signed by the author of the version in `rythme.lock`", &key, "delete the entry of `shapes`"] {
+        assert!(r.stderr.contains(wanted), "{wanted}: {}", r.stderr);
+    }
+    assert_eq!(t.read("user/rythme.lock"), before);
+    // Without a signature: refused too.
+    t.release("shapes", "0.1.3", "x = 1\n");
+    let r = t.run_with("fr", "user", &["update"], &[], None);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.contains("aucune signature"), "{}", r.stderr);
+
+    // An archive changed after its signature, with the checksum that suits it.
+    let dir = t.path("changed");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut open = Command::new("tar").args(["-x", "-z", "-f", "-"]).current_dir(&dir).stdin(Stdio::piped()).spawn().unwrap();
+    open.stdin.take().unwrap().write_all(&t.version("shapes", "0.1.1").archive).unwrap();
+    assert!(open.wait().unwrap().success());
+    std::fs::write(dir.join("src/circle.ry"), "print(\"changed\")\n").unwrap();
+    let archive = tar_czf(&dir);
+    t.set(|s| {
+        let versions = &mut s.packages.get_mut("shapes").unwrap().1;
+        versions.retain(|v| v.version == "0.1.1");
+        versions[0].checksum = sha256(&archive);
+        versions[0].archive = archive;
+    });
+    ok(&t.rythme("", &["new", "another"]));
+    let r = t.rythme("another", &["add", "shapes"]);
+    assert_eq!(r.code, 1);
+    assert!(r.stderr.contains("its files are not those that its author signed"), "{}", r.stderr);
+
+    // The key of a continuous integration, in a variable; and one that is not a key.
+    let text = t.read("author/signing.key");
+    let ci = t.path("ci").display().to_string();
+    t.write(&[("shapes/rythme.toml", &t.read("shapes/rythme.toml").replace("0.1.2", "0.2.0"))]);
+    let r = t.run_with("en", "shapes", &["publish"], &[token[0], ("RYTHME_HOME", &ci), ("RYTHME_SIGNING_KEY", &text)], None);
+    ok(&r);
+    assert!(r.stdout.contains(&key) && !t.path("ci/signing.key").exists(), "{}", r.stdout);
+    let r = t.run_with("en", "shapes", &["publish"], &[token[0], ("RYTHME_SIGNING_KEY", "abc")], None);
+    assert!(r.code == 1 && r.stderr.contains("RYTHME_SIGNING_KEY is not a key") && !r.stderr.contains("abc"), "{}", r.stderr);
 }
 
 #[test]

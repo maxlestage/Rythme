@@ -808,11 +808,13 @@ pub struct RegistryLock {
     pub version: String,
     pub registry: String,
     pub checksum: String,
+    /// The key that signed it (`ed25519:...`): the next versions must have the same.
+    pub key: Option<String>,
 }
 
 impl Locked {
     /// A package of a registry.
-    pub fn registry(name: &str, version: &str, registry: &str, checksum: &str) -> Locked {
+    pub fn registry(name: &str, version: &str, registry: &str, checksum: &str, key: Option<&str>) -> Locked {
         Locked {
             name: name.to_string(),
             url: String::new(),
@@ -823,6 +825,7 @@ impl Locked {
                 version: version.to_string(),
                 registry: registry.to_string(),
                 checksum: checksum.to_string(),
+                key: key.map(str::to_string),
             }),
         }
     }
@@ -873,9 +876,10 @@ pub fn load_lock(dir: &Path) -> Result<Vec<Locked>, Box<Diagnostic>> {
                     if is_package_name(name)
                         && crate::semver::Version::parse(v).is_some()
                         && crate::index::is_checksum(c)
-                        && crate::registry::check_url(registry).is_ok() =>
+                        && crate::registry::check_url(registry).is_ok()
+                        && get.get("key").is_none_or(|k| crate::signing::is_key(k)) =>
                 {
-                    out.push(Locked::registry(name, v, registry, c));
+                    out.push(Locked::registry(name, v, registry, c, get.get("key").copied()));
                     continue;
                 }
                 _ => {
@@ -945,6 +949,9 @@ pub fn lock_text(entries: &[Locked]) -> String {
                 quoted(&r.registry),
                 quoted(&r.checksum)
             ));
+            if let Some(key) = &r.key {
+                out.push_str(&format!("key = {}\n", quoted(key)));
+            }
             continue;
         }
         if let Some(i) = &e.from_index {

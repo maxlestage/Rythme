@@ -367,12 +367,12 @@ viennent du premier texte.
 | Annulation, délai, première réponse | existe | `cancel`, `await_for`, `await_first` ; une tâche qui attend laisse son cœur aux autres | `tests/tasks.rs` : une tâche arrêtée arrête celles qu'elle a lancées, et le programme qu'elle attend |
 | Canaux | existe | `channel`, `send`, `receive`, `close` ; une attente que rien ne peut finir est une erreur | `tests/tasks.rs` |
 | Erreurs | partiel | typées (`Result(Text Erreur)`, `map_err`) ; pas de chaîne de causes toute faite | |
-| Cryptographie | écarté dans `rythme` | rien au-delà des sommes de contrôle : des bibliothèques auditées, ou pas de fonction | |
+| Cryptographie | écarté dans le langage | rien au-delà des sommes de contrôle : des bibliothèques auditées, ou pas de fonction. La signature des paquets prend la bibliothèque `ed25519-compact` | |
 | Gestionnaire de paquets | existe | `new`, `add`, `install`, `update`, `search`, `info`, `publish`, `yank`, `login` ; `rythme.lock` ; registres privés | `tests/projects.rs`, `tests/registry.rs` |
 | Registre public | à faire | le serveur existe (`registry/`), avec ses tests ; **aucun n'est ouvert** | |
-| Publication sûre | partiel | jeton, HTTPS, empreintes ; pas de signature | |
+| Publication sûre | existe | jeton, HTTPS, empreintes, et depuis la 5.11 la signature de l'auteur | `tests/registry.rs` |
 | Audit, SBOM | existe | depuis la 5.9 : [SECURITY.md](docs/SECURITY.md) | `weekly.yml`, `packaging/sbom.py` |
-| Signatures | à faire | la clé doit être gardée ailleurs que sur le serveur | |
+| Signatures | partiel | les paquets, depuis la 5.11 : la clé reste chez l'auteur ; pas encore les programmes `rythme` publiés | `tests/registry.rs`, `src/signing.rs` |
 | Intégration PAQUETS facultative | à faire | à garder facultative : Rythme n'en dépend pas | |
 
 ## Phase 9 — Plateformes

@@ -63,6 +63,9 @@ pub mod registry;
 #[cfg(not(target_os = "unknown"))]
 pub mod repl;
 pub mod semver;
+// The signature of packages (a page installs none).
+#[cfg_attr(target_os = "unknown", path = "signing_none.rs")]
+pub mod signing;
 // `rythme build`: a program and the files it uses, at the end of a copy of `rythme`.
 pub mod standalone;
 pub mod steps;
