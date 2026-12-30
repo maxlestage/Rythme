@@ -104,8 +104,8 @@ fn the_other_engines_run_the_same_programs() {
         }
     }
     let kept = std::fs::read_dir(dir).unwrap().count();
-    let same = programs.iter().all(|p| {
-        std::fs::read_to_string(dir.join(format!("{}.ry", p.name))).is_ok_and(|code| code.replace("\r\n", "\n") == p.code)
-    });
+    let same = programs
+        .iter()
+        .all(|p| std::fs::read_to_string(dir.join(format!("{}.ry", p.name))).is_ok_and(|code| code.replace("\r\n", "\n") == p.code));
     assert!(same && kept == programs.len(), "tests/spec/ is not up to date: RYTHME_SPEC_WRITE=1 cargo test --test spec");
 }
