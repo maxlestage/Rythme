@@ -716,9 +716,13 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
 /// with `/`), and `rythme.sig` from the folder `signature`, as `tar -czf` writes it.
 pub fn pack(root: &Path, files: &[String], signature: Option<&Path>) -> Result<Vec<u8>, Box<Diagnostic>> {
     // `./` first: a name that starts with `-` is not read as an option.
-    let list: String = files.iter().map(|f| format!("./{f}\n")).collect();
+    let names: Vec<String> = files.iter().map(|f| format!("./{f}")).collect();
+    let (first, rest) = names.split_first().expect("a package has its `rythme.toml`");
+    let list: String = rest.iter().map(|f| format!("{f}\n")).collect();
+    // The first name before `-C`: the `tar` of macOS and Windows reads a `-C`
+    // that comes before any name as the folder of all of them.
+    let mut args = vec!["-c", "-z", "-f", "-", "-T", "-", first];
     let from = signature.map(|s| s.display().to_string());
-    let mut args = vec!["-c", "-z", "-f", "-", "-T", "-"];
     if let Some(from) = &from {
         args.extend(["-C", from, "./rythme.sig"]);
     }
