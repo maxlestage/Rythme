@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use crate::diagnostic::Diagnostic;
 use crate::driver::Driver;
 use crate::interp::{Mode, TestCase, Wrap};
+use crate::io::RealPath;
 use crate::io::{err_line, out_line};
 use crate::source::Span;
 use crate::value::Value;
@@ -157,7 +158,7 @@ pub fn run_test(driver: &mut Driver, test: &TestCase) -> TestResult {
 /// The file of a span.
 fn source_path(span: Span) -> Option<PathBuf> {
     let name = PathBuf::from(&crate::source::get(span.file)?.name);
-    Some(name.canonicalize().unwrap_or(name))
+    Some(name.real().unwrap_or(name))
 }
 
 /// Runs the tests collected by `Mode::Test` in a loaded program, printing a
@@ -278,7 +279,7 @@ fn run_file(path: &Path, options: &Options, title: Option<&str>, others: &[PathB
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
-    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
+    a == b || matches!((a.real(), b.real()), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Does this source have tests? A file that cannot be read as Rythme code is
@@ -328,7 +329,7 @@ pub fn test_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, Box<Diagnostic>> {
     }
     let mut seen = Vec::new();
     out.retain(|p| {
-        let key = p.canonicalize().unwrap_or_else(|_| p.clone());
+        let key = p.real().unwrap_or_else(|_| p.clone());
         let new = !seen.contains(&key);
         seen.push(key);
         new
@@ -375,7 +376,7 @@ pub fn run_paths(paths: &[PathBuf], options: &Options) -> Result<Summary, Box<Di
         return Ok(summary);
     }
     // The tests of a used file run once: on its own, or with the first file that uses it.
-    let mut tested: Vec<PathBuf> = files.iter().filter_map(|f| f.canonicalize().ok()).collect();
+    let mut tested: Vec<PathBuf> = files.iter().filter_map(|f| f.real().ok()).collect();
     for file in &files {
         let shown = file.display().to_string();
         let report = run_file(file, options, several.then_some(shown.as_str()), &tested);
@@ -571,7 +572,7 @@ fn watched(paths: &[PathBuf], summary: Option<&Summary>) -> Vec<PathBuf> {
             files.push(p.clone());
         }
     }
-    files.into_iter().map(|f| f.canonicalize().unwrap_or(f)).collect()
+    files.into_iter().map(|f| f.real().unwrap_or(f)).collect()
 }
 
 /// `--watch`: runs the tests, then again each time a file changes, until

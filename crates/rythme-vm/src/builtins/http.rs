@@ -180,6 +180,9 @@ fn host(url: &str) -> &str {
 fn request(it: &mut Interp, f: &str, method: Option<&str>, url: &str, body: Option<&str>, headers: &[(String, String)]) -> Value {
     crate::io::show_held();
     let err = |it: &mut Interp, msg: String| it.err(text_value(msg));
+    if cfg!(target_os = "wasi") {
+        return err(it, super::terminal::wasi(f));
+    }
     if cfg!(target_arch = "wasm32") {
         return err(
             it,
@@ -231,7 +234,7 @@ fn request(it: &mut Interp, f: &str, method: Option<&str>, url: &str, body: Opti
             match BodyFile::new(body) {
                 Ok(file) => config.push_str(&format!("data-binary = {}\n", quoted(&format!("@{}", aside.insert(file).path.display())))),
                 Err(e) => {
-                    let temp = std::env::temp_dir();
+                    let temp = crate::io::temp_dir();
                     return err(it, t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", temp.display()));
                 }
             }
@@ -291,7 +294,7 @@ struct BodyFile {
 
 impl BodyFile {
     fn new(body: &str) -> std::io::Result<BodyFile> {
-        let file = BodyFile { path: super::files::private_folder(&std::env::temp_dir())?.join("body") };
+        let file = BodyFile { path: super::files::private_folder(&crate::io::temp_dir())?.join("body") };
         std::fs::write(&file.path, body)?;
         Ok(file)
     }

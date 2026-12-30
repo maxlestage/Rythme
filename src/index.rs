@@ -268,7 +268,7 @@ impl Index {
             project::git_safe(&["clean", "--quiet", "--force", "-d", "-x"], &self.folder).map_err(said)?;
         } else {
             let leaf = self.folder.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-            let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
+            let tmp = parent.join(format!(".download-{leaf}-{}", crate::io::process_id()));
             crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
             let tmp_text = tmp.display().to_string();
             if let Err(e) = project::git_safe(&["clone", "--quiet", "--depth", "1", "--", &self.url, &tmp_text], &parent) {

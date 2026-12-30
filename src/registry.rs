@@ -37,13 +37,13 @@ use crate::semver::Version;
 
 // The playground has no language server, and never reaches a registry: the
 // same small JSON reader, compiled here, keeps it building.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub use crate::lsp::json::Json;
-#[cfg(target_arch = "wasm32")]
+#[cfg(target_os = "unknown")]
 #[path = "lsp/json.rs"]
 #[allow(dead_code)]
 mod json;
-#[cfg(target_arch = "wasm32")]
+#[cfg(target_os = "unknown")]
 pub use json::Json;
 
 /// The largest archive the registry takes (and that Rythme downloads).
@@ -675,7 +675,7 @@ fn unpack(bytes: &[u8], dir: &Path, name: &str, version: &str) -> Result<(), Box
         return Err(bad(t!("`{}` is not a plain file", "`{}` n'est pas un simple fichier", clean(l))));
     }
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-    let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
+    let tmp = parent.join(format!(".download-{leaf}-{}", crate::io::process_id()));
     crate::folders::remove_all(&tmp).map_err(|e| cannot_write(e, &tmp))?;
     std::fs::create_dir_all(&tmp).map_err(|e| cannot_write(e, &tmp))?;
     let result = (|| {

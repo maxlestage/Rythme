@@ -216,6 +216,10 @@ pub fn first_done(works: &[Arc<Work>], until: Option<Instant>) -> Option<usize> 
 
 /// Waits, or less when the task is asked to stop.
 pub fn rest(time: Duration) {
+    // Without other threads, nothing can end this wait.
+    if cfg!(target_arch = "wasm32") {
+        return std::thread::sleep(time);
+    }
     // (Too far to be counted: without an end.)
     let until = Instant::now().checked_add(time);
     let me = me();

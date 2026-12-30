@@ -93,7 +93,9 @@ pub(super) fn ask(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 
 /// In the browser or in the sandbox, the error of `f`.
 fn no_programs(it: &mut Interp, f: &str) -> Option<Value> {
-    let msg = if cfg!(target_arch = "wasm32") {
+    let msg = if cfg!(target_os = "wasi") {
+        super::terminal::wasi(f)
+    } else if cfg!(target_arch = "wasm32") {
         t!(
             "`{f}` is not available in the browser: a program here cannot start another one. Run it on your computer: rythme file.ry",
             "`{f}` n'est pas disponible dans le navigateur : ici, un programme ne peut pas en lancer un autre. Lancez-le sur votre ordinateur : rythme fichier.ry"

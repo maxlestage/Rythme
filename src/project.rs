@@ -25,6 +25,7 @@ use crate::diagnostic::Diagnostic;
 use crate::driver::join_use;
 use crate::index;
 use crate::io::out_line;
+use crate::io::RealPath;
 use crate::manifest::{self, Dep, IndexLock, Locked, Manifest, RegistryLock, Rev, Source, LOCK, MANIFEST};
 use crate::registry::{self, Place, Registry};
 use crate::semver::Version;
@@ -48,7 +49,7 @@ pub fn shown(path: &Path) -> String {
 /// in messages stay short.
 pub fn find_root(start: &Path) -> Option<PathBuf> {
     let dir = if start.as_os_str().is_empty() { Path::new(".") } else { start };
-    let canon = dir.canonicalize().ok()?;
+    let canon = dir.real().ok()?;
     let levels = canon.ancestors().position(|a| a.join(MANIFEST).is_file())?;
     let mut p = start.to_path_buf();
     for _ in 0..levels {
@@ -105,7 +106,7 @@ pub(crate) fn fingerprint(s: &str) -> String {
 fn git_address(url: &str, base: &Path) -> String {
     let local = base.join(url);
     if !url.contains("://") && Path::new(url).is_relative() && local.is_dir() {
-        if let Ok(full) = local.canonicalize() {
+        if let Ok(full) = local.real() {
             return plain(&full.display().to_string());
         }
     }
@@ -133,8 +134,8 @@ thread_local! {
 /// from the index: `m` itself, or, for a package kept by Rythme, the project
 /// that uses it.
 fn lock_root(m: &Manifest) -> PathBuf {
-    let dir = m.dir.canonicalize().unwrap_or_else(|_| m.dir.clone());
-    let kept = rythme_home().ok().and_then(|h| h.canonicalize().ok()).is_some_and(|h| dir.starts_with(h));
+    let dir = m.dir.real().unwrap_or_else(|_| m.dir.clone());
+    let kept = rythme_home().ok().and_then(|h| h.real().ok()).is_some_and(|h| dir.starts_with(h));
     TOP.with(|top| {
         let mut top = top.borrow_mut();
         if kept {
@@ -324,11 +325,11 @@ pub fn packages(base: &Path) -> Vec<(String, PathBuf)> {
 /// path to write, without `.ry` (`../model`, `stock/model`).
 pub fn path_from(written: &str, base: &Path) -> Option<String> {
     let name = written.strip_suffix(".ry").unwrap_or(written).trim_start_matches("./").trim_start_matches("../");
-    let base = if base.as_os_str().is_empty() { Path::new(".") } else { base }.canonicalize().ok()?;
+    let base = if base.as_os_str().is_empty() { Path::new(".") } else { base }.real().ok()?;
     let root = find_root(&base);
     // Without a project, only the folder just above: the others are not of this program.
     let above = match &root {
-        Some(root) => base.strip_prefix(root.canonicalize().ok()?).ok()?.components().count(),
+        Some(root) => base.strip_prefix(root.real().ok()?).ok()?.components().count(),
         None => 1,
     };
     for (n, dir) in base.ancestors().enumerate().skip(1).take(above) {
@@ -401,8 +402,8 @@ pub fn folder_help(path: &Path) -> Option<String> {
     if !path.join(MANIFEST).is_file() {
         return None;
     }
-    let here = std::env::current_dir().ok().and_then(|d| d.canonicalize().ok());
-    if here.is_some() && here == path.canonicalize().ok() {
+    let here = std::env::current_dir().ok().and_then(|d| d.real().ok());
+    if here.is_some() && here == path.real().ok() {
         return Some(t!(
             "it is the project of the current folder: `rythme run` runs it, without a name",
             "c'est le projet du dossier actuel : `rythme run` le lance, sans nom"
@@ -627,7 +628,7 @@ fn fetch(name: &str, url: &str, rev: &Rev, base: &Path, locked: Option<&str>, fr
     };
     std::fs::create_dir_all(&parent).map_err(|e| cannot(e, &parent))?;
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-    let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
+    let tmp = parent.join(format!(".download-{leaf}-{}", crate::io::process_id()));
     crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
     let tmp_text = tmp.display().to_string();
     git(&["clone", "--quiet", "--no-checkout", "--", &address, &tmp_text], base)
@@ -674,7 +675,7 @@ fn fetch_index(name: &str, p: &Pinned) -> Result<bool, Box<Diagnostic>> {
     };
     std::fs::create_dir_all(&parent).map_err(|e| cannot(e, &parent))?;
     let leaf = dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
-    let tmp = parent.join(format!(".download-{leaf}-{}", std::process::id()));
+    let tmp = parent.join(format!(".download-{leaf}-{}", crate::io::process_id()));
     crate::folders::remove_all(&tmp).map_err(|e| cannot(e, &tmp))?;
     let tmp_text = tmp.display().to_string();
     let url = &p.url;
@@ -991,7 +992,7 @@ pub(crate) fn install(update: Option<&[String]>) -> Result<Installed, Box<Diagno
         };
         // The dependencies of the dependency, after the next ones of the same project.
         queue.push((owner, next + 1));
-        let canon = dir.canonicalize().unwrap_or_else(|_| dir.clone());
+        let canon = dir.real().unwrap_or_else(|_| dir.clone());
         if !seen.insert(canon) {
             continue;
         }
@@ -1206,7 +1207,7 @@ fn new_here(dir: &Path) -> Diagnostic {
         t!("`rythme new` creates the folder of the project: give its name", "`rythme new` crée le dossier du projet : donnez son nom"),
     )
     .help(t!("like `rythme new hello`", "comme `rythme new bonjour`"));
-    let Some(full) = dir.canonicalize().ok().filter(|_| !dir.as_os_str().is_empty()) else { return d };
+    let Some(full) = dir.real().ok().filter(|_| !dir.as_os_str().is_empty()) else { return d };
     if full.join(MANIFEST).is_file() {
         return d
             .note(t!("this folder is already a project: it has a `rythme.toml`", "ce dossier est déjà un projet : il a un `rythme.toml`"));

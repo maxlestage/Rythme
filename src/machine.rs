@@ -16,6 +16,7 @@ use crate::diagnostic::{self, Diagnostic, Fix, Severity};
 use crate::driver::{find_program, find_script, Driver, Shown};
 use crate::help;
 use crate::interp::Mode;
+use crate::io::RealPath;
 use crate::lsp::json::{obj, Json};
 use crate::source::{self, Span};
 
@@ -610,7 +611,7 @@ fn diagnose_text(path: &Path, text: &str) -> (Vec<Diagnostic>, Option<u32>) {
     let mut driver = Driver::new();
     let shown = path.display().to_string();
     let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    let canon = path.canonicalize().ok();
+    let canon = path.real().ok();
     driver.load_source(&shown, text, canon, &base);
     let diags = diagnostic::take_kept();
     // The id of the text: the last source registered under its name.

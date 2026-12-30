@@ -966,7 +966,7 @@ pub fn topic(name: &str) -> Option<String> {
     if let (Some(b), None) = (builtin, canonical_topic(name)) {
         let text = builtin_doc(b);
         // `run` is both a function and a command.
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(target_os = "unknown"))]
         if let Some(usage) = crate::commands::usage(b.name) {
             return Some(format!("{text}\n\n{}\n{usage}", t!("The command:", "La commande :")));
         }
@@ -983,7 +983,7 @@ pub fn topic(name: &str) -> Option<String> {
             return Some(text);
         }
         // `rythme help run`: the usage of the command.
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(target_os = "unknown"))]
         if let Some(text) = crate::commands::usage(name.trim()) {
             return Some(text);
         }

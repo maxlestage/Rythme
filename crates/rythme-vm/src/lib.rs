@@ -14,7 +14,7 @@ pub(crate) use rythme_syntax::{ast, bigint, fix, format_spec, hints, lexer, mist
 pub mod buffer;
 pub mod builtins;
 pub mod check;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub mod commands;
 pub mod compile;
 pub mod dict;

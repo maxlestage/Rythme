@@ -2307,7 +2307,7 @@ fn input(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
         crate::io::out(&p.display());
     }
     // The web playground has no keyboard input: it reads an empty text.
-    if cfg!(target_arch = "wasm32") {
+    if cfg!(target_os = "unknown") {
         return Ok(text_value(""));
     }
     // After `read_key`, the terminal shows the line typed again.
@@ -4657,5 +4657,5 @@ fn append_file(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
 fn file_exists(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     let path = text(a, 0, "file_exists", span)?;
     // The browser and the sandbox have no files.
-    Ok(Value::Bool(!cfg!(target_arch = "wasm32") && !it.sandboxed && std::path::Path::new(path).exists()))
+    Ok(Value::Bool(!cfg!(target_os = "unknown") && !it.sandboxed && std::path::Path::new(path).exists()))
 }

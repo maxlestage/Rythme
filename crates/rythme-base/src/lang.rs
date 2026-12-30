@@ -344,7 +344,7 @@ mod runtime {
     struct Tables {
         tables: Vec<Option<&'static Table>>,
         /// The languages already looked for in `RYTHME_CATALOGS`.
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(target_os = "unknown"))]
         tried: Vec<bool>,
     }
 
@@ -354,7 +354,7 @@ mod runtime {
         let mut guard = TABLES.lock().unwrap_or_else(|e| e.into_inner());
         let tables = guard.get_or_insert_with(|| Tables {
             tables: vec![None; LANGUAGES.len()],
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(target_os = "unknown"))]
             tried: vec![false; LANGUAGES.len()],
         });
         f(tables)
@@ -370,7 +370,7 @@ mod runtime {
         if lang == Lang::En || lang == Lang::Fr {
             return None;
         }
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(not(target_os = "unknown"))]
         load_from_folder(lang);
         with(|t| t.tables[lang.0 as usize]).and_then(|table| table.get(&key).copied())
     }
@@ -378,7 +378,7 @@ mod runtime {
     /// Natively, the catalogs of the folder `RYTHME_CATALOGS` (`<code>.txt`),
     /// read the first time a language needs one: how the tests compare these
     /// messages with those compiled in.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(target_os = "unknown"))]
     fn load_from_folder(lang: Lang) {
         let first = with(|t| !std::mem::replace(&mut t.tried[lang.0 as usize], true));
         if !first {

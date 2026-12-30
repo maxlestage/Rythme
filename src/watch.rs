@@ -8,6 +8,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use crate::driver::{self, Driver};
+use crate::io::RealPath;
 use crate::io::{err_line, out_line};
 use crate::processes;
 
@@ -57,7 +58,7 @@ pub fn run(name: &str, options: &[String], args: &[String]) -> i32 {
     };
     let mut files = Files::default();
     // (Now, as it may be missing for a moment later.)
-    let full = path.canonicalize().unwrap_or_else(|_| path.clone());
+    let full = path.real().unwrap_or_else(|_| path.clone());
     loop {
         // (Before the program starts: a change made meanwhile is seen.)
         files.read_again(&full);

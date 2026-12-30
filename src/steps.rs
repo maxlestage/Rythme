@@ -36,6 +36,7 @@ use crate::compile;
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::driver::{Driver, Module, Reported};
 use crate::interp::{self, too_big, Interp, Mode, Wrap, MAX_LIST, MAX_TEXT};
+use crate::io::RealPath;
 use crate::source::Span;
 use crate::symbol::Sym;
 use crate::value::*;
@@ -3122,7 +3123,7 @@ pub fn command(args: &[String]) -> i32 {
                 Err(_) => 1,
             };
             let base = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
-            let canon = path.canonicalize().ok();
+            let canon = path.real().ok();
             let src = src.trim_end();
             let whole = format!("{src}\n{code}");
             let name = path.display().to_string();

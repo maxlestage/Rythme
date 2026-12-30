@@ -10,6 +10,7 @@ use std::process::Command;
 
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::index::{self, clean, Entry, Index};
+use crate::io::RealPath;
 use crate::io::{err_line, out_line};
 use crate::lsp::json::{obj, Json};
 use crate::machine::{self, Format};
@@ -558,7 +559,7 @@ fn rythme_in(root: &Path, args: &[&str]) -> bool {
 /// The full path of a folder (`find_root` gives `""` for the current one).
 fn absolute(dir: &Path) -> PathBuf {
     let dir = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
-    dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf())
+    dir.real().unwrap_or_else(|_| dir.to_path_buf())
 }
 
 /// A key to write in `rythme.toml` before publishing (on a registry, or in an index).
@@ -1049,7 +1050,7 @@ fn publish_registry(root: &Path, m: &Manifest, reg: &Registry, dry_run: bool) ->
     std::fs::create_dir_all(&tmp).map_err(|e| {
         Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())).boxed()
     })?;
-    let file = tmp.join(format!("{name}-{version}-{}.tar.gz", std::process::id()));
+    let file = tmp.join(format!("{name}-{version}-{}.tar.gz", crate::io::process_id()));
     std::fs::write(&file, &bytes).map_err(|e| {
         Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", file.display())).boxed()
     })?;
@@ -1274,7 +1275,7 @@ fn verify(files: &[String]) -> i32 {
 
 fn verify_versions(entry: &Entry, n: usize) -> Result<usize, Box<Diagnostic>> {
     let home = project::rythme_home()?;
-    let tmp = home.join("index").join(format!(".verify-{}-{n}", std::process::id()));
+    let tmp = home.join("index").join(format!(".verify-{}-{n}", crate::io::process_id()));
     let _ = crate::folders::remove_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| {
         Diagnostic::error("E025", t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())).boxed()

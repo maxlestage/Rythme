@@ -129,7 +129,7 @@ pub fn command(args: &[String]) -> i32 {
             return 2;
         }
     };
-    let aside = match o.native.then(|| crate::builtins::files::private_folder(&std::env::temp_dir())).transpose() {
+    let aside = match o.native.then(|| crate::builtins::files::private_folder(&crate::io::temp_dir())).transpose() {
         Ok(dir) => dir,
         Err(e) => {
             err_line(&t!("cannot make a folder: {e}", "impossible de créer un dossier : {e}"));

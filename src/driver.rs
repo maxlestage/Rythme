@@ -9,6 +9,7 @@ use crate::check::{self, Knowledge};
 use crate::diagnostic::{Diagnostic, Severity};
 use crate::interp::{Interp, Mode};
 use crate::io::out_line;
+use crate::io::RealPath;
 use crate::source::Span;
 use crate::symbol::{Sym, SymMap};
 use crate::value::Value;
@@ -335,7 +336,7 @@ impl Driver {
     /// Like `load_file`, but reads the file again even if it was loaded before
     /// (the REPL's `:load` after the file was edited).
     pub fn reload_file(&mut self, path: &Path) -> Option<Rc<Module>> {
-        let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let canon = path.real().unwrap_or_else(|_| path.to_path_buf());
         self.modules.remove(&(canon.clone(), 0));
         self.executed.remove(&(canon, 0));
         self.load_file(path)
@@ -346,7 +347,7 @@ impl Driver {
         if !self.repl && !self.quiet && self.loading.is_empty() {
             if let Ok(src) = read_source(path) {
                 let base = path.parent().map(Path::to_path_buf).unwrap_or_default();
-                let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+                let canon = path.real().unwrap_or_else(|_| path.to_path_buf());
                 let name = crate::standalone::shown(path);
                 crate::tasks::set_program(Some(crate::tasks::Program { name, src, path: Some(canon), base, load: load_for_tasks }));
             }
@@ -357,7 +358,7 @@ impl Driver {
     /// Parses and checks a file in the namespace `ns`; `used` when a `use`
     /// asks for it (its private names then stay its own).
     fn load_unit(&mut self, path: &Path, ns: u32, used: bool) -> Option<Rc<Module>> {
-        let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let canon = path.real().unwrap_or_else(|_| path.to_path_buf());
         let key = (canon.clone(), ns);
         if let Some(m) = self.modules.get(&key) {
             return Some(m.clone());
@@ -478,7 +479,7 @@ impl Driver {
             // Modules are known by their canonical path; they are read through the
             // path written in the code (shorter in messages, and on Windows a
             // canonical path does not accept `/` in the paths joined to it).
-            let dep = dep_path.canonicalize().unwrap_or_else(|_| dep_path.clone());
+            let dep = dep_path.real().unwrap_or_else(|_| dep_path.clone());
             if self.interp.sandboxed && !is_rythme_file(&dep) {
                 self.report(&not_in_sandbox(u));
                 ok = false;
@@ -1038,8 +1039,8 @@ pub fn used_nearby(path: &Path) -> bool {
     };
     let here = folder(path.parent());
     if let Some(root) = crate::project::find_root(&here) {
-        let entry = crate::manifest::load(&root).ok().and_then(|m| root.join(m.entry).canonicalize().ok());
-        if entry.is_none() || entry != path.canonicalize().ok() {
+        let entry = crate::manifest::load(&root).ok().and_then(|m| root.join(m.entry).real().ok());
+        if entry.is_none() || entry != path.real().ok() {
             return true;
         }
     }
@@ -1051,7 +1052,7 @@ pub fn used_nearby(path: &Path) -> bool {
         src.lines().any(|l| l.trim_start().strip_prefix("use ").is_some_and(|rest| rest.contains(name)))
     };
     // The folder, the one around it, and the folders of both.
-    let full = here.canonicalize().ok();
+    let full = here.real().ok();
     let around = full.as_deref().and_then(|p| p.parent().map(Path::to_path_buf));
     let mut dirs: Vec<PathBuf> = std::iter::once(here).chain(around).collect();
     for i in 0..dirs.len() {
@@ -1082,7 +1083,7 @@ pub fn nearby_names(base: &Path, skip: &[PathBuf]) -> check::Nearby {
     let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "ry")).collect();
     files.sort();
     for path in files.into_iter().take(64) {
-        let canon = path.canonicalize().unwrap_or_else(|_| path.clone());
+        let canon = path.real().unwrap_or_else(|_| path.clone());
         if skip.contains(&canon) {
             continue;
         }

@@ -16,7 +16,7 @@ pub fn in_browser(it: &mut Interp, f: &str, input: bool) -> Option<Value> {
         );
         return Some(it.err(text_value(msg)));
     }
-    if !cfg!(target_arch = "wasm32") {
+    if !cfg!(target_os = "unknown") {
         return None;
     }
     let msg = if input {
@@ -334,7 +334,7 @@ pub(super) fn sleep(_: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> 
     let Ok(wait) = std::time::Duration::try_from_secs_f64(secs) else {
         return Err(invalid(t!("`sleep({secs})` would wait too long", "`sleep({secs})` attendrait trop longtemps"), span));
     };
-    if cfg!(target_arch = "wasm32") {
+    if cfg!(target_os = "unknown") {
         let end = crate::io::now() + wait.as_secs_f64();
         while crate::io::now() < end {
             std::hint::spin_loop();

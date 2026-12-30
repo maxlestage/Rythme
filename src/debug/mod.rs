@@ -30,14 +30,15 @@ use crate::compile::{self, FnCode, StopInfo};
 use crate::diagnostic::{Diagnostic, Fallible};
 use crate::driver::{Driver, Module};
 use crate::interp::{Interp, Mode};
+use crate::io::RealPath;
 use crate::source::{self, Span};
 use crate::symbol::Sym;
 use crate::value::{Closure, Value};
 use crate::watcher::Watcher;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub mod dap;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub mod term;
 
 /// A call in progress, as the debugger follows it.
@@ -584,8 +585,8 @@ impl Breakpoints {
 
     /// The file whose path is `path` (an editor gives absolute paths).
     pub fn file_of_path(&self, path: &Path) -> Option<u32> {
-        let wanted = path.canonicalize().ok()?;
-        self.files.iter().find(|(_, n)| Path::new(n).canonicalize().ok().as_deref() == Some(&wanted)).map(|(id, _)| *id)
+        let wanted = path.real().ok()?;
+        self.files.iter().find(|(_, n)| Path::new(n).real().ok().as_deref() == Some(&wanted)).map(|(id, _)| *id)
     }
 
     fn file_name(&self, file: u32) -> String {

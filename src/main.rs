@@ -8,6 +8,7 @@ use rythme::diagnostic::Diagnostic;
 use rythme::diagnostic::Severity;
 use rythme::driver::{find_program, find_script, Driver, Shown};
 use rythme::interp::Mode;
+use rythme::io::RealPath;
 use rythme::machine::{self, Format};
 use rythme::project::Cmd;
 use rythme::value::Value;
@@ -47,6 +48,21 @@ fn main() {
             )
         );
     }));
+    std::process::exit(go(program, args));
+}
+
+/// In WebAssembly, there is no other thread, and what runs it gives a small stack: wasmtime,
+/// 512 KB of its own. This part of ours (`build.rs`) is used up before.
+#[cfg(target_os = "wasi")]
+fn go(program: Option<Vec<u8>>, args: Vec<String>) -> i32 {
+    rythme::interp::set_stack_budget(256 << 10);
+    // The calls of the program do not use this stack: as many as elsewhere.
+    rythme::vm::run::set_limits(STACK_SIZE - (128 << 20), usize::MAX);
+    start(program.as_deref(), args)
+}
+
+#[cfg(not(target_os = "wasi"))]
+fn go(program: Option<Vec<u8>>, args: Vec<String>) -> i32 {
     let (thread_args, thread_program) = (args.clone(), program.clone());
     // The windows of `play` and `app` are shown by this first thread (macOS
     // wants them there), while the program runs on the big one.
@@ -58,12 +74,11 @@ fn main() {
         rythme::interp::set_stack_budget(STACK_SIZE - (128 << 20));
         start(thread_program.as_deref(), thread_args)
     });
-    let code = match child {
+    match child {
         Ok(handle) => main_thread.serve(handle),
         // No big thread available: run here, with the default (small) budget.
         Err(_) => start(program.as_deref(), args),
-    };
-    std::process::exit(code);
+    }
 }
 
 fn start(program: Option<&[u8]>, args: Vec<String>) -> i32 {
@@ -544,7 +559,7 @@ fn run_file(name: &str, script_args: Vec<String>, seed: Option<i64>, sandbox: bo
 /// others use is shown once, and counted for that file.
 fn check_files(files: &[String]) -> i32 {
     let mut shown = Shown::new();
-    let named = |f: &String| find_script(f).ok().and_then(|p| Some((p.canonicalize().ok()?, p.display().to_string())));
+    let named = |f: &String| find_script(f).ok().and_then(|p| Some((p.real().ok()?, p.display().to_string())));
     let checked: HashMap<PathBuf, String> = files.iter().filter_map(named).collect();
     files.iter().map(|file| check_file(file, &checked, &mut shown)).fold(0, i32::max)
 }
@@ -564,7 +579,7 @@ fn check_file(name: &str, checked: &HashMap<PathBuf, String>, already: &mut Show
     let shown = path.display();
     // The problems of the other files of the command have their own line, and
     // those already shown for a file before were counted there.
-    let own = path.canonicalize().unwrap_or_else(|_| path.clone());
+    let own = path.real().unwrap_or_else(|_| path.clone());
     let elsewhere = |severity: Severity| {
         let of = driver.found.iter().filter(move |f| f.severity == severity && f.path != own);
         of.filter_map(|f| checked.get(&f.path).cloned().or_else(|| f.again.then(|| f.file.to_string()))).collect::<Vec<_>>()

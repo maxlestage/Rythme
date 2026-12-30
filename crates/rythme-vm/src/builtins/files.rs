@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use super::system::{done, is_sep, root};
 use super::*;
+use crate::io::RealPath;
 
 pub(super) fn copy_file(it: &mut Interp, a: &[Value], span: Span) -> Fallible<Value> {
     two_paths(it, a, "copy_file", span, copy)
@@ -35,7 +36,7 @@ fn same(a: &Path, b: &Path) -> bool {
         matches!((fs::metadata(a), fs::metadata(b)), (Ok(a), Ok(b)) if a.dev() == b.dev() && a.ino() == b.ino())
     }
     #[cfg(not(unix))]
-    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+    matches!((a.real(), b.real()), (Ok(a), Ok(b)) if a == b)
 }
 
 /// The error when `to` cannot be written: its folder is missing, or the system says why.
@@ -77,9 +78,9 @@ fn neither(shown: &str) -> String {
 
 /// Is `to`, which does not exist, inside the folder `from`?
 fn inside(from: &Path, to: &Path) -> bool {
-    let Ok(from) = from.canonicalize() else { return false };
+    let Ok(from) = from.real() else { return false };
     let Ok(to) = std::path::absolute(to) else { return false };
-    to.ancestors().skip(1).find_map(|p| p.canonicalize().ok()).is_some_and(|p| p.starts_with(&from))
+    to.ancestors().skip(1).find_map(|p| p.real().ok()).is_some_and(|p| p.starts_with(&from))
 }
 
 fn into_itself(from: &str, to: &str) -> String {
@@ -232,7 +233,7 @@ fn move_to(from: &str, to: &str) -> Result<(), String> {
         // `a.txt`) where the system does not see the difference.
         let place = |p: &Path| {
             let folder = p.parent().filter(|f| !f.as_os_str().is_empty()).unwrap_or(Path::new("."));
-            Some((folder.canonicalize().ok()?, p.file_name()?.to_os_string()))
+            Some((folder.real().ok()?, p.file_name()?.to_os_string()))
         };
         let (a, b) = (place(source), place(target));
         if a.is_some() && a == b {
@@ -453,7 +454,7 @@ pub(super) fn temp_folder(it: &mut Interp, _: &[Value], _: Span) -> Fallible<Val
     if let Some(e) = in_browser(it, "temp_folder", false) {
         return Ok(e);
     }
-    let base = std::env::temp_dir();
+    let base = crate::io::temp_dir();
     let made = private_folder(&base).map(|p| text_value(p.to_string_lossy()));
     Ok(done(it, made.map_err(|e| io_message(&e, &base.to_string_lossy(), true))))
 }
@@ -499,7 +500,7 @@ pub fn private_folder(base: &Path) -> io::Result<PathBuf> {
     for _ in 0..100 {
         // (The keys of the hash tables come from the chance of the system.)
         let mut h = std::hash::RandomState::new().build_hasher();
-        h.write_u32(std::process::id());
+        h.write_u32(crate::io::process_id());
         let path = base.join(format!("rythme-{:016x}", h.finish()));
         match private_dir(&path) {
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,

@@ -25,7 +25,9 @@
 //! archives opened by `tar` (`unzip` when `tar` cannot open a zip).
 
 use std::collections::{HashMap, HashSet};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::Write;
+#[cfg(not(target_os = "wasi"))]
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -33,12 +35,16 @@ use std::sync::OnceLock;
 use crate::driver::Driver;
 use crate::interp::Mode;
 use crate::io::err_line;
+use crate::io::RealPath;
+
+mod wasm;
 
 /// The marker at the very end of a built program.
 pub const MAGIC: &[u8; 16] = b"%RYTHME-PROGRAM%";
 /// The marker as bytes of the executable: read through `black_box`, it is
 /// kept whole there, which tells `--for` that a downloaded rythme knows
 /// built programs.
+#[cfg(not(target_os = "wasi"))]
 static MARKER: [u8; 16] = *MAGIC;
 /// The trailer: the length of the payload (8 bytes) and the marker.
 pub const TRAILER: usize = 24;
@@ -49,6 +55,9 @@ const HEADER: &str = "rythme-program 1\n";
 /// `RYTHME_DOWNLOAD_URL` replaces it (a mirror, or the tests).
 pub const RELEASES: &str = "https://pub-557c67d3ac8344c8a14acaf22f106562.r2.dev/releases";
 
+/// WebAssembly outside of a browser: one file for every system, that `wasmtime` runs, for example.
+const WASM: &str = "wasm";
+
 /// The systems of `--for`, with the archive of the release for each.
 pub const SYSTEMS: &[(&str, &str)] = &[
     ("linux-x86_64", "rythme-linux-x86_64.tar.gz"),
@@ -56,10 +65,15 @@ pub const SYSTEMS: &[(&str, &str)] = &[
     ("macos-arm64", "rythme-macos-arm64.tar.gz"),
     ("macos-x86_64", "rythme-macos-x86_64.tar.gz"),
     ("windows-x86_64", "rythme-windows-x86_64.zip"),
+    ("windows-arm64", "rythme-windows-arm64.zip"),
+    (WASM, "rythme-wasm.tar.gz"),
 ];
 
 /// The name of this computer's system, as `--for` writes it.
 pub fn host_system() -> String {
+    if cfg!(target_os = "wasi") {
+        return WASM.into();
+    }
     let os = std::env::consts::OS;
     let arch = match std::env::consts::ARCH {
         "aarch64" => "arm64",
@@ -162,6 +176,14 @@ pub fn payload_of(bytes: &[u8]) -> Option<&[u8]> {
 /// The payload at the end of this executable, when it is a program made by
 /// `rythme build` (a damaged one gives an empty payload, which `run` refuses).
 pub fn find() -> Option<Vec<u8>> {
+    #[cfg(target_os = "wasi")]
+    return wasm::find();
+    #[cfg(not(target_os = "wasi"))]
+    at_the_end()
+}
+
+#[cfg(not(target_os = "wasi"))]
+fn at_the_end() -> Option<Vec<u8>> {
     let exe = std::env::current_exe().ok()?;
     let mut file = std::fs::File::open(exe).ok()?;
     let len = file.metadata().ok()?.len();
@@ -350,7 +372,11 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
     let windows = target.starts_with("windows");
     let output = output.unwrap_or_else(|| {
         let stem = project_name.unwrap_or_else(|| path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
-        PathBuf::from(if windows { format!("{stem}.exe") } else { stem })
+        PathBuf::from(match target.as_str() {
+            WASM => format!("{stem}.wasm"),
+            _ if windows => format!("{stem}.exe"),
+            _ => stem,
+        })
     });
     let out_shown = output.display().to_string();
     if output.is_dir() {
@@ -367,20 +393,27 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
         ));
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string());
-    let same = |a: &Path, b: &Path| a.canonicalize().ok().is_some_and(|a| b.canonicalize().is_ok_and(|b| a == b));
+    let same = |a: &Path, b: &Path| a.real().ok().is_some_and(|a| b.real().is_ok_and(|b| a == b));
     if same(&output, &path) || exe.as_ref().is_ok_and(|exe| same(&output, exe)) {
         return fail(t!(
             "the program cannot be written over `{out_shown}`: choose another name with `-o`",
             "le programme ne peut pas remplacer `{out_shown}` : choisissez un autre nom avec `-o`"
         ));
     }
+    let program = match target.as_str() {
+        WASM => "rythme.wasm",
+        _ if windows => "rythme.exe",
+        _ => "rythme",
+    };
     let built = |count: usize| {
         if target.starts_with("macos") {
             sign(&output);
         }
         let size = std::fs::metadata(&output).map(|m| m.len()).unwrap_or(0) as f64 / 1_000_000.0;
         let size = format!("{size:.1}");
-        let start = if output.components().count() > 1 || output.is_absolute() {
+        let start = if target == WASM {
+            format!("wasmtime --dir . {out_shown}")
+        } else if output.components().count() > 1 || output.is_absolute() {
             out_shown.clone()
         } else if windows {
             format!(".\\{out_shown}")
@@ -411,12 +444,12 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
             }
         },
         Some((_, asset)) => {
-            let temp = std::env::temp_dir();
+            let temp = crate::io::temp_dir();
             let made = match crate::builtins::files::private_folder(&temp) {
                 Ok(made) => tmp.insert(made),
                 Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", temp.display())),
             };
-            match download_program(asset, if windows { "rythme.exe" } else { "rythme" }, made) {
+            match download_program(asset, program, made) {
                 Ok(p) => p,
                 Err(msg) => {
                     clean(&tmp);
@@ -427,7 +460,8 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
     };
     // A rythme older than `rythme build` would read the arguments of the
     // program as its commands: the marker it looks for is in its code.
-    if system.is_some() && !std::fs::read(&base).is_ok_and(|b| b.windows(MAGIC.len()).any(|w| w == MAGIC)) {
+    let marker = if target == WASM { wasm::MARKER } else { MAGIC };
+    if system.is_some() && !std::fs::read(&base).is_ok_and(|b| b.windows(marker.len()).any(|w| w == marker)) {
         clean(&tmp);
         let version = crate::VERSION;
         return fail(t!(
@@ -435,7 +469,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
             "le rythme {version} de {target} ne sait pas lancer les programmes faits par `rythme build` (il est plus ancien qu'eux) ; rien n'a été construit"
         ));
     }
-    let written = write_program(&base, &payload.encode(), &output);
+    let written = write_program(&base, &payload.encode(), &output, target == WASM);
     clean(&tmp);
     if let Err(e) = written {
         let dir = output.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
@@ -446,7 +480,7 @@ fn build(file: &str, project_name: Option<String>, output: Option<PathBuf>, syst
 
 /// The files of the program, loaded by `driver`, and the table of their `use`s.
 fn gather(driver: &Driver, main: &Path) -> Result<Payload, String> {
-    let canon = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    let canon = |p: &Path| p.real().unwrap_or_else(|_| p.to_path_buf());
     let main = canon(main);
     let folder = main.parent().map(Path::to_path_buf).unwrap_or_default();
     // The files of the project (or of the folder of the program) keep their place.
@@ -531,20 +565,24 @@ fn names(files: &[PathBuf], root: &Path) -> HashMap<PathBuf, String> {
 }
 
 /// Writes `base`, then the payload and its trailer, to `output` (written
-/// aside, then renamed: replacing a program that runs works).
-fn write_program(base: &Path, payload: &[u8], output: &Path) -> std::io::Result<()> {
+/// aside, then renamed: replacing a program that runs works); inside `base` for WebAssembly.
+fn write_program(base: &Path, payload: &[u8], output: &Path, wasm: bool) -> std::io::Result<()> {
     let dir = output.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir)?;
     // (A name that someone else can guess could already be there, as a link.)
     let aside = crate::builtins::files::private_folder(dir)?;
     let staged = aside.join("program");
     let written = (|| {
-        std::fs::copy(base, &staged)?;
-        let mut f = std::fs::OpenOptions::new().append(true).open(&staged)?;
-        f.write_all(payload)?;
-        f.write_all(&trailer(payload.len()))?;
-        f.flush()?;
-        drop(f);
+        if wasm {
+            let made = wasm::with_program(&std::fs::read(base)?, payload);
+            std::fs::write(&staged, made.ok_or(std::io::ErrorKind::InvalidData)?)?;
+        } else {
+            std::fs::copy(base, &staged)?;
+            let mut f = std::fs::OpenOptions::new().append(true).open(&staged)?;
+            f.write_all(payload)?;
+            f.write_all(&trailer(payload.len()))?;
+            f.flush()?;
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

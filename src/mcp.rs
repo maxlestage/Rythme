@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use crate::io::RealPath;
 use crate::lsp::json::{obj, Json};
 use crate::machine;
 
@@ -176,7 +177,7 @@ impl Server {
     /// A folder of its own for the code given to a tool, removed after the call.
     fn scratch(&mut self) -> Result<Scratch, String> {
         let dir =
-            crate::builtins::files::private_folder(&std::env::temp_dir()).map_err(|e| format!("cannot create a temporary folder: {e}"))?;
+            crate::builtins::files::private_folder(&crate::io::temp_dir()).map_err(|e| format!("cannot create a temporary folder: {e}"))?;
         Ok(Scratch { dir })
     }
 
@@ -194,7 +195,7 @@ impl Server {
             // An error shows lines of the file: only of a program, never of a
             // secret. (The file opened: `link` may be `link.ry`.)
             let opened = crate::driver::find_script(file).unwrap_or_else(|_| PathBuf::from(file));
-            if opened.canonicalize().is_ok_and(|p| p.is_file() && !crate::driver::is_rythme_file(&p)) {
+            if opened.real().is_ok_and(|p| p.is_file() && !crate::driver::is_rythme_file(&p)) {
                 return Err(format!("`{file}` is not a Rythme file: give the path of a .ry file"));
             }
             return Ok((std::env::current_dir().unwrap_or_default(), file.to_string()));

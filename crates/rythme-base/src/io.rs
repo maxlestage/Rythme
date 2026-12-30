@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::io::Write;
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::source::Span;
@@ -88,7 +89,7 @@ pub fn stay() {
 
 /// Does `exit` stop only the program? (See `stay`. In a web page, always.)
 pub fn stays() -> bool {
-    cfg!(target_arch = "wasm32") || STAYS.load(std::sync::atomic::Ordering::Relaxed)
+    cfg!(target_os = "unknown") || STAYS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// From now on, the program reads no input: `input` finds its end (the
@@ -238,13 +239,13 @@ pub fn err_line(text: &str) {
 }
 
 /// Current time in seconds.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_os = "unknown"))]
 pub fn now() -> f64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 /// Current time in seconds, given by the web page.
-#[cfg(target_arch = "wasm32")]
+#[cfg(target_os = "unknown")]
 pub fn now() -> f64 {
     #[link(wasm_import_module = "env")]
     extern "C" {
@@ -292,7 +293,7 @@ pub fn local_offset(secs: i64) -> Option<i64> {
 }
 
 /// How many minutes the local time is ahead of UTC, given by the web page.
-#[cfg(target_arch = "wasm32")]
+#[cfg(target_os = "unknown")]
 pub fn local_offset(secs: i64) -> Option<i64> {
     #[link(wasm_import_module = "env")]
     extern "C" {
@@ -304,9 +305,51 @@ pub fn local_offset(secs: i64) -> Option<i64> {
 }
 
 /// Elsewhere, the local offset is not known: dates are in UTC.
-#[cfg(not(any(all(unix, target_pointer_width = "64"), target_arch = "wasm32")))]
+#[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "unknown")))]
 pub fn local_offset(_secs: i64) -> Option<i64> {
     None
+}
+
+/// The folder of the temporary files. In WebAssembly, only the folders that were given exist:
+/// that of `TMPDIR`, `/tmp`, or else the current one.
+pub fn temp_dir() -> PathBuf {
+    if !cfg!(target_os = "wasi") {
+        return std::env::temp_dir();
+    }
+    let given = std::env::var_os("TMPDIR").map(PathBuf::from).into_iter().chain([PathBuf::from("/tmp")]);
+    given.into_iter().find(|p| p.is_dir()).unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// A number that no other program running now has (in WebAssembly, nothing gives one).
+pub fn process_id() -> u32 {
+    if cfg!(target_arch = "wasm32") {
+        return 0;
+    }
+    std::process::id()
+}
+
+pub trait RealPath {
+    /// The one full path of an existing file or folder, however it is written: without `..`, nor
+    /// links. In WebAssembly, the links stay: nothing says where they go.
+    fn real(&self) -> std::io::Result<PathBuf>;
+}
+
+impl RealPath for Path {
+    fn real(&self) -> std::io::Result<PathBuf> {
+        if !cfg!(target_os = "wasi") {
+            return self.canonicalize();
+        }
+        std::fs::metadata(self)?;
+        let mut path = std::env::current_dir().unwrap_or_default();
+        for part in self.components() {
+            match part {
+                Component::CurDir => {}
+                Component::ParentDir => drop(path.pop()),
+                part => path.push(part),
+            }
+        }
+        Ok(path)
+    }
 }
 
 /// The number of days from 1 January 1970 to this day (negative before).

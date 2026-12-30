@@ -84,7 +84,7 @@ pub fn install(args: &[String]) -> i32 {
     };
     let base = std::env::var("FACILE_DOWNLOAD_URL").unwrap_or_else(|_| FACILE_DOWNLOADS.to_string());
     let url = format!("{}/{version}", base.trim_end_matches('/'));
-    let tmp = std::env::temp_dir();
+    let tmp = crate::io::temp_dir();
     let tmp = match crate::builtins::files::private_folder(&tmp) {
         Ok(made) => made,
         Err(e) => return fail(t!("cannot write in `{}`: {e}", "impossible d'écrire dans `{}` : {e}", tmp.display())),

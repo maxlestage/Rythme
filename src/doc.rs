@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use crate::ast::{ExprKind, Item, PatKind, Stmt};
 use crate::builtins::{self, Builtin};
 use crate::diagnostic::{self, Diagnostic};
+use crate::io::RealPath;
 use crate::lexer::{self, Tok};
 use crate::{driver, fmt, io, parser, source, suggest};
 
@@ -121,7 +122,7 @@ pub fn command(args: &[String]) -> i32 {
         [_] if docs.files.len() == 1 => docs.files[0].shown.clone(),
         [one] => {
             // `.` is named after the current folder.
-            let full = Path::new(one).canonicalize().ok();
+            let full = Path::new(one).real().ok();
             let one = match full.as_deref().and_then(Path::file_name) {
                 Some(name) if matches!(*one, "." | "./") => name.to_string_lossy().to_string(),
                 _ => one.trim_end_matches(['/', '\\']).to_string(),
@@ -174,7 +175,7 @@ impl Docs {
 
     /// Reads a file and the files it uses, each one once.
     fn load(&mut self, path: &Path) {
-        let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let canon = path.real().unwrap_or_else(|_| path.to_path_buf());
         if !self.seen.insert(canon) {
             return;
         }

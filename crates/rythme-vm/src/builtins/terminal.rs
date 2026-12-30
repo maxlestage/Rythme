@@ -27,7 +27,7 @@ use crate::symbol::Sym;
 
 /// Is the standard output a terminal that understands escape codes?
 pub fn screen() -> bool {
-    if cfg!(target_arch = "wasm32") || crate::io::redirected() || !std::io::stdout().is_terminal() {
+    if cfg!(target_os = "unknown") || crate::io::redirected() || !std::io::stdout().is_terminal() {
         return false;
     }
     if std::env::var_os("TERM").is_some_and(|t| t == "dumb") {
@@ -178,7 +178,7 @@ const STYLES: &[(&str, u8)] = &[
 /// Are colors written? `NO_COLOR` turns them off, `CLICOLOR_FORCE` writes
 /// them even to a file or a pipe (for `less -R`), as most programs do.
 fn colors() -> bool {
-    if cfg!(target_arch = "wasm32") || std::env::var_os("NO_COLOR").is_some() {
+    if cfg!(target_os = "unknown") || std::env::var_os("NO_COLOR").is_some() {
         return false;
     }
     if std::env::var_os("CLICOLOR_FORCE").is_some_and(|v| !v.is_empty() && v != "0") && !crate::io::redirected() {
@@ -427,9 +427,20 @@ fn no_keys(it: &Interp, f: &str) -> Option<String> {
 }
 
 pub fn browser(f: &str) -> String {
+    if cfg!(target_os = "wasi") {
+        return wasi(f);
+    }
     t!(
         "`{f}` is not available in the browser: the playground has no terminal and no network. Run the program on your computer: rythme file.ry",
         "`{f}` n'est pas disponible dans le navigateur : le playground n'a ni terminal ni réseau. Lancez le programme sur votre ordinateur : rythme fichier.ry"
+    )
+}
+
+/// The same in WebAssembly outside of a browser (`rythme.wasm`).
+pub fn wasi(f: &str) -> String {
+    t!(
+        "`{f}` is not available in `rythme.wasm`: a program in WebAssembly has files, but no network, no keys and no other programs. Run it with the Rythme of your computer: rythme file.ry",
+        "`{f}` n'est pas disponible dans `rythme.wasm` : un programme en WebAssembly a des fichiers, mais ni réseau, ni touches, ni autres programmes. Lancez-le avec le Rythme de votre ordinateur : rythme fichier.ry"
     )
 }
 
@@ -537,7 +548,7 @@ pub fn cooked() {
 
 /// What the end of the program, or Ctrl-C, puts back: the mode of the
 /// terminal and the cursor. Only what is allowed in a signal handler.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[cfg_attr(target_os = "unknown", allow(dead_code))]
 pub fn restore() {
     sys::cooked();
     if CURSOR_HIDDEN.swap(false, AtomicOrdering::SeqCst) {
@@ -1064,14 +1075,14 @@ mod sys {
     pub const SUPPORTED: bool = false;
 
     pub fn enable_codes() -> bool {
-        !cfg!(target_arch = "wasm32")
+        !cfg!(target_os = "unknown")
     }
     pub fn watch_exit() {}
     pub fn raw() -> Result<(), String> {
         Ok(())
     }
     pub fn cooked() {}
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    #[cfg_attr(target_os = "unknown", allow(dead_code))]
     pub fn write_out(_: &[u8]) {}
     pub fn read_bytes(_: &mut [u8], _: Option<Duration>) -> Result<Option<usize>, String> {
         Ok(Some(0))

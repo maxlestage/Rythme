@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use super::{line_of, Breakpoints, FrameView, Frontend, Outcome, Paused, Program, Reason, Resume, Session};
+use crate::io::RealPath;
 use crate::lsp::json::{obj, Json};
 use crate::source;
 use crate::value::Value;
@@ -108,7 +109,7 @@ fn command_of(req: &Json) -> &str {
 fn path_of(file: u32) -> Option<PathBuf> {
     let f = source::get(file)?;
     let p = Path::new(&f.name);
-    Some(p.canonicalize().unwrap_or_else(|_| p.to_path_buf()))
+    Some(p.real().unwrap_or_else(|_| p.to_path_buf()))
 }
 
 fn source_json(file: u32) -> Json {
